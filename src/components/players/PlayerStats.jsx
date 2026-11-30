@@ -1,4 +1,10 @@
-import { buildCareer, formatMetricValue, parseMetrics } from "@/lib/stats";
+import {
+  buildCareer,
+  categoryFor,
+  formatMetricValue,
+  STAT_CATEGORIES,
+  statEntries,
+} from "@/lib/stats";
 
 const ordinal = (n) => {
   const mod100 = n % 100;
@@ -47,8 +53,15 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
       ) : null}
 
       {stats.map((stat) => {
-        const metrics = parseMetrics(stat.metrics);
+        const metrics = statEntries(stat);
         const seasonRanks = ranks[stat.season || ""] || {};
+        const groups = STAT_CATEGORIES.map((category) => ({
+          ...category,
+          entries: metrics.filter(
+            (entry) => (entry.category || categoryFor(entry.key)) === category.key
+          ),
+        })).filter((group) => group.entries.length);
+
         return (
           <div key={stat.id} className="border border-border bg-card p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -62,33 +75,43 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
               </p>
             </div>
 
-            {metrics.length ? (
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
-                {metrics.map((entry) => {
-                  const rank = seasonRanks[entry.key];
-                  return (
-                    <div key={`${stat.id}-${entry.key}`}>
-                      <dt className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground">
-                        {entry.label}
-                      </dt>
-                      <dd className="num mt-1 text-lg font-semibold leading-none">
-                        {formatMetricValue(entry)}
-                      </dd>
-                      {rank ? (
-                        <dd
-                          className={
-                            rank.rank === 1
-                              ? "mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-accent"
-                              : "mt-1 text-[9px] uppercase tracking-[0.1em] text-muted-foreground/70"
-                          }
-                        >
-                          {rankNote(rank)}
-                        </dd>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </dl>
+            {groups.length ? (
+              <div className="mt-3 space-y-4">
+                {groups.map((group) => (
+                  <div key={group.key}>
+                    <p className="eyebrow text-muted-foreground/60">{group.label}</p>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
+                      {group.entries.map((entry) => {
+                        const rank = seasonRanks[entry.key];
+                        return (
+                          <div key={`${stat.id}-${entry.key}`}>
+                            <dt
+                              className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground"
+                              title={entry.source ? `Source column: ${entry.source}` : undefined}
+                            >
+                              {entry.label}
+                            </dt>
+                            <dd className="num mt-1 text-lg font-semibold leading-none">
+                              {formatMetricValue(entry)}
+                            </dd>
+                            {rank ? (
+                              <dd
+                                className={
+                                  rank.rank === 1
+                                    ? "mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-accent"
+                                    : "mt-1 text-[9px] uppercase tracking-[0.1em] text-muted-foreground/70"
+                                }
+                              >
+                                {rankNote(rank)}
+                              </dd>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  </div>
+                ))}
+              </div>
             ) : null}
 
             {stat.notes ? (

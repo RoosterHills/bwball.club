@@ -29,6 +29,10 @@
       ],
       "default": "baseball"
     },
+    "accent_color": {
+      "type": "string",
+      "description": "Optional accent color that overrides the style's ink accent"
+    },
     "media": {
       "type": "string",
       "description": "MediaAsset record id used for the card front"
@@ -58,7 +62,7 @@
     },
     "stats_snapshot": {
       "type": "string",
-      "description": "Stats printed on the card"
+      "description": "The player's selected statistics, printed on the card"
     },
     "honors": {
       "type": "string",

@@ -44,6 +44,62 @@ export const METRICS = [
   { key: "three_pct", label: "Three Point Percentage", short: "3P%", sport: "basketball", aggregate: "avg", decimals: 1, aliases: ["3p%", "3p pct", "3pt%", "three point percentage", "three pct"] },
   { key: "ft_pct", label: "Free Throw Percentage", short: "FT%", sport: "basketball", aggregate: "avg", decimals: 1, aliases: ["ft%", "ft pct", "ft", "free throw percentage"] },
   { key: "gp", label: "Games Played", short: "GP", sport: "basketball", aggregate: "sum", decimals: 0, aliases: ["gp", "games", "games played"] },
+
+  // Baseball — plate appearances and production
+  { key: "pa", label: "Plate Appearances", short: "PA", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["pa", "plate appearances"] },
+  { key: "2b", label: "Doubles", short: "2B", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["2b", "doubles", "double"] },
+  { key: "3b", label: "Triples", short: "3B", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["3b", "triples", "triple"] },
+  { key: "hbp", label: "Hit By Pitch", short: "HBP", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["hbp", "hit by pitch"] },
+  { key: "sf", label: "Sacrifice Flies", short: "SF", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["sf", "sac flies", "sacrifice flies"] },
+  { key: "sac", label: "Sacrifice Bunts", short: "SAC", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["sac", "sh", "sac bunts", "sacrifice bunts"] },
+  { key: "gidp", label: "Double Plays Hit Into", short: "GIDP", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["gidp", "dp hit into", "grounded into double play"] },
+  { key: "tb", label: "Total Bases", short: "TB", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["tb", "total bases"] },
+  { key: "xbh", label: "Extra Base Hits", short: "XBH", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["xbh", "extra base hits"] },
+  { key: "roe", label: "Reached On Error", short: "ROE", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["roe", "reached on error"] },
+  { key: "fc", label: "Fielder's Choice", short: "FC", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["fc", "fielders choice", "fielder's choice"] },
+  { key: "qab", label: "Quality At Bats", short: "QAB", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["qab", "quality at bats", "quality at bat"] },
+  { key: "qabPct", label: "Quality At Bat Percentage", short: "QAB%", sport: "baseball", category: "batting", aggregate: "avg", decimals: 1, aliases: ["qab%", "qab pct", "quality at bat percentage"] },
+  { key: "babip", label: "Batting Average on Balls in Play", short: "BABIP", sport: "baseball", category: "batting", aggregate: "avg", decimals: 3, aliases: ["babip"] },
+  { key: "risp", label: "Average with Runners in Scoring Position", short: "RISP", sport: "baseball", category: "situational", aggregate: "avg", decimals: 3, aliases: ["risp", "avg risp", "risp avg", "scoring position average"] },
+  { key: "twoOutRbi", label: "Two-Out RBI", short: "2OUT RBI", sport: "baseball", category: "situational", aggregate: "sum", decimals: 0, aliases: ["2 out rbi", "two out rbi", "2out rbi"] },
+
+  // Baseball — base running
+  { key: "cs", label: "Caught Stealing", short: "CS", sport: "baseball", category: "running", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["cs", "caught stealing"] },
+
+  // Baseball — pitching
+  { key: "app", label: "Pitching Appearances", short: "APP", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["app", "appearances", "games pitched"] },
+  { key: "gs", label: "Games Started", short: "GS", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["gs", "games started", "starts"] },
+  { key: "er", label: "Earned Runs", short: "ER", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["er", "earned runs"] },
+  { key: "hitsAllowed", label: "Hits Allowed", short: "HA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["hits allowed", "ha", "pitching hits"] },
+  { key: "runsAllowed", label: "Runs Allowed", short: "RA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["runs allowed", "ra", "pitching runs"] },
+  { key: "walksAllowed", label: "Walks Allowed", short: "BBA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["walks allowed", "bba", "pitching walks"] },
+  { key: "bs", label: "Blown Saves", short: "BS", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["bs", "blown saves"] },
+  { key: "hld", label: "Holds", short: "HLD", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["hld", "holds"] },
+  { key: "cg", label: "Complete Games", short: "CG", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["cg", "complete games"] },
+  { key: "pitches", label: "Pitches Thrown", short: "P", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["pitches", "pitch count", "np"] },
+  { key: "strikes", label: "Strikes Thrown", short: "S", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["strikes", "strike"] },
+  { key: "strikePct", label: "Strike Percentage", short: "STRIKE%", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["strike%", "strike pct", "strike percentage"] },
+  { key: "k9", label: "Strikeouts per Nine", short: "K/9", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["k/9", "k9", "k per 9"] },
+  { key: "bb9", label: "Walks per Nine", short: "BB/9", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, higherBetter: false, aliases: ["bb/9", "bb9", "walks per 9"] },
+  { key: "baa", label: "Batting Average Against", short: "BAA", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 3, higherBetter: false, aliases: ["baa", "avg against", "batting average against"] },
+  { key: "fip", label: "Fielding Independent Pitching", short: "FIP", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 2, higherBetter: false, aliases: ["fip"] },
+
+  // Baseball — fielding
+  { key: "tc", label: "Total Chances", short: "TC", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["tc", "total chances"] },
+  { key: "dp", label: "Double Plays", short: "DP", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["dp", "double plays"] },
+  { key: "tp", label: "Triple Plays", short: "TP", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["tp", "triple plays"] },
+  { key: "pb", label: "Passed Balls", short: "PB", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["pb", "passed balls"] },
+  { key: "sba", label: "Stolen Bases Allowed", short: "SBA", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["sba", "stolen bases allowed"] },
+  { key: "csField", label: "Runners Caught Stealing", short: "CS", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["runners caught stealing", "caught stealing by catcher"] },
+  { key: "innFielded", label: "Innings in the Field", short: "INN", sport: "baseball", category: "positional", aggregate: "sum", decimals: 1, aliases: ["innings fielded", "inn", "def innings"] },
+
+  // Baseball — advanced contact metrics
+  { key: "hardHitPct", label: "Hard Hit Percentage", short: "HARD%", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["hard hit%", "hard hit pct", "hard hit percentage", "hardhit%"] },
+  { key: "lineDrivePct", label: "Line Drive Percentage", short: "LD%", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["line drive%", "ld%", "line drive percentage"] },
+  { key: "flyBallPct", label: "Fly Ball Percentage", short: "FB%", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["fly ball%", "fb%", "fly ball percentage"] },
+  { key: "groundBallPct", label: "Ground Ball Percentage", short: "GB%", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["ground ball%", "gb%", "ground ball percentage"] },
+  { key: "barrelPct", label: "Barrel Percentage", short: "BRRL%", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["barrel%", "barrel percentage"] },
+  { key: "exitVelo", label: "Average Exit Velocity", short: "EV", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["exit velo", "exit velocity", "ev"] },
 ];
 
 const normalizeToken = (text) =>
@@ -53,9 +109,76 @@ const normalizeToken = (text) =>
     .replace(/[^a-z0-9]+/g, "")
     .trim();
 
+// Stat groups, in the order a stat sheet reads. Unknown imported columns keep
+// their own normalized key and fall into "other" instead of being dropped.
+export const STAT_CATEGORIES = [
+  { key: "batting", label: "Batting" },
+  { key: "pitching", label: "Pitching" },
+  { key: "fielding", label: "Fielding" },
+  { key: "running", label: "Base Running" },
+  { key: "situational", label: "Situational" },
+  { key: "advanced", label: "Advanced Metrics" },
+  { key: "positional", label: "Positional Metrics" },
+  { key: "scoring", label: "Scoring" },
+  { key: "shooting", label: "Shooting" },
+  { key: "defense", label: "Defense" },
+  { key: "other", label: "Other" },
+];
+
+const CATEGORY_MAP = {
+  avg: "batting",
+  obp: "batting",
+  slg: "batting",
+  ops: "batting",
+  ab: "batting",
+  h: "batting",
+  r: "batting",
+  rbi: "batting",
+  hr: "batting",
+  bb: "batting",
+  so: "batting",
+  sb: "running",
+  era: "pitching",
+  w: "pitching",
+  l: "pitching",
+  sv: "pitching",
+  ip: "pitching",
+  k: "pitching",
+  whip: "pitching",
+  fpct: "fielding",
+  a: "fielding",
+  po: "fielding",
+  e: "fielding",
+  ppg: "scoring",
+  pts: "scoring",
+  ast: "scoring",
+  apg: "scoring",
+  reb: "defense",
+  rpg: "defense",
+  stl: "defense",
+  spg: "defense",
+  blk: "defense",
+  bpg: "defense",
+  tpg: "defense",
+  fg_pct: "shooting",
+  three_pct: "shooting",
+  ft_pct: "shooting",
+};
+
+export const METRIC_BY_KEY = Object.fromEntries(
+  METRICS.map((metric) => [
+    metric.key,
+    metric.category ? metric : { ...metric, category: CATEGORY_MAP[metric.key] || "other" },
+  ])
+);
+
+export const CATEGORY_LABEL = Object.fromEntries(STAT_CATEGORIES.map((c) => [c.key, c.label]));
+
+export const categoryFor = (key) => METRIC_BY_KEY[key]?.category || "other";
+
 const ALIAS_INDEX = (() => {
   const index = {};
-  METRICS.forEach((metric) => {
+  Object.values(METRIC_BY_KEY).forEach((metric) => {
     [metric.short, metric.label, metric.key, ...(metric.aliases || [])].forEach((alias) => {
       const token = normalizeToken(alias);
       if (token && !index[token]) index[token] = metric;
@@ -65,8 +188,6 @@ const ALIAS_INDEX = (() => {
 })();
 
 export const metricFor = (text) => ALIAS_INDEX[normalizeToken(text)] || null;
-
-export const METRIC_BY_KEY = Object.fromEntries(METRICS.map((m) => [m.key, m]));
 
 export function metricsForSport(sportSlug) {
   const slug = String(sportSlug || "").toLowerCase();
@@ -111,15 +232,47 @@ export function formatMetricValue(entry) {
   return numeric.toFixed(metric.decimals);
 }
 
+// Every stored field, whether it arrived as a structured import or as a metrics
+// line. Structured imports keep the source column name alongside the value.
+export function statEntries(stat) {
+  if (stat?.fields) {
+    try {
+      const parsed = JSON.parse(stat.fields);
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.map((field) => ({
+          key: field.key,
+          label: field.label || field.key,
+          short: field.short || field.label || field.key,
+          value: String(field.value ?? ""),
+          numeric: numericValue(field.value),
+          metric: METRIC_BY_KEY[field.key] || null,
+          category: field.category || categoryFor(field.key),
+          source: field.source || "",
+        }));
+      }
+    } catch {
+      // fall through to the metrics text
+    }
+  }
+  return parseMetrics(stat?.metrics);
+}
+
 // Career line: counting stats add up, rate stats are averaged across seasons.
 export function buildCareer(stats = []) {
   const buckets = {};
   stats.forEach((stat) => {
-    parseMetrics(stat.metrics).forEach((entry) => {
+    statEntries(stat).forEach((entry) => {
       if (entry.numeric === null || Number.isNaN(entry.numeric)) return;
       const key = entry.key;
       if (!buckets[key]) {
-        buckets[key] = { key, label: entry.label, metric: entry.metric, total: 0, seasons: 0 };
+        buckets[key] = {
+          key,
+          label: entry.label,
+          metric: entry.metric,
+          category: entry.category || categoryFor(key),
+          total: 0,
+          seasons: 0,
+        };
       }
       buckets[key].total += entry.numeric;
       buckets[key].seasons += 1;
@@ -134,6 +287,7 @@ export function buildCareer(stats = []) {
         key: bucket.key,
         label: bucket.label,
         metric: bucket.metric,
+        category: bucket.category,
         value,
         formatted: formatMetricValue({
           metric: bucket.metric,
@@ -160,10 +314,10 @@ export function computeRanks(teamStats = [], playerId) {
     const mine = rows.find((row) => row.player === playerId);
     if (!mine) return;
     const table = {};
-    parseMetrics(mine.metrics).forEach((entry) => {
+    statEntries(mine).forEach((entry) => {
       const values = rows
         .map((row) => {
-          const found = parseMetrics(row.metrics).find((x) => x.key === entry.key);
+          const found = statEntries(row).find((x) => x.key === entry.key);
           return found ? { player: row.player, value: found.numeric } : null;
         })
         .filter((v) => v && v.value !== null && !Number.isNaN(v.value));

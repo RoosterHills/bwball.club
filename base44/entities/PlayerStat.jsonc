@@ -44,6 +44,18 @@
       "type": "string",
       "description": "One stat per line, e.g. AVG: .342 \u2014 works for baseball and basketball"
     },
+    "fields": {
+      "type": "string",
+      "description": "JSON list of every imported field: normalized key, label, category, source column name and raw value. Nothing from the source export is discarded."
+    },
+    "raw": {
+      "type": "string",
+      "description": "JSON of the untouched source row, keyed by section and source column name."
+    },
+    "categories": {
+      "type": "string",
+      "description": "Comma-separated stat categories present, e.g. batting,pitching,fielding"
+    },
     "notes": {
       "type": "string"
     }

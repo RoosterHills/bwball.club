@@ -13,6 +13,8 @@ import PlayerStory from "@/components/players/PlayerStory";
 import PlayerCollection from "@/components/players/PlayerCollection";
 import PlayerCards from "@/components/players/PlayerCards";
 import ClaimDialog from "@/components/players/ClaimDialog";
+import FeaturedStats from "@/components/players/FeaturedStats";
+import FavoriteStatsDialog from "@/components/players/FavoriteStatsDialog";
 import { playerPhotos, statLine } from "@/lib/legacy";
 import { computeRanks } from "@/lib/stats";
 import { teamDisplayName } from "@/lib/selectors";
@@ -34,6 +36,7 @@ export default function PlayerProfile() {
   const [notFound, setNotFound] = useState(false);
   const [tab, setTab] = useState("story");
   const [claimOpen, setClaimOpen] = useState(false);
+  const [favoriteOpen, setFavoriteOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
 
   useEffect(() => {
@@ -118,6 +121,13 @@ export default function PlayerProfile() {
         onClaim={() => setClaimOpen(true)}
       />
 
+      <FeaturedStats
+        player={player}
+        stats={legacy.stats}
+        canEdit={isAdmin}
+        onEdit={() => setFavoriteOpen(true)}
+      />
+
       <div className="shell py-8 sm:py-10">
         <div className="flex flex-wrap gap-2 border-b border-border pb-4">
           {TABS.map((item) => (
@@ -167,12 +177,21 @@ export default function PlayerProfile() {
               photos={photos}
               latestStat={latestStat}
               liveStats={latestStat ? statLine(latestStat.metrics) : ""}
+              stats={legacy.stats}
               onReload={legacy.reload}
               canDelete={(card) => isAdmin || card.created_by_id === user?.id}
             />
           ) : null}
         </div>
       </div>
+
+      <FavoriteStatsDialog
+        open={favoriteOpen}
+        onOpenChange={setFavoriteOpen}
+        player={player}
+        stats={legacy.stats}
+        onSaved={() => base44.entities.Player.get(playerId).then(setPlayer)}
+      />
 
       <ClaimDialog
         open={claimOpen}

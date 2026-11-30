@@ -41,6 +41,18 @@
     "season": {
       "type": "string"
     },
+    "detected_team": {
+      "type": "string",
+      "description": "Team name read from the export itself"
+    },
+    "detected_season": {
+      "type": "string",
+      "description": "Season read from the export itself"
+    },
+    "categories": {
+      "type": "string",
+      "description": "Comma-separated stat categories found in the file"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -70,6 +82,16 @@
     "rows_skipped": {
       "type": "number",
       "default": 0
+    },
+    "duplicate_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows in the file that pointed at the same player profile"
+    },
+    "missing_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows that arrived without any statistic"
     },
     "errors": {
       "type": "string",

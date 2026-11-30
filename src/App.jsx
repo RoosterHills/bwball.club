@@ -20,6 +20,7 @@ import SponsorCenter from '@/pages/SponsorCenter';
 import News from '@/pages/News';
 import CoachesCorner from '@/pages/CoachesCorner';
 import Admin from '@/pages/Admin';
+import StatsVault from '@/pages/StatsVault';
 import Gallery from '@/pages/Gallery';
 import Players from '@/pages/Players';
 import PlayerProfile from '@/pages/PlayerProfile';
@@ -95,6 +96,7 @@ const AuthenticatedApp = () => {
         </Route>
         <Route element={<AdminGate />}>
           <Route path="/admin" element={<Admin />} />
+          <Route path="/vault" element={<StatsVault />} />
         </Route>
       </Route>
 

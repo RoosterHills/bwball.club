@@ -5,6 +5,7 @@ import { styleFor } from "@/lib/cardStyles";
 // printed on it is pulled from the player's permanent record.
 export default function TradingCardView({ card, className = "" }) {
   const style = styleFor(card.style);
+  const accent = card.accent_color || style.accent;
   const photo = card.image;
 
   return (
@@ -32,12 +33,12 @@ export default function TradingCardView({ card, className = "" }) {
         <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 py-2">
           <span
             className="text-[7px] font-semibold uppercase tracking-[0.22em]"
-            style={{ color: style.accent }}
+            style={{ color: accent }}
           >
             {style.eyebrow}
           </span>
           {card.jersey_number ? (
-            <span className="num text-lg font-semibold leading-none" style={{ color: style.accent }}>
+            <span className="num text-lg font-semibold leading-none" style={{ color: accent }}>
               {card.jersey_number}
             </span>
           ) : null}
@@ -72,7 +73,7 @@ export default function TradingCardView({ card, className = "" }) {
               {card.honors}
             </p>
           ) : null}
-          <p className="mt-1 text-[7px] uppercase tracking-[0.2em]" style={{ color: style.accent }}>
+          <p className="mt-1 text-[7px] uppercase tracking-[0.2em]" style={{ color: accent }}>
             {card.edition || "Big Walnut Ball Club"}
           </p>
         </div>

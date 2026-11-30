@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { useCollection } from "@/hooks/useSiteData";
@@ -23,7 +23,7 @@ const PANEL_SECTIONS = [
   { key: "command", label: "Command center", group: "Overview" },
   { key: "org", label: "Organization settings", group: "Website" },
   { key: "website", label: "Website & homepage", group: "Website" },
-  { key: "import", label: "Statistics import", group: "Player legacy" },
+  { key: "import", label: "Stats Vault", group: "Player legacy" },
   { key: "access", label: "Access requests", group: "People" },
   { key: "users", label: "Users & roles", group: "People" },
   { key: "integrations", label: "Integrations", group: "System" },
@@ -276,7 +276,29 @@ export default function Admin() {
               ) : section.key === "archive" ? (
                 <ArchivedPanel onRestored={reload} />
               ) : section.key === "import" ? (
-                <ImportPanel />
+                <div className="space-y-8">
+                  <div className="border border-accent/40 bg-accent/5 p-5">
+                    <p className="eyebrow text-accent">Stats vault</p>
+                    <h3 className="display mt-1 text-2xl leading-none">Enter the Stats Vault</h3>
+                    <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground">
+                      Upload season data, match players, keep every column, and build career records,
+                      leaderboards and trading cards from the archive.
+                    </p>
+                    <Link
+                      to="/vault"
+                      className="mt-4 inline-flex items-center gap-2 rounded-[4px] bg-accent px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-foreground transition-colors hover:bg-accent/90"
+                    >
+                      Open the Stats Vault <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                  <div>
+                    <h3 className="display text-lg">Other formats</h3>
+                    <p className="mb-3 mt-1 text-xs text-muted-foreground">
+                      Column-by-column mapping for files that are not GameChanger exports.
+                    </p>
+                    <ImportPanel />
+                  </div>
+                </div>
               ) : (
                 <IntegrationsPanel onEditTeams={() => openSection("teams")} />
               )

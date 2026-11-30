@@ -110,6 +110,10 @@
       "type": "string",
       "description": "Favorite memory photo URL \u2014 chosen from tagged photos"
     },
+    "favorite_stats": {
+      "type": "string",
+      "description": "Comma-separated stat keys featured on the profile and printed on trading cards, e.g. avg,ops,era,whip,sb,fpct. Between 5 and 15."
+    },
     "documents": {
       "type": "string",
       "description": "Links to this player's stored documents (medical, waivers, forms)"

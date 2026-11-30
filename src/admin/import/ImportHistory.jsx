@@ -35,6 +35,9 @@ export default function ImportHistory({ imports = [], loading, onRolledBack }) {
             metrics: item.metrics || "",
             games: item.games || 0,
             source: item.source || "",
+            ...(item.fields ? { fields: item.fields } : {}),
+            ...(item.raw ? { raw: item.raw } : {}),
+            ...(item.categories ? { categories: item.categories } : {}),
           }))
         );
       }

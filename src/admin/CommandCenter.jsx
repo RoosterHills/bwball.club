@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CalendarDays,
   ClipboardList,
+  Database,
   DollarSign,
   Handshake,
   MessageSquare,
@@ -71,6 +72,7 @@ export default function CommandCenter({ onOpen }) {
     registrations: null,
     fees: null,
     prospects: null,
+    imports: null,
   });
   const [requests, setRequests] = useState([]);
 
@@ -85,13 +87,15 @@ export default function CommandCenter({ onOpen }) {
       ),
       base44.entities.Registration.aggregate({ query: { status: "open" }, sum: ["cost"] }),
       base44.entities.Prospect.count({ status: { $nin: ["committed", "declined", "archived"] } }),
-    ]).then(([pending, registrations, requestPage, feeAgg, prospects]) => {
+      base44.entities.StatImport.count({ status: "committed" }),
+    ]).then(([pending, registrations, requestPage, feeAgg, prospects, imports]) => {
       if (!alive) return;
       setStats({
         pending,
         registrations,
         fees: feeAgg?.rows?.[0]?.sum_cost || 0,
         prospects,
+        imports,
       });
       setRequests(requestPage?.items ?? []);
     });
@@ -172,6 +176,19 @@ export default function CommandCenter({ onOpen }) {
           note="Active partners"
           onClick={() => onOpen("sponsors")}
         />
+        <Link
+          to="/vault"
+          className="group border border-border bg-card p-4 text-left transition-colors hover:border-accent"
+        >
+          <div className="flex items-start justify-between">
+            <span className="eyebrow text-muted-foreground">Stats vault</span>
+            <Database className="h-3.5 w-3.5 text-accent/70" strokeWidth={1.8} />
+          </div>
+          <p className="num mt-2 text-2xl font-semibold leading-none">
+            {stats.imports === null ? "—" : stats.imports}
+          </p>
+          <p className="mt-1.5 text-[10px] text-muted-foreground">Season imports on record</p>
+        </Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

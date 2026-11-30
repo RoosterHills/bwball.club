@@ -9,6 +9,15 @@ import { splitLines, statLine } from "@/lib/legacy";
 import { cn } from "@/lib/utils";
 import TradingCardView from "./TradingCardView";
 
+const ACCENTS = [
+  { label: "Style default", value: "" },
+  { label: "Athletic gold", value: "#c2932f" },
+  { label: "Eagle red", value: "#b23a2f" },
+  { label: "Field blue", value: "#2f6f9f" },
+  { label: "Turf green", value: "#3f7d4f" },
+  { label: "Silver", value: "#b9c2ca" },
+];
+
 export default function CardStudio({
   open,
   onOpenChange,
@@ -17,10 +26,12 @@ export default function CardStudio({
   sport,
   photos = [],
   latestStat,
+  featuredLine = "",
   onCreated,
 }) {
   const { toast } = useToast();
   const [style, setStyle] = useState(defaultStyleFor(sport?.slug));
+  const [accent, setAccent] = useState("");
   const [photoId, setPhotoId] = useState(player.card_photo || photos[0]?.image || player.photo || "");
   const [saving, setSaving] = useState(false);
 
@@ -35,7 +46,8 @@ export default function CardStudio({
     team_name: teamLabel,
     positions: player.positions,
     jersey_number: player.jersey_number,
-    stats_snapshot: latestStat ? statLine(latestStat.metrics) : "",
+    accent_color: accent,
+    stats_snapshot: featuredLine || (latestStat ? statLine(latestStat.metrics) : ""),
     honors,
     edition: `${new Date().getFullYear()} Club Edition`,
   };
@@ -120,6 +132,28 @@ export default function CardStudio({
                     <span className="block text-xs font-semibold">{option.label}</span>
                     <span className="mt-0.5 block text-[10px] text-muted-foreground">{option.note}</span>
                   </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className={LABEL}>Accent color</p>
+              <div className="flex flex-wrap gap-2">
+                {ACCENTS.map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() => setAccent(option.value)}
+                    title={option.label}
+                    aria-label={option.label}
+                    className={cn(
+                      "h-7 w-7 border-2 transition-colors",
+                      accent === option.value ? "border-accent" : "border-border hover:border-accent/60"
+                    )}
+                    style={{
+                      background: option.value || "linear-gradient(135deg, #1c1c1c, #4a4a4a)",
+                    }}
+                  />
                 ))}
               </div>
             </div>

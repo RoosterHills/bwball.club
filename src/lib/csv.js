@@ -1,5 +1,6 @@
-// Small RFC4180-style parser: comma, semicolon or tab delimited text into
-// header + row objects. Runs in the browser, so nothing is uploaded to read it.
+// Small RFC4180-style parser: comma, semicolon or tab delimited text into raw
+// records plus header + row objects. Runs in the browser, so nothing is
+// uploaded to read it.
 function detectDelimiter(text) {
   const firstLine = String(text).split(/\r?\n/)[0] || "";
   const options = [
@@ -10,7 +11,9 @@ function detectDelimiter(text) {
   return options[0].count ? options[0].delimiter : ",";
 }
 
-export function parseDelimited(text) {
+// Raw rows, kept so section-aware readers (GameChanger exports repeat header
+// rows per stat group) can see the file exactly as it was written.
+export function parseRecords(text) {
   const source = String(text || "").replace(/^\uFEFF/, "");
   const delimiter = detectDelimiter(source);
   const records = [];
@@ -51,6 +54,11 @@ export function parseDelimited(text) {
     records.push(row);
   }
 
+  return { records, delimiter };
+}
+
+export function parseDelimited(text) {
+  const { records, delimiter } = parseRecords(text);
   const filled = records.filter((cells) => cells.some((cell) => String(cell).trim() !== ""));
   if (!filled.length) return { headers: [], rows: [], delimiter };
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Plus, Trash2 } from "lucide-react";
 import { BTN } from "@/lib/styles";
+import { buildCareer } from "@/lib/stats";
 import CardStudio from "./CardStudio";
 import TradingCardView from "./TradingCardView";
 
@@ -13,10 +14,26 @@ export default function PlayerCards({
   photos,
   latestStat,
   liveStats,
+  stats = [],
   onReload,
   canDelete,
 }) {
   const [open, setOpen] = useState(false);
+
+  const favoriteKeys = String(player.favorite_stats || "")
+    .split(",")
+    .map((key) => key.trim())
+    .filter(Boolean);
+  const career = buildCareer(stats);
+  const featured = favoriteKeys
+    .map((key) => career.find((entry) => entry.key === key))
+    .filter(Boolean);
+  const featuredLine = featured.length
+    ? featured
+        .slice(0, 5)
+        .map((entry) => `${entry.metric?.short || entry.label} ${entry.formatted}`)
+        .join(" · ")
+    : liveStats;
 
   const remove = async (card) => {
     await base44.entities.TradingCard.delete(card.id);
@@ -27,8 +44,9 @@ export default function PlayerCards({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Cards are built from this player's own record and a photo already in the club archive.
-          Baseball, basketball, vintage, elite, championship and alumni editions.
+          Cards are built from this player's own record, their featured statistics and a photo
+          already in the club archive. Baseball, basketball, vintage, elite, championship and alumni
+          editions.
         </p>
         <button type="button" onClick={() => setOpen(true)} className={BTN.primary}>
           <Plus className="h-3.5 w-3.5" /> Create a card
@@ -40,7 +58,7 @@ export default function PlayerCards({
           {cards.map((card) => (
             <div key={card.id} className="group relative">
               <TradingCardView
-                card={liveStats ? { ...card, stats_snapshot: liveStats } : card}
+                card={{ ...card, stats_snapshot: card.stats_snapshot || featuredLine }}
               />
               {canDelete?.(card) ? (
                 <button
@@ -69,6 +87,7 @@ export default function PlayerCards({
         sport={sport}
         photos={photos}
         latestStat={latestStat}
+        featuredLine={featuredLine}
         onCreated={onReload}
       />
     </div>
