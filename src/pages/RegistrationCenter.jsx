@@ -1,4 +1,5 @@
-import PageHeader from "@/components/site/PageHeader";
+import MascotBanner from "@/components/basketball/MascotBanner";
+import { CLUB_DARK_TOKENS, SPORTS } from "@/lib/sportThemes";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import { useCollection } from "@/hooks/useSiteData";
 import { fmtDate, fmtMoney } from "@/lib/format";
@@ -72,11 +73,12 @@ export default function RegistrationCenter() {
   const closed = items.filter((i) => i.status !== "open");
 
   return (
-    <>
-      <PageHeader
+    <div style={CLUB_DARK_TOKENS} className="min-h-screen bg-background text-foreground">
+      <MascotBanner
         eyebrow="Season enrollment"
         title="Complete player setup"
         intro="Uniform sizing, league fees, insurance and medical details, parent contacts, waivers, and season paperwork for the teams your player is already placed on."
+        art={SPORTS.basketball.art.hero}
       />
 
       {loading ? (
@@ -111,6 +113,6 @@ export default function RegistrationCenter() {
           ) : null}
         </div>
       )}
-    </>
+    </div>
   );
 }

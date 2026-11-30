@@ -1,3 +1,25 @@
+// BW Basketball eagle artwork (transparent PNG, used instead of photography).
+const EAGLE_DUNK =
+  "https://base44.app/api/apps/6af514bbdaf994f78a988023/files/mp/public/6af514bbdaf994f78a988023/6ff4d61d1f07a298f351ebbd56444c5a_bw-eagle-dunking.png";
+const EAGLE_DRIBBLE =
+  "https://base44.app/api/apps/6af514bbdaf994f78a988023/files/mp/public/6af514bbdaf994f78a988023/efbd9b7b05a71cdbe6e3cbf2d86746e3_bw-eagle-dribbling.png";
+const EAGLE_ACTION =
+  "https://base44.app/api/apps/6af514bbdaf994f78a988023/files/mp/public/6af514bbdaf994f78a988023/5085cabb5b744df97123c32abc0c9019_bw-eagle-action.png";
+
+// Dark club palette applied to the basketball pillar only.
+export const CLUB_DARK_TOKENS = {
+  "--background": "0 0% 4%",
+  "--foreground": "40 16% 95%",
+  "--card": "0 0% 8%",
+  "--card-foreground": "40 16% 95%",
+  "--secondary": "0 0% 11%",
+  "--secondary-foreground": "40 16% 95%",
+  "--muted": "0 0% 12%",
+  "--muted-foreground": "40 5% 63%",
+  "--border": "0 0% 17%",
+  "--input": "0 0% 20%",
+};
+
 // Club-level sport identities. Each pillar keeps its own colors, voice, and
 // artwork while sitting inside the Big Walnut Ball Club frame.
 export const SPORTS = {
@@ -15,10 +37,9 @@ export const SPORTS = {
     accent: "#C9A227",
     onPrimary: "#FFFFFF",
     surface: "#FBF6EE",
-    crest:
-      "https://media.base44.com/images/public/6af514bbdaf994f78a988023/0c7a14888c4cebb80b1b98e269faabf0_generated_image.png",
-    hero:
-      "https://media.base44.com/images/public/6af514bbdaf994f78a988023/77d275d64141cec11a1bdc46102843a3_generated_image.png",
+    art: { hero: EAGLE_DUNK, action: EAGLE_DRIBBLE, alt: EAGLE_ACTION },
+    dark: true,
+    tokens: CLUB_DARK_TOKENS,
     tags: ["Development", "Energy", "Future", "Belonging"],
     values: [
       {

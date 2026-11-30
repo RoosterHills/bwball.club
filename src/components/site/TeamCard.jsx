@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import MascotArt from "@/components/basketball/MascotArt";
 import { recordLine, teamDisplayName, teamPath } from "@/lib/selectors";
 import { brandAccent, brandLogo } from "@/lib/brand";
 import { fmtDate, fmtTime } from "@/lib/format";
 
-export default function TeamCard({ team, brand = null, sponsors, nextEvent, parentBrand }) {
+export default function TeamCard({ team, brand = null, sponsors, nextEvent, parentBrand, art = null }) {
   const name = brand?.display_name || teamDisplayName(team, sponsors);
 
   return (
@@ -22,6 +23,13 @@ export default function TeamCard({ team, brand = null, sponsors, nextEvent, pare
             fittingType="fill"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
           />
+        ) : art ? (
+          <div
+            className="h-full w-full"
+            style={{ background: "linear-gradient(150deg,#8C1D40 0%,#3d0c19 55%,#0a0a0c 100%)" }}
+          >
+            <MascotArt src={art} className="h-full w-full p-3" />
+          </div>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.10),transparent_60%)]">
             <span className="display text-5xl text-primary/15">{team.age_group}</span>

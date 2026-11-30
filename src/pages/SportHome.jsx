@@ -10,6 +10,8 @@ import TeamCard from "@/components/site/TeamCard";
 import EventRow from "@/components/site/EventRow";
 import AnnouncementCard from "@/components/site/AnnouncementCard";
 import { LoadingBlock } from "@/components/site/Loading";
+import BasketballHero from "@/components/basketball/BasketballHero";
+import MascotArt from "@/components/basketball/MascotArt";
 
 export default function SportHome() {
   const { pathname } = useLocation();
@@ -32,8 +34,13 @@ export default function SportHome() {
     )
     .slice(0, 3);
 
+  const surfaceVars = { ...sportVars(sport), ...(sport.tokens || {}) };
+
   return (
-    <div style={sportVars(sport)}>
+    <div style={surfaceVars} className={sport.art ? "bg-background text-foreground" : undefined}>
+      {sport.art ? (
+        <BasketballHero sport={sport} />
+      ) : (
       <section className="brand-band relative overflow-hidden">
         <div className="stitch absolute inset-0 opacity-40" />
         <div className="shell relative grid gap-10 py-14 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
@@ -95,6 +102,7 @@ export default function SportHome() {
           </div>
         </div>
       </section>
+      )}
 
       {loading ? (
         <LoadingBlock label="Loading teams" />
@@ -127,11 +135,15 @@ export default function SportHome() {
                     sponsors={sponsors}
                     nextEvent={nextEventFor(events, team.id)}
                     parentBrand={sport.wordmark}
+                    art={sport.art?.action}
                   />
                 ))}
               </div>
             ) : (
-              <div className="border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+              <div className="border border-border bg-card/60 px-6 py-12 text-center">
+                {sport.art ? (
+                  <MascotArt src={sport.art.alt} className="mx-auto mb-5 h-28 w-28" alt="" />
+                ) : null}
                 <p className="display text-2xl leading-tight">Placement comes from our coaches</p>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
                   Families are invited onto teams by our coaching staff, never through this site.
@@ -170,14 +182,26 @@ export default function SportHome() {
                         <EventRow key={event.id} event={event} teamName={names[event.team]} />
                       ))
                   ) : (
-                    <p className="py-10 text-center text-sm text-muted-foreground">
-                      No {sport.name.toLowerCase()} events on the calendar yet.
-                    </p>
+                    <div className="py-10 text-center">
+                      {sport.art ? (
+                        <MascotArt src={sport.art.alt} className="mx-auto mb-3 h-20 w-20" alt="" />
+                      ) : null}
+                      <p className="text-sm text-muted-foreground">
+                        No {sport.name.toLowerCase()} events on the calendar yet.
+                      </p>
+                    </div>
                   )}
                 </div>
 
-                <div className="border border-border bg-card p-5">
-                  <p className="eyebrow text-muted-foreground">Program updates</p>
+                <div className="relative overflow-hidden border border-border bg-card p-5">
+                  {sport.art ? (
+                    <MascotArt
+                      src={sport.art.hero}
+                      className="pointer-events-none absolute -right-6 -top-4 h-32 w-32 opacity-[0.08]"
+                      alt=""
+                    />
+                  ) : null}
+                  <p className="eyebrow relative text-muted-foreground">Program updates</p>
                   {sportNews.length ? (
                     <ul className="mt-4 space-y-4">
                       {sportNews.map((item) => (
@@ -190,9 +214,14 @@ export default function SportHome() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-4 text-xs text-muted-foreground">
-                      No updates posted yet. Announcements for this sport will appear here.
-                    </p>
+                    <div className="mt-4 text-center">
+                      {sport.art ? (
+                        <MascotArt src={sport.art.alt} className="mx-auto mb-2 h-16 w-16" alt="" />
+                      ) : null}
+                      <p className="text-xs text-muted-foreground">
+                        No updates posted yet. Announcements for this sport will appear here.
+                      </p>
+                    </div>
                   )}
                   <Link
                     to="/news"
@@ -236,9 +265,14 @@ export default function SportHome() {
                     />
                   ))
                 ) : (
-                  <p className="border border-dashed border-border bg-card/60 px-5 py-10 text-center text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-                    No updates posted for this sport yet.
-                  </p>
+                  <div className="border border-border bg-card/60 px-5 py-10 text-center sm:col-span-2 lg:col-span-3">
+                    {sport.art ? (
+                      <MascotArt src={sport.art.alt} className="mx-auto mb-3 h-24 w-24" alt="" />
+                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                      No updates posted for this sport yet.
+                    </p>
+                  </div>
                 )}
               </div>
             </Section>

@@ -3,10 +3,11 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { useMembership, ACCESS_LABELS, STATUS_LABELS } from "@/hooks/useMembership";
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
 import { nextEventFor, teamNameMap, teamPath, upcomingEvents } from "@/lib/selectors";
-import { SPORT_LIST } from "@/lib/sportThemes";
+import { SPORT_LIST, SPORTS } from "@/lib/sportThemes";
 import { LoadingBlock } from "@/components/site/Loading";
 import AthleteCard from "@/components/dashboard/AthleteCard";
 import QuickTiles from "@/components/dashboard/QuickTiles";
+import MascotArt from "@/components/basketball/MascotArt";
 import EventRow from "@/components/site/EventRow";
 
 const greeting = () => {
@@ -42,6 +43,15 @@ export default function Dashboard() {
   const nextEvents = teamEvents.length
     ? teamEvents.slice(0, 5)
     : upcomingEvents(events).slice(0, 4);
+
+  const basketballSport = sports.find(
+    (item) => String(item.slug || "").toLowerCase() === "basketball"
+  );
+  const basketballTeamIds = new Set(
+    teams.filter((team) => team.sport === basketballSport?.id).map((team) => team.id)
+  );
+  const basketballNext =
+    upcomingEvents(events.filter((event) => basketballTeamIds.has(event.team)))[0] || null;
 
   const updates = [...announcements]
     .filter((item) => !item.team || myTeamIds.includes(item.team))
@@ -252,6 +262,41 @@ export default function Dashboard() {
         </div>
 
         <aside className="space-y-6">
+          <Link
+            to="/basketball"
+            className="group relative block overflow-hidden border border-border"
+          >
+            <div
+              className="absolute inset-0"
+              style={{ background: "linear-gradient(150deg,#8C1D40 0%,#3d0c19 58%,#0a0a0c 100%)" }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(circle at 88% 18%, rgba(201,162,39,0.28), transparent 58%)",
+              }}
+            />
+            <div className="relative flex items-center gap-2 px-4 py-4">
+              <div className="min-w-0 flex-1">
+                <p className="eyebrow text-[#C9A227]">BW Basketball</p>
+                <p className="mt-1.5 text-sm font-semibold leading-tight text-white">
+                  You belong here.
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-white/55">
+                  {basketballNext
+                    ? basketballNext.title
+                    : "Season enrollment for placed players."}
+                </p>
+              </div>
+              <MascotArt
+                src={SPORTS.basketball.art.action}
+                className="h-20 w-16 shrink-0"
+                alt=""
+              />
+            </div>
+          </Link>
+
           <div>
             <h2 className="eyebrow text-muted-foreground">Quick actions</h2>
             <div className="mt-3">

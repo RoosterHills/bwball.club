@@ -15,6 +15,7 @@ import AnnouncementCard from "@/components/site/AnnouncementCard";
 import { LoadingBlock } from "@/components/site/Loading";
 import NotFoundBlock from "@/components/site/NotFoundBlock";
 import { BTN } from "@/lib/styles";
+import { sportBySlug } from "@/lib/sportThemes";
 
 // Matches a team by record id (/teams/abc) or public slug (/16u, /13u).
 const bySlugOrAge = (teams, key) =>
@@ -51,6 +52,8 @@ export default function TeamHub() {
 
   const team = matchTeam(teams, params, sports);
   const brand = team ? brandFor(team, brands) : null;
+  const teamSport = team ? sports.find((s) => s.id === team.sport) : null;
+  const teamArt = sportBySlug(teamSport?.slug)?.art?.action || null;
 
   if (loading) return <LoadingBlock label="Loading team" />;
   if (!team) {
@@ -81,7 +84,7 @@ export default function TeamHub() {
       </div>
 
       <div className="mt-4">
-        <TeamHeader team={team} sponsors={sponsors} brand={brand} />
+        <TeamHeader team={team} sponsors={sponsors} brand={brand} art={teamArt} />
       </div>
 
       <div className="shell space-y-10 py-8 sm:py-10">
