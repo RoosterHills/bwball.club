@@ -65,6 +65,11 @@ function Panel({ title, action, onOpen, section, children }) {
   );
 }
 
+// Revisiting the command center within a few seconds reuses the last numbers
+// instead of firing six more calls at the entity limit.
+const METRICS_TTL = 20 * 1000;
+let metricsCache = null;
+
 export default function CommandCenter({ onOpen }) {
   const { teams, sports, sponsors, events, announcements } = useSiteData();
   const [stats, setStats] = useState({
@@ -78,6 +83,13 @@ export default function CommandCenter({ onOpen }) {
 
   useEffect(() => {
     let alive = true;
+
+    if (metricsCache && Date.now() - metricsCache.at < METRICS_TTL) {
+      setStats(metricsCache.stats);
+      setRequests(metricsCache.requests);
+      return;
+    }
+
     Promise.all([
       base44.entities.MembershipRequest.count({ status: "pending" }),
       base44.entities.Registration.count({ status: "open" }),
@@ -90,14 +102,17 @@ export default function CommandCenter({ onOpen }) {
       base44.entities.StatImport.count({ status: "committed" }),
     ]).then(([pending, registrations, requestPage, feeAgg, prospects, imports]) => {
       if (!alive) return;
-      setStats({
+      const nextStats = {
         pending,
         registrations,
         fees: feeAgg?.rows?.[0]?.sum_cost || 0,
         prospects,
         imports,
-      });
-      setRequests(requestPage?.items ?? []);
+      };
+      const nextRequests = requestPage?.items ?? [];
+      metricsCache = { stats: nextStats, requests: nextRequests, at: Date.now() };
+      setStats(nextStats);
+      setRequests(nextRequests);
     });
     return () => {
       alive = false;
