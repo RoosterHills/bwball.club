@@ -31,6 +31,8 @@ import ResetPassword from '@/pages/ResetPassword';
 import Mfa from '@/pages/Mfa';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AdminGate from '@/components/admin/AdminGate';
+import CoachGate from '@/components/coach/CoachGate';
+import CoachDashboard from '@/pages/CoachDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -83,6 +85,9 @@ const AuthenticatedApp = () => {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/membership" element={<Membership />} />
           <Route path="/members" element={<Members />} />
+        </Route>
+        <Route element={<CoachGate />}>
+          <Route path="/coach" element={<CoachDashboard />} />
         </Route>
         <Route element={<AdminGate />}>
           <Route path="/admin" element={<Admin />} />
