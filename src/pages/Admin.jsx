@@ -158,7 +158,7 @@ export default function Admin() {
             <h1 className="display mt-2 text-3xl sm:text-4xl">Program control room</h1>
             <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground">
               Everything visitors see is edited here — teams, brands, sponsors, schedules, news,
-              registrations, documents, media, navigation, and site copy.
+              season enrollment, documents, media, navigation, and site copy.
             </p>
           </div>
           <Link to="/" className={BTN.ghost}>

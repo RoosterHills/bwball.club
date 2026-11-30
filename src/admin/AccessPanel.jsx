@@ -52,7 +52,7 @@ export default function AccessPanel() {
       logAudit({ action: "Approved access", entity: "User", label: request.email });
       toast({
         title: match ? "Access approved" : "Request approved — no account yet",
-        description: match ? request.email : "They can sign up with this email to get in.",
+        description: match ? request.email : "They can create an account with this email to get in.",
       });
       await Promise.all([reload(), loadUsers()]);
     } catch {

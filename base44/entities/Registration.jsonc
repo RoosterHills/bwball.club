@@ -11,17 +11,15 @@
     "category": {
       "type": "string",
       "enum": [
-        "tryout",
+        "season",
         "camp",
         "clinic",
-        "season",
         "tournament"
       ],
       "enumColors": [
-        "red",
+        "green",
         "purple",
         "blue",
-        "green",
         "yellow"
       ],
       "default": "season"
@@ -35,7 +33,7 @@
     },
     "link": {
       "type": "string",
-      "description": "External registration form URL"
+      "description": "External enrollment form URL"
     },
     "status": {
       "type": "string",

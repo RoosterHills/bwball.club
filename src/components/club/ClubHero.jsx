@@ -10,7 +10,7 @@ export default function ClubHero({ siteName, authenticated }) {
 
       <div className="shell relative grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:py-24">
         <div>
-          <p className="eyebrow text-accent">Big Walnut, Ohio · Youth Sports Club</p>
+          <p className="eyebrow text-accent">Big Walnut, Ohio · Invitation-Only Club</p>
           <h1 className="display mt-4 text-[3.1rem] leading-[0.9] sm:text-6xl lg:text-[4.6rem]">
             Big Walnut
             <br />
@@ -18,7 +18,8 @@ export default function ClubHero({ siteName, authenticated }) {
           </h1>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-primary-foreground/70">
             One organization behind every team. Basketball and baseball share the same club,
-            the same standard, and the same families. Pick the sport you belong to and step inside.
+            the same standard, and the same families. Teams are built by our coaches; this is where
+            member families manage the season.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a

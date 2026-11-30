@@ -43,7 +43,7 @@ export default function SponsorCenter() {
       <PageHeader
         eyebrow="Sponsor center"
         title="The businesses behind the program"
-        intro="Sponsorships keep registration affordable for every family. Here's who is backing us this season, and how your business can join them."
+        intro="Sponsorships keep league fees manageable for every member family. Here's who is backing us this season, and how your business can support them."
       />
 
       {loading ? (

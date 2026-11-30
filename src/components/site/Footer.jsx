@@ -4,7 +4,7 @@ import { useSiteContent } from "@/hooks/useSiteContent";
 
 const FALLBACK_LINKS = [
   { label: "Schedule", to: "/schedule" },
-  { label: "Registration", to: "/register" },
+  { label: "Season enrollment", to: "/enrollment" },
   { label: "GameChanger", to: "/gamechanger" },
   { label: "Volunteer", to: "/volunteer" },
   { label: "Parent resources", to: "/parents" },
@@ -27,7 +27,7 @@ export default function Footer() {
           <span className="display text-xl">{siteName}</span>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-primary-foreground/60">
             {settings?.footer_about ||
-              "The central dugout bulletin board for Big Walnut Baseball — schedules, registrations, volunteers, sponsors, and everything families ask about."}
+              "The member home for Big Walnut Ball Club: schedules, season enrollment, volunteers, sponsors, and everything our families ask about."}
           </p>
           {settings?.footer_note ? (
             <p className="mt-3 max-w-xs text-xs text-primary-foreground/40">{settings.footer_note}</p>

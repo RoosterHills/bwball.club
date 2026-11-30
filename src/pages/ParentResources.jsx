@@ -29,8 +29,8 @@ const FAQ = [
     a: "Practices are cancelled or moved indoors by the head coach. Game decisions are made at the field by the umpires. Check the news feed before you leave home — cancellations are posted there first.",
   },
   {
-    q: "Are uniforms included in registration?",
-    a: "Season registration includes the jersey and hat. Pants, belt, and socks are purchased separately in the team store unless your team specifies otherwise.",
+    q: "Are uniforms included in enrollment?",
+    a: "Season enrollment covers the jersey and hat. Pants, belt, and socks are purchased separately in the team store unless your team specifies otherwise.",
   },
   {
     q: "Can siblings and grandparents come to games?",

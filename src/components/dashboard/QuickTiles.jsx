@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 const TILES = [
-  { label: "Register", note: "Open sign-ups", to: "/register", icon: ClipboardList },
+  { label: "Enrollment", note: "Season paperwork", to: "/enrollment", icon: ClipboardList },
   { label: "Schedule", note: "Games & practices", to: "/schedule", icon: CalendarDays },
   { label: "Team hubs", note: "Rosters & links", to: "/members", icon: Users },
   { label: "Parent resources", note: "Forms & travel", to: "/parents", icon: BookOpen },

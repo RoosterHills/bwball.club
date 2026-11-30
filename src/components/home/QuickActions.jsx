@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 const ACTIONS = [
-  { label: "Register", note: "Tryouts & camps", to: "/register", Icon: ClipboardList },
+  { label: "Enrollment", note: "Season paperwork", to: "/enrollment", Icon: ClipboardList },
   { label: "Schedules", note: "All teams", to: "/schedule", Icon: CalendarDays },
   { label: "Watch Live", note: "Stream games", to: "/gamechanger", Icon: Radio },
   { label: "GameChanger", note: "Scores & stats", to: "/gamechanger", Icon: Activity },

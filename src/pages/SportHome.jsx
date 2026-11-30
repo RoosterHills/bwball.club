@@ -54,11 +54,11 @@ export default function SportHome() {
 
             <div className="mt-7 flex flex-wrap gap-2">
               <Link
-                to="/register"
+                to="/enrollment"
                 className="inline-flex items-center gap-2 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.16em]"
                 style={{ backgroundColor: sport.accent, color: "#141414" }}
               >
-                <ClipboardList className="h-3.5 w-3.5" /> Register
+                <ClipboardList className="h-3.5 w-3.5" /> Enrollment
               </Link>
               <Link
                 to="/schedule"
@@ -110,10 +110,10 @@ export default function SportHome() {
             }
             action={
               <Link
-                to="/register"
+                to="/enrollment"
                 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent hover:underline"
               >
-                Registration →
+                Enrollment →
               </Link>
             }
           >
@@ -132,16 +132,16 @@ export default function SportHome() {
               </div>
             ) : (
               <div className="border border-dashed border-border bg-card/60 px-6 py-12 text-center">
-                <p className="display text-2xl leading-tight">Rosters are forming</p>
+                <p className="display text-2xl leading-tight">Placement comes from our coaches</p>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                  {sport.registerNote} Register your player and the coaching staff will place them
-                  on a team before the season starts.
+                  Families are invited onto teams by our coaching staff, never through this site.
+                  Once your player is placed, season enrollment opens here.
                 </p>
                 <Link
-                  to="/register"
+                  to="/enrollment"
                   className="mt-5 inline-flex items-center gap-2 bg-primary px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground"
                 >
-                  Start registration <ArrowRight className="h-3.5 w-3.5" />
+                  Enrollment center <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             )}
@@ -247,22 +247,22 @@ export default function SportHome() {
           <section className="brand-band">
             <div className="shell flex flex-wrap items-center justify-between gap-6 py-12">
               <div>
-                <p className="eyebrow brand-accent-text">Join the program</p>
+                <p className="eyebrow brand-accent-text">Season enrollment</p>
                 <h2 className="display mt-2 text-2xl leading-tight text-[var(--brand-on-primary)] sm:text-3xl">
                   {sport.headline}
                 </h2>
                 <p className="mt-2 max-w-lg text-sm text-white/70">
-                  {sport.registerNote} Families create an account once and stay connected to every
-                  team their players join.
+                  {sport.registerNote} One family account keeps you connected to every team your
+                  player is placed on.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link
-                  to="/register"
+                  to="/enrollment"
                   className="px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.16em]"
                   style={{ backgroundColor: sport.accent, color: "#141414" }}
                 >
-                  Register now
+                  Enrollment center
                 </Link>
                 <Link
                   to="/membership"

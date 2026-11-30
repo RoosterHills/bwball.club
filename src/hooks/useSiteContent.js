@@ -5,7 +5,7 @@ const rows = (res) => (Array.isArray(res) ? res : res?.items ?? []);
 
 export const DEFAULT_NAV = [
   { label: "Schedule", to: "/schedule" },
-  { label: "Register", to: "/register" },
+  { label: "Enrollment", to: "/enrollment" },
   { label: "GameChanger", to: "/gamechanger" },
   { label: "Volunteer", to: "/volunteer" },
   { label: "Parents", to: "/parents" },

@@ -66,7 +66,7 @@ const AuthenticatedApp = () => {
         <Route path="/:slug" element={<TeamHub />} />
         <Route path="/:sport/:slug" element={<TeamHub />} />
         <Route path="/schedule" element={<Schedule />} />
-        <Route path="/register" element={<RegistrationCenter />} />
+        <Route path="/enrollment" element={<RegistrationCenter />} />
         <Route path="/gamechanger" element={<GameChangerHub />} />
         <Route path="/volunteer" element={<VolunteerCenter />} />
         <Route path="/parents" element={<ParentResources />} />

@@ -123,10 +123,10 @@ export default function CommandCenter({ onOpen }) {
           onClick={() => onOpen("access")}
         />
         <Tile
-          label="Open sign-ups"
+          label="Enrollment"
           value={stats.registrations}
           icon={ClipboardList}
-          note="Registrations live"
+          note="Open enrollment"
           onClick={() => onOpen("registrations")}
         />
         <Tile
@@ -147,7 +147,7 @@ export default function CommandCenter({ onOpen }) {
           label="Fees listed"
           value={stats.fees === null ? null : money(stats.fees)}
           icon={DollarSign}
-          note="Open registrations"
+          note="Open enrollment"
           onClick={() => onOpen("registrations")}
         />
         <Tile
@@ -273,16 +273,16 @@ export default function CommandCenter({ onOpen }) {
           )}
         </Panel>
 
-        <Panel title="Finances" action="Registrations" section="registrations" onOpen={onOpen}>
+        <Panel title="Finances" action="Enrollment" section="registrations" onOpen={onOpen}>
           <dl className="space-y-2 text-sm">
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-xs text-muted-foreground">Open registration fees</dt>
+              <dt className="text-xs text-muted-foreground">Open enrollment fees</dt>
               <dd className="num font-semibold">
                 {stats.fees === null ? "—" : money(stats.fees)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-xs text-muted-foreground">Open sign-ups</dt>
+              <dt className="text-xs text-muted-foreground">Open enrollment items</dt>
               <dd className="num font-semibold">{stats.registrations ?? "—"}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
@@ -291,8 +291,8 @@ export default function CommandCenter({ onOpen }) {
             </div>
           </dl>
           <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
-            Fees reflect the amounts listed on open registration items. Payments are collected
-            through each registration link.
+            Fees reflect the amounts listed on open enrollment items. Payments are collected
+            through each enrollment link.
           </p>
         </Panel>
       </div>

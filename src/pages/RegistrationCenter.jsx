@@ -6,7 +6,7 @@ import { BTN, CARD, CHIP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const LABEL = {
-  tryout: "Tryout",
+  tryout: "Placement",
   camp: "Camp",
   clinic: "Clinic",
   season: "Season",
@@ -52,14 +52,14 @@ function RegistrationCard({ item }) {
       <div className="mt-auto pt-4">
         {open && item.link ? (
           <a href={item.link} target="_blank" rel="noreferrer" className={BTN.accent}>
-            Register →
+            Complete enrollment →
           </a>
         ) : open ? (
           <p className="text-xs text-muted-foreground">
-            Registration link coming soon — contact a coach to be added.
+            Enrollment link coming soon. Your team contact will share it.
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">This registration window has closed.</p>
+          <p className="text-xs text-muted-foreground">This enrollment window has closed.</p>
         )}
       </div>
     </div>
@@ -74,24 +74,25 @@ export default function RegistrationCenter() {
   return (
     <>
       <PageHeader
-        eyebrow="Registration center"
-        title="Sign up for what's next"
-        intro="Tryouts, camps, clinics, season registration, and tournaments — all in one place."
+        eyebrow="Season enrollment"
+        title="Complete player setup"
+        intro="Uniform sizing, league fees, insurance and medical details, parent contacts, waivers, and season paperwork for the teams your player is already placed on."
       />
 
       {loading ? (
-        <LoadingBlock label="Loading registrations" />
+        <LoadingBlock label="Loading enrollment" />
       ) : (
         <div className="shell space-y-10 py-10">
           <div>
-            <h2 className="display text-2xl">Open now</h2>
+            <h2 className="display text-2xl">Open enrollment</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {open.length ? (
                 open.map((item) => <RegistrationCard key={item.id} item={item} />)
               ) : (
                 <div className="sm:col-span-2 lg:col-span-3">
                   <EmptyBlock>
-                    No open registrations right now. New windows are announced on the news feed.
+                    Nothing needs your attention right now. Each enrollment window is shared by your
+                    team contact.
                   </EmptyBlock>
                 </div>
               )}
@@ -100,7 +101,7 @@ export default function RegistrationCenter() {
 
           {closed.length ? (
             <div>
-              <h2 className="display text-2xl">Closed</h2>
+              <h2 className="display text-2xl">Closed enrollment</h2>
               <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {closed.map((item) => (
                   <RegistrationCard key={item.id} item={item} />

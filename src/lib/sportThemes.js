@@ -39,7 +39,7 @@ export const SPORTS = {
       },
     ],
     cta: "Enter basketball",
-    registerNote: "Tryouts and team placement open each fall.",
+    registerNote: "Placement is decided by our coaches each fall.",
   },
   baseball: {
     slug: "baseball",
@@ -78,7 +78,7 @@ export const SPORTS = {
       },
     ],
     cta: "Enter baseball",
-    registerNote: "Tryouts and team placement open each winter.",
+    registerNote: "Placement is decided by our coaches each winter.",
   },
 };
 
