@@ -21,6 +21,8 @@ import News from '@/pages/News';
 import CoachesCorner from '@/pages/CoachesCorner';
 import Admin from '@/pages/Admin';
 import Gallery from '@/pages/Gallery';
+import Players from '@/pages/Players';
+import PlayerProfile from '@/pages/PlayerProfile';
 import Stories from '@/pages/Stories';
 import Members from '@/pages/Members';
 import Membership from '@/pages/Membership';
@@ -85,6 +87,8 @@ const AuthenticatedApp = () => {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/membership" element={<Membership />} />
           <Route path="/members" element={<Members />} />
+          <Route path="/players" element={<Players />} />
+          <Route path="/players/:playerId" element={<PlayerProfile />} />
         </Route>
         <Route element={<CoachGate />}>
           <Route path="/coach" element={<CoachDashboard />} />

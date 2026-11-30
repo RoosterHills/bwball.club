@@ -67,6 +67,10 @@
       "type": "string",
       "description": "Jersey numbers and the seasons they were worn"
     },
+    "coaches": {
+      "type": "string",
+      "description": "Coaches who have led this player"
+    },
     "awards": {
       "type": "string",
       "description": "Awards and recognitions"
@@ -89,6 +93,22 @@
     "photo": {
       "type": "string",
       "description": "Player photo URL"
+    },
+    "profile_photo": {
+      "type": "string",
+      "description": "Featured profile photo URL \u2014 chosen from photos already tagged to this player"
+    },
+    "banner_photo": {
+      "type": "string",
+      "description": "Profile banner photo URL \u2014 chosen from tagged photos"
+    },
+    "card_photo": {
+      "type": "string",
+      "description": "Default trading card photo URL \u2014 chosen from tagged photos"
+    },
+    "favorite_memory_photo": {
+      "type": "string",
+      "description": "Favorite memory photo URL \u2014 chosen from tagged photos"
     },
     "documents": {
       "type": "string",
@@ -114,18 +134,9 @@
     "read": {
       "$or": [
         {
-          "$and": [
-            {
-              "user_condition": {
-                "data.access_status": "approved"
-              }
-            },
-            {
-              "data.team": {
-                "$in": "{{user.data.linked_teams}}"
-              }
-            }
-          ]
+          "user_condition": {
+            "data.access_status": "approved"
+          }
         },
         {
           "user_condition": {

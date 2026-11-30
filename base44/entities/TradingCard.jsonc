@@ -1,0 +1,130 @@
+{
+  "name": "TradingCard",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "baseball",
+        "basketball",
+        "vintage",
+        "elite",
+        "championship",
+        "alumni"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "gray",
+        "green",
+        "pink"
+      ],
+      "default": "baseball"
+    },
+    "media": {
+      "type": "string",
+      "description": "MediaAsset record id used for the card front"
+    },
+    "image": {
+      "type": "string",
+      "description": "Card front image URL"
+    },
+    "team": {
+      "type": "string"
+    },
+    "team_name": {
+      "type": "string",
+      "description": "Team line printed on the card, e.g. NexTec High School Eagles"
+    },
+    "sport": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string"
+    },
+    "jersey_number": {
+      "type": "string"
+    },
+    "positions": {
+      "type": "string"
+    },
+    "stats_snapshot": {
+      "type": "string",
+      "description": "Stats printed on the card"
+    },
+    "honors": {
+      "type": "string",
+      "description": "Awards and achievements printed on the card"
+    },
+    "edition": {
+      "type": "string",
+      "description": "e.g. 2026 Club Edition"
+    }
+  },
+  "required": [
+    "player",
+    "style"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

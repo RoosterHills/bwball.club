@@ -37,6 +37,11 @@ const GROUP_OF = {
   sponsors: "Program",
   partners: "Program",
   players: "Program",
+  milestones: "Player legacy",
+  stats: "Player legacy",
+  tags: "Player legacy",
+  claims: "Player legacy",
+  cards: "Player legacy",
   prospects: "Recruiting",
   evaluations: "Recruiting",
   events: "Season ops",
@@ -51,7 +56,17 @@ const GROUP_OF = {
   stories: "Website",
 };
 
-const GROUP_ORDER = ["Overview", "Program", "Recruiting", "Season ops", "Media", "Website", "People", "System"];
+const GROUP_ORDER = [
+  "Overview",
+  "Program",
+  "Player legacy",
+  "Recruiting",
+  "Season ops",
+  "Media",
+  "Website",
+  "People",
+  "System",
+];
 
 const SECTIONS = [
   ...COLLECTIONS.map((c) => ({
@@ -93,6 +108,8 @@ export default function Admin() {
   const { items: seasonList } = useCollection("Season", "-created_date");
   const { items: sportList } = useCollection("Sport", "sort_order");
   const { items: brandList } = useCollection("TeamBrand", "brand_name");
+  const { items: playerList } = useCollection("Player", "sort_order");
+  const { items: mediaList } = useCollection("MediaAsset", "sort_order");
 
   const lookups = {
     teams: teamList.map((t) => ({
@@ -106,6 +123,8 @@ export default function Admin() {
       value: b.id,
       label: b.display_name ? `${b.brand_name} — ${b.display_name}` : b.brand_name,
     })),
+    players: playerList.map((p) => ({ value: p.id, label: p.name })),
+    media: mediaList.map((m) => ({ value: m.id, label: m.title })),
   };
 
   const openSection = (key) => {

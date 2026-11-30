@@ -1,0 +1,80 @@
+{
+  "name": "PlayerFavorite",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id"
+    },
+    "media": {
+      "type": "string",
+      "description": "MediaAsset record id"
+    },
+    "media_title": {
+      "type": "string"
+    },
+    "image": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Member who saved this photo to their collection"
+    }
+  },
+  "required": [
+    "player",
+    "media"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

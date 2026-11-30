@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import {
+  Award,
   BookOpen,
   CalendarDays,
   ClipboardList,
@@ -12,6 +13,7 @@ const TILES = [
   { label: "Enrollment", note: "Season paperwork", to: "/enrollment", icon: ClipboardList },
   { label: "Schedule", note: "Games & practices", to: "/schedule", icon: CalendarDays },
   { label: "Team hubs", note: "Rosters & links", to: "/members", icon: Users },
+  { label: "Player legacy", note: "Records & cards", to: "/players", icon: Award },
   { label: "Parent resources", note: "Forms & travel", to: "/parents", icon: BookOpen },
   { label: "Gallery", note: "Team photos", to: "/gallery", icon: Images },
   { label: "Volunteer", note: "Sign up to help", to: "/volunteer", icon: HeartHandshake },

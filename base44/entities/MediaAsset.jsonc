@@ -60,7 +60,7 @@
     },
     "gallery": {
       "type": "string",
-      "description": "Gallery name, e.g. 16U Summer 2027"
+      "description": "Gallery name, e.g. High School Summer 2027"
     },
     "team": {
       "type": "string",
@@ -69,6 +69,34 @@
     "season": {
       "type": "string",
       "description": "Season record id"
+    },
+    "sport": {
+      "type": "string",
+      "description": "Sport record id"
+    },
+    "event_name": {
+      "type": "string",
+      "description": "Event or game this photo came from, e.g. Game 4"
+    },
+    "tournament": {
+      "type": "string",
+      "description": "Tournament name, e.g. Cooperstown Tournament"
+    },
+    "location": {
+      "type": "string",
+      "description": "Where the photo was taken, e.g. Myrtle Beach"
+    },
+    "opponent": {
+      "type": "string",
+      "description": "Opponent in the photo"
+    },
+    "photographer": {
+      "type": "string",
+      "description": "Who took the photo"
+    },
+    "shot_date": {
+      "type": "string",
+      "description": "Date the photo was taken"
     },
     "caption": {
       "type": "string"

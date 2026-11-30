@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Tag } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { useCollection } from "@/hooks/useSiteData";
+import { useMembership } from "@/hooks/useMembership";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import ClubWatermarks from "@/components/sport/ClubWatermarks";
+import TagPhotoDialog from "@/components/players/TagPhotoDialog";
 
 const CATEGORY_LABEL = {
   team_photo: "Team photos",
@@ -20,7 +24,21 @@ const CATEGORY_LABEL = {
 
 export default function Gallery() {
   const { items, loading } = useCollection("MediaAsset", "sort_order");
+  const { isApproved } = useMembership();
+  const { items: tags, reload: reloadTags } = useCollection("PlayerPhotoTag", "-created_date");
+  const { items: players } = useCollection("Player", "sort_order");
   const [filter, setFilter] = useState("all");
+  const [tagTarget, setTagTarget] = useState(null);
+
+  const tagsByMedia = useMemo(() => {
+    const map = {};
+    tags
+      .filter((tag) => tag.status === "approved" && tag.media)
+      .forEach((tag) => {
+        map[tag.media] = [...(map[tag.media] || []), tag];
+      });
+    return map;
+  }, [tags]);
 
   const photos = useMemo(
     () =>
@@ -109,8 +127,45 @@ export default function Gallery() {
                   {asset.caption ? (
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{asset.caption}</p>
                   ) : null}
-                  {asset.gallery ? (
-                    <p className="eyebrow mt-2 text-muted-foreground/70">{asset.gallery}</p>
+                  {asset.gallery ||
+                  asset.tournament ||
+                  asset.location ||
+                  asset.event_name ||
+                  asset.photographer ? (
+                    <p className="eyebrow mt-2 text-muted-foreground/70">
+                      {[asset.gallery, asset.event_name, asset.tournament, asset.location]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                  {asset.photographer ? (
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/60">
+                      Photo · {asset.photographer}
+                    </p>
+                  ) : null}
+
+                  {tagsByMedia[asset.id]?.length ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {tagsByMedia[asset.id].map((tag) => (
+                        <Link
+                          key={tag.id}
+                          to={`/players/${tag.player}`}
+                          className="rounded-[3px] border border-border px-1.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-foreground/70 transition-colors hover:border-accent hover:text-accent"
+                        >
+                          {tag.player_name}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {isApproved ? (
+                    <button
+                      type="button"
+                      onClick={() => setTagTarget(asset)}
+                      className="mt-2.5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-accent"
+                    >
+                      <Tag className="h-3 w-3" /> I'm in this photo
+                    </button>
                   ) : null}
                 </figcaption>
               </figure>
@@ -124,6 +179,14 @@ export default function Gallery() {
           </div>
         )}
       </div>
+
+      <TagPhotoDialog
+        open={!!tagTarget}
+        onOpenChange={(open) => (open ? null : setTagTarget(null))}
+        media={tagTarget}
+        players={players.filter((player) => player.active !== false)}
+        onDone={reloadTags}
+      />
     </div>
   );
 }

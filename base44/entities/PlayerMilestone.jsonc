@@ -1,0 +1,99 @@
+{
+  "name": "PlayerMilestone",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "e.g. First varsity start"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "joined",
+        "season",
+        "tournament",
+        "championship",
+        "award",
+        "achievement",
+        "milestone",
+        "graduation",
+        "alumni"
+      ],
+      "enumColors": [
+        "blue",
+        "gray",
+        "purple",
+        "yellow",
+        "green",
+        "pink",
+        "blue",
+        "gray",
+        "purple"
+      ],
+      "default": "milestone"
+    },
+    "milestone_date": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string",
+      "description": "e.g. Spring 2027"
+    },
+    "team": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "photo": {
+      "type": "string",
+      "description": "MediaAsset record id, optional"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "player",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "name": "PlayerStat",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "sport": {
+      "type": "string",
+      "description": "Sport record id"
+    },
+    "team": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string",
+      "description": "e.g. Spring 2027, or a career label"
+    },
+    "level": {
+      "type": "string",
+      "description": "Optional level, e.g. Varsity, Middle School"
+    },
+    "games": {
+      "type": "number",
+      "description": "Games played that season"
+    },
+    "metrics": {
+      "type": "string",
+      "description": "One stat per line, e.g. AVG: .342 \u2014 works for baseball and basketball"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "player"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
