@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { useAuth } from "@/lib/AuthContext";
 import { SPORT_LIST } from "@/lib/sportThemes";
+import { useHomePath } from "@/hooks/useHomePath";
 
 const isInternal = (to) => String(to || "").startsWith("/");
 
@@ -13,12 +14,18 @@ export default function Header() {
   const { pathname } = useLocation();
   const { headerNav, settings } = useSiteContent();
   const { isAuthenticated } = useAuth();
+  const homePath = useHomePath();
   const siteName = settings?.site_name || "BWBALL.CLUB";
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
       <div className="shell flex h-16 items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
+        <Link
+          to={homePath}
+          aria-label="Home"
+          className="flex items-center gap-2.5"
+          onClick={() => setOpen(false)}
+        >
           <span className="num flex h-8 w-8 items-center justify-center rounded-[4px] bg-accent text-[11px] font-semibold text-accent-foreground">
             BW
           </span>
