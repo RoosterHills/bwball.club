@@ -27,7 +27,9 @@ export default function VaultUpload({ teams, onReady }) {
     const parsed = parseGameChanger(text);
     if (!parsed.playerCount) {
       setResult(null);
-      setError("No player rows found. GameChanger exports need a player name column and at least one stat column.");
+      setError(
+        "No player rows found. A GameChanger export needs a First and Last column (or a single player name column) plus at least one stat column."
+      );
       return;
     }
     setResult(parsed);
@@ -142,10 +144,17 @@ export default function VaultUpload({ teams, onReady }) {
 
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Team in file", result.meta.teamName || "Not detected"],
-              ["Season in file", result.meta.season || "Not detected"],
-              ["Players", String(result.playerCount)],
-              ["Stat groups", String(result.sections.length)],
+              ["Players found", String(result.playerCount)],
+              ["Stat categories", String(result.sections.length)],
+              ["Columns imported", String(result.columns.length)],
+              [
+                "Season data found",
+                result.meta.season
+                  ? `Yes · ${result.meta.season}`
+                  : season
+                    ? `Yes · ${season}`
+                    : "Not in file",
+              ],
             ].map(([term, value]) => (
               <div key={term} className="border border-border/70 px-3 py-2.5">
                 <dt className="eyebrow text-muted-foreground/70">{term}</dt>
@@ -153,6 +162,12 @@ export default function VaultUpload({ teams, onReady }) {
               </div>
             ))}
           </dl>
+
+          {result.meta.teamName ? (
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              Team in file: <span className="font-semibold text-foreground/80">{result.meta.teamName}</span>
+            </p>
+          ) : null}
 
           <div className="mt-4 flex flex-wrap gap-2">
             {result.sections.map((section) => (
