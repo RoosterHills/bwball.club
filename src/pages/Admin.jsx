@@ -187,7 +187,7 @@ export default function Admin() {
             </p>
           </div>
           <Link to="/" className={BTN.ghost}>
-            View site
+            Club home
           </Link>
         </div>
 

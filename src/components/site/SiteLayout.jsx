@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
+import AdminBar from "@/components/admin/AdminBar";
 
 export default function SiteLayout() {
   const { pathname, hash } = useLocation();
@@ -14,6 +15,7 @@ export default function SiteLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <AdminBar />
       <Header />
       <main className="flex-1">
         <Outlet />

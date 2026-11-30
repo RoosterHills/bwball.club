@@ -6,6 +6,7 @@ import { useSiteContent } from "@/hooks/useSiteContent";
 import { useAuth } from "@/lib/AuthContext";
 import { SPORT_LIST } from "@/lib/sportThemes";
 import { useHomePath } from "@/hooks/useHomePath";
+import { useMembership } from "@/hooks/useMembership";
 
 const isInternal = (to) => String(to || "").startsWith("/");
 
@@ -15,6 +16,7 @@ export default function Header() {
   const { headerNav, settings } = useSiteContent();
   const { isAuthenticated } = useAuth();
   const homePath = useHomePath();
+  const { isAdmin } = useMembership();
   const siteName = settings?.site_name || "BWBALL.CLUB";
 
   return (
@@ -143,13 +145,15 @@ export default function Header() {
                 </a>
               )
             )}
-            <Link
-              to="/admin"
-              onClick={() => setOpen(false)}
-              className="col-span-2 border-b border-border/60 py-2.5 text-sm font-medium text-foreground/50"
-            >
-              Admin dashboard
-            </Link>
+            {isAdmin ? (
+              <Link
+                to="/admin"
+                onClick={() => setOpen(false)}
+                className="col-span-2 border-b border-border/60 py-2.5 text-sm font-medium text-foreground/50"
+              >
+                Command center
+              </Link>
+            ) : null}
           </div>
         </div>
       ) : null}

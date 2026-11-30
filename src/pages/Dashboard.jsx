@@ -3,6 +3,7 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { useMembership, ACCESS_LABELS, STATUS_LABELS } from "@/hooks/useMembership";
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
 import { useSiteContent } from "@/hooks/useSiteContent";
+import { useViewAs } from "@/hooks/useViewAs";
 import ClubWatermarks from "@/components/sport/ClubWatermarks";
 import ClubMemories from "@/components/club/ClubMemories";
 import { nextEventFor, teamNameMap, teamPath, upcomingEvents } from "@/lib/selectors";
@@ -25,6 +26,17 @@ export default function Dashboard() {
   const { teams, sports, events, announcements, loading } = useSiteData();
   const { settings } = useSiteContent();
   const { items: players } = useCollection("Player", "sort_order");
+  const { viewAs } = useViewAs();
+
+  // An administrator previewing a family perspective sees that program only.
+  const previewSport =
+    isAdmin && (viewAs === "basketball" || viewAs === "baseball") ? viewAs : null;
+  const spotlights = previewSport
+    ? [SPORTS[previewSport]]
+    : [SPORTS.basketball, SPORTS.baseball];
+  const sportLinks = previewSport
+    ? SPORT_LIST.filter((sport) => sport.slug === previewSport)
+    : SPORT_LIST;
 
   const email = String(user?.email || "").toLowerCase();
   const athletes = players.filter((player) => {
@@ -268,8 +280,13 @@ export default function Dashboard() {
         </div>
 
         <aside className="space-y-6">
-          <SportSpotlight sport={SPORTS.basketball} note={nextForSport("basketball")?.title} />
-          <SportSpotlight sport={SPORTS.baseball} note={nextForSport("baseball")?.title} />
+          {spotlights.map((sport) => (
+            <SportSpotlight
+              key={sport.slug}
+              sport={sport}
+              note={nextForSport(sport.slug)?.title}
+            />
+          ))}
 
           <div>
             <h2 className="eyebrow text-muted-foreground">Quick actions</h2>
@@ -281,7 +298,7 @@ export default function Dashboard() {
           <div>
             <h2 className="eyebrow text-muted-foreground">Your sports</h2>
             <div className="mt-3 space-y-2">
-              {SPORT_LIST.map((sport) => (
+              {sportLinks.map((sport) => (
                 <Link
                   key={sport.slug}
                   to={`/${sport.slug}`}
