@@ -3,6 +3,8 @@ import { useSiteContent } from "@/hooks/useSiteContent";
 import { useMembership } from "@/hooks/useMembership";
 import { nextEventFor } from "@/lib/selectors";
 import ClubHero from "@/components/club/ClubHero";
+import SplashFeed from "@/components/club/SplashFeed";
+import ClubMemories from "@/components/club/ClubMemories";
 import ReturnBand from "@/components/club/ReturnBand";
 import SportPillarCard from "@/components/club/SportPillarCard";
 import { SPORT_LIST } from "@/lib/sportThemes";
@@ -38,6 +40,8 @@ export default function Home() {
   return (
     <>
       <ClubHero siteName={settings?.site_name} authenticated={isAuthenticated} />
+
+      <SplashFeed />
 
       {isAuthenticated ? (
         <ReturnBand user={user} status={status} teams={myTeams} nextEvent={nextEvent} />
@@ -77,6 +81,7 @@ export default function Home() {
         title={settings?.sponsors_title}
         intro={settings?.sponsors_intro}
       />
+      <ClubMemories title={settings?.memories_title} intro={settings?.memories_intro} />
       <PartnerStrip />
     </>
   );

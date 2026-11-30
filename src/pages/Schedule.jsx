@@ -26,6 +26,7 @@ export default function Schedule() {
       <PageHeader
         eyebrow="Schedule"
         title="Game and practice calendar"
+        art="club"
         intro="Every team in one calendar. Filter by team, or open a team hub for its full season."
       >
         <div className="flex flex-wrap gap-2">
@@ -37,8 +38,8 @@ export default function Schedule() {
               className={cn(
                 "rounded-[3px] border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors",
                 teamId === t.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground/60 hover:border-accent hover:text-accent"
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-primary-foreground/25 text-primary-foreground/60 hover:border-accent hover:text-accent"
               )}
             >
               {t.label || [t.age_group, t.name].filter(Boolean).join(" ")}

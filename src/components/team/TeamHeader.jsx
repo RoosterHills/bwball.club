@@ -1,6 +1,7 @@
 import { Image } from "@/components/ui/image";
 import SportMark from "@/components/sport/SportMark";
-import { recordLine, sponsorFor, teamDisplayName, winPct } from "@/lib/selectors";
+import SportWatermark from "@/components/sport/SportWatermark";
+import { recordLine, seasonsTogether, sponsorFor, teamDisplayName, winPct } from "@/lib/selectors";
 import { brandBanner, brandLogo, usesLightText } from "@/lib/brand";
 
 export default function TeamHeader({ team, sponsors = [], brand = null, mark = null }) {
@@ -14,13 +15,21 @@ export default function TeamHeader({ team, sponsors = [], brand = null, mark = n
   const strong = light ? "text-white" : "text-black";
   const hair = light ? "border-white/20" : "border-black/10";
   const plate = light ? "bg-white/10" : "bg-black/[0.06]";
+  const together = seasonsTogether(team);
   const showSponsor = sponsor && brand?.sponsor_treatment !== "none";
   const showSponsorLogo =
     brand?.sponsor_logo && (brand?.sponsor_treatment === "logo_only" || brand?.sponsor_treatment === "logo_and_text");
 
   return (
-    <div className="brand-band border-b border-border">
-      <div className="shell grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_360px] lg:items-end">
+    <div className="brand-band relative overflow-hidden border-b border-border">
+      {mark?.src ? (
+        <SportWatermark
+          src={mark.src}
+          opacity={0.13}
+          className="-right-14 -top-20 h-[340px] w-[340px]"
+        />
+      ) : null}
+      <div className="shell relative grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_360px] lg:items-end">
         <div>
           {logo ? (
             <span className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-[4px] p-1.5 ${plate}`}>
@@ -29,7 +38,13 @@ export default function TeamHeader({ team, sponsors = [], brand = null, mark = n
           ) : null}
 
           <p className="eyebrow brand-accent-text mt-4">
-            {[team.age_group, team.season].filter(Boolean).join(" · ")}
+            {[
+              team.age_group,
+              together ? `Season ${together.season} together` : null,
+              team.season,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           <h1 className="display mt-3 text-[2.4rem] leading-[0.95] sm:text-5xl">{name}</h1>
           {team.motto ? (

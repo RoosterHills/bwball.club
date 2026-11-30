@@ -51,6 +51,30 @@
     "sponsors_intro": {
       "type": "string"
     },
+    "dashboard_eyebrow": {
+      "type": "string",
+      "description": "Small label at the top of the member dashboard, e.g. My club"
+    },
+    "dashboard_no_team": {
+      "type": "string",
+      "description": "Message shown to a member whose account is not linked to a team yet"
+    },
+    "dashboard_no_athletes": {
+      "type": "string",
+      "description": "Message shown when a family has no athletes linked"
+    },
+    "dashboard_updates_title": {
+      "type": "string",
+      "description": "Heading for the family updates section of the dashboard"
+    },
+    "memories_title": {
+      "type": "string",
+      "description": "Heading for the Club Memories section"
+    },
+    "memories_intro": {
+      "type": "string",
+      "description": "Intro line for the Club Memories section"
+    },
     "footer_about": {
       "type": "string"
     },

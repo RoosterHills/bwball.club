@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { SPORT_LIST } from "@/lib/sportThemes";
+import ClubWatermarks from "@/components/sport/ClubWatermarks";
 
 export default function ClubHero({ siteName, authenticated }) {
   return (
     <section className="relative overflow-hidden bg-primary text-primary-foreground">
       <div className="stitch absolute inset-0 opacity-70" />
       <div className="absolute -right-32 top-1/2 h-[460px] w-[460px] -translate-y-1/2 rounded-full bg-accent/10 blur-3xl" />
+      <ClubWatermarks opacity={0.14} />
 
       <div className="shell relative grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:py-24">
         <div>

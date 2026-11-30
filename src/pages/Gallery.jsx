@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Image } from "@/components/ui/image";
 import { useCollection } from "@/hooks/useSiteData";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
+import ClubWatermarks from "@/components/sport/ClubWatermarks";
 
 const CATEGORY_LABEL = {
   team_photo: "Team photos",
@@ -41,13 +42,15 @@ export default function Gallery() {
 
   return (
     <div>
-      <div className="border-b border-border bg-card">
-        <div className="shell py-10 sm:py-14">
+      <div className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
+        <div className="stitch absolute inset-0 opacity-40" aria-hidden="true" />
+        <ClubWatermarks opacity={0.14} />
+        <div className="shell relative py-10 sm:py-14">
           <p className="eyebrow text-accent">Public highlights</p>
           <h1 className="display mt-3 text-4xl leading-[0.95] sm:text-5xl">
             Our seasons, in pictures
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-primary-foreground/60">
             Championships, tournament wins, practices, community service days, fundraisers and the
             traditions that hold this program together. Everything here is shared by the
             organization for the whole community — team galleries and family information stay behind

@@ -24,6 +24,7 @@ export default function News() {
       <PageHeader
         eyebrow="Announcements"
         title="Everything posted, newest first"
+        art="club"
         intro="League news, weather updates, schedule changes, and team notes. Priority items are flagged so nothing important gets missed."
       >
         <div className="flex flex-wrap gap-2">
@@ -35,8 +36,8 @@ export default function News() {
               className={cn(
                 "rounded-[3px] border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors",
                 teamId === t.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground/60 hover:border-accent hover:text-accent"
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-primary-foreground/25 text-primary-foreground/60 hover:border-accent hover:text-accent"
               )}
             >
               {t.label || [t.age_group, t.name].filter(Boolean).join(" ")}

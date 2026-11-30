@@ -2,6 +2,9 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { useMembership, ACCESS_LABELS, STATUS_LABELS } from "@/hooks/useMembership";
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
+import { useSiteContent } from "@/hooks/useSiteContent";
+import ClubWatermarks from "@/components/sport/ClubWatermarks";
+import ClubMemories from "@/components/club/ClubMemories";
 import { nextEventFor, teamNameMap, teamPath, upcomingEvents } from "@/lib/selectors";
 import { SPORT_LIST, SPORTS } from "@/lib/sportThemes";
 import { LoadingBlock } from "@/components/site/Loading";
@@ -20,6 +23,7 @@ const greeting = () => {
 export default function Dashboard() {
   const { user, isAdmin, isApproved, status, level, linkedTeams } = useMembership();
   const { teams, sports, events, announcements, loading } = useSiteData();
+  const { settings } = useSiteContent();
   const { items: players } = useCollection("Player", "sort_order");
 
   const email = String(user?.email || "").toLowerCase();
@@ -66,17 +70,20 @@ export default function Dashboard() {
 
   return (
     <>
-      <section className="border-b border-border bg-primary text-primary-foreground">
-        <div className="shell flex flex-wrap items-end justify-between gap-6 py-10 sm:py-12">
+      <section className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
+        <div className="stitch absolute inset-0 opacity-40" aria-hidden="true" />
+        <ClubWatermarks opacity={0.13} />
+        <div className="shell relative flex flex-wrap items-end justify-between gap-6 py-10 sm:py-12">
           <div>
-            <p className="eyebrow text-accent">My club</p>
+            <p className="eyebrow text-accent">{settings?.dashboard_eyebrow || "My club"}</p>
             <h1 className="display mt-3 text-4xl leading-[0.95] sm:text-5xl">
               {greeting()}, {firstName}
             </h1>
             <p className="mt-3 max-w-lg text-sm text-primary-foreground/60">
               {primaryTeam
                 ? `${[primaryTeam.age_group, primaryTeam.name].filter(Boolean).join(" ")} · ${sportName(primaryTeam.sport) || "Big Walnut Ball Club"}`
-                : "Welcome to Big Walnut Ball Club. Link your athletes to personalize this page."}
+                : settings?.dashboard_no_team ||
+                  "Welcome to Big Walnut Ball Club. Link your athletes to personalize this page."}
             </p>
           </div>
 
@@ -146,8 +153,8 @@ export default function Dashboard() {
               <div className="mt-4 border border-dashed border-border bg-card/60 px-5 py-8 text-center">
                 <p className="text-sm font-semibold">No athletes linked yet</p>
                 <p className="mx-auto mt-1.5 max-w-sm text-xs text-muted-foreground">
-                  Add your players when you request membership and their team, schedule, and updates
-                  will appear here.
+                  {settings?.dashboard_no_athletes ||
+                    "Add your players when you request membership and their team, schedule, and updates will appear here."}
                 </p>
                 <Link
                   to="/membership"
@@ -217,7 +224,9 @@ export default function Dashboard() {
 
           <section>
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-              <h2 className="display text-2xl">Updates for your family</h2>
+              <h2 className="display text-2xl">
+                {settings?.dashboard_updates_title || "Updates for your family"}
+              </h2>
               <Link
                 to="/news"
                 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
@@ -308,6 +317,8 @@ export default function Dashboard() {
           </div>
         </aside>
       </div>
+
+      <ClubMemories title={settings?.memories_title} intro={settings?.memories_intro} />
     </>
   );
 }

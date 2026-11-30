@@ -44,6 +44,13 @@ export const SITE_FIELDS = [
   { key: "instagram_url", label: "Instagram URL", type: "text" },
   { key: "gamechanger_url", label: "Organization GameChanger URL", type: "text", full: true },
   { key: "livestream_url", label: "Organization livestream URL", type: "text", full: true },
+  // Club content manager — member dashboard and club memories copy.
+  { key: "dashboard_eyebrow", label: "Dashboard — label", type: "text", hint: "e.g. My club" },
+  { key: "dashboard_updates_title", label: "Dashboard — updates heading", type: "text", hint: "e.g. Updates for your family" },
+  { key: "dashboard_no_athletes", label: "Dashboard — no athletes message", type: "textarea", full: true },
+  { key: "dashboard_no_team", label: "Dashboard — no team message", type: "textarea", full: true },
+  { key: "memories_title", label: "Club memories — heading", type: "text" },
+  { key: "memories_intro", label: "Club memories — intro", type: "textarea", full: true },
 ];
 
 export const COLLECTIONS = [
@@ -139,6 +146,7 @@ export const COLLECTIONS = [
       { key: "motto", label: "Team motto", type: "text", full: true, hint: "e.g. One Team. One Standard." },
       { key: "description", label: "Team description", type: "textarea", full: true, hint: "A short blurb shown on the team hub." },
       { key: "brand_story", label: "Brand story", type: "textarea", full: true, hint: "The longer story shown on this team's hub." },
+      { key: "together_since", label: "Together since (year)", type: "number", hint: "The year this group started together — powers “Season 4 together” and “Building since 2025”." },
       { key: "photo", label: "Team photo", type: "image", full: true },
       { key: "wins", label: "Wins", type: "number" },
       { key: "losses", label: "Losses", type: "number" },

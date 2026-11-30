@@ -50,6 +50,15 @@ export function teamShortName(team) {
   return [team.age_group, team.name].filter(Boolean).join(" ");
 }
 
+// Long-term continuity: "Season 4 together", "Building since 2025".
+export function seasonsTogether(team) {
+  const since = Number(team?.together_since);
+  if (!since) return null;
+  const season = new Date().getFullYear() - since + 1;
+  if (season < 1) return null;
+  return { season, since };
+}
+
 export function recordLine(team) {
   if (!team) return "";
   const w = Number(team.wins) || 0;

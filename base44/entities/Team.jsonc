@@ -8,11 +8,11 @@
     },
     "slug": {
       "type": "string",
-      "description": "Public URL, e.g. 16u renders at /16u"
+      "description": "Public URL, e.g. high-school renders at /high-school"
     },
     "age_group": {
       "type": "string",
-      "description": "e.g. 13U, 16U"
+      "description": "Age group label, e.g. Middle School, High School"
     },
     "sport": {
       "type": "string",
@@ -45,6 +45,10 @@
     "brand_story": {
       "type": "string",
       "description": "Longer brand story shown on the team hub"
+    },
+    "together_since": {
+      "type": "number",
+      "description": "Year this group began playing together, e.g. 2025. Powers \u2018Season 4 together\u2019 and \u2018Building since 2025\u2019."
     },
     "head_coach": {
       "type": "string"
