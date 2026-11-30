@@ -12,6 +12,7 @@ export default function PlayerCards({
   sport,
   photos,
   latestStat,
+  liveStats,
   onReload,
   canDelete,
 }) {
@@ -38,7 +39,9 @@ export default function PlayerCards({
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {cards.map((card) => (
             <div key={card.id} className="group relative">
-              <TradingCardView card={card} />
+              <TradingCardView
+                card={liveStats ? { ...card, stats_snapshot: liveStats } : card}
+              />
               {canDelete?.(card) ? (
                 <button
                   type="button"

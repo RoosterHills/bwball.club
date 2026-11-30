@@ -13,6 +13,7 @@ import AuditPanel from "@/admin/AuditPanel";
 import ArchivedPanel from "@/admin/ArchivedPanel";
 import IntegrationsPanel from "@/admin/IntegrationsPanel";
 import AccessPanel from "@/admin/AccessPanel";
+import ImportPanel from "@/admin/ImportPanel";
 import CommandCenter from "@/admin/CommandCenter";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
@@ -22,6 +23,7 @@ const PANEL_SECTIONS = [
   { key: "command", label: "Command center", group: "Overview" },
   { key: "org", label: "Organization settings", group: "Website" },
   { key: "website", label: "Website & homepage", group: "Website" },
+  { key: "import", label: "Statistics import", group: "Player legacy" },
   { key: "access", label: "Access requests", group: "People" },
   { key: "users", label: "Users & roles", group: "People" },
   { key: "integrations", label: "Integrations", group: "System" },
@@ -42,6 +44,7 @@ const GROUP_OF = {
   tags: "Player legacy",
   claims: "Player legacy",
   cards: "Player legacy",
+  imports: "Player legacy",
   prospects: "Recruiting",
   evaluations: "Recruiting",
   events: "Season ops",
@@ -272,6 +275,8 @@ export default function Admin() {
                 <AuditPanel />
               ) : section.key === "archive" ? (
                 <ArchivedPanel onRestored={reload} />
+              ) : section.key === "import" ? (
+                <ImportPanel />
               ) : (
                 <IntegrationsPanel onEditTeams={() => openSection("teams")} />
               )

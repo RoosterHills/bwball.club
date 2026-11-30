@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
@@ -13,7 +13,8 @@ import PlayerStory from "@/components/players/PlayerStory";
 import PlayerCollection from "@/components/players/PlayerCollection";
 import PlayerCards from "@/components/players/PlayerCards";
 import ClaimDialog from "@/components/players/ClaimDialog";
-import { playerPhotos } from "@/lib/legacy";
+import { playerPhotos, statLine } from "@/lib/legacy";
+import { computeRanks } from "@/lib/stats";
 import { teamDisplayName } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ export default function PlayerProfile() {
   const [notFound, setNotFound] = useState(false);
   const [tab, setTab] = useState("story");
   const [claimOpen, setClaimOpen] = useState(false);
+  const [peerStats, setPeerStats] = useState([]);
 
   useEffect(() => {
     let alive = true;
@@ -45,6 +47,26 @@ export default function PlayerProfile() {
       alive = false;
     };
   }, [playerId]);
+
+  // Team-mates in the same season give every number its context.
+  useEffect(() => {
+    if (!player?.team) {
+      setPeerStats([]);
+      return;
+    }
+    let alive = true;
+    base44.entities.PlayerStat.filter({ team: player.team })
+      .then((records) => alive && setPeerStats(records))
+      .catch(() => alive && setPeerStats([]));
+    return () => {
+      alive = false;
+    };
+  }, [player?.team, legacy.stats.length]);
+
+  const ranks = useMemo(
+    () => (player ? computeRanks(peerStats, player.id) : {}),
+    [peerStats, player]
+  );
 
   if (!isApproved) return <MemberNotice status={status} />;
   if (notFound) {
@@ -123,6 +145,7 @@ export default function PlayerProfile() {
               sport={sport}
               stats={legacy.stats}
               milestones={legacy.milestones}
+              ranks={ranks}
               teamName={(id) => teams.find((t) => t.id === id)?.name || ""}
             />
           ) : null}
@@ -143,6 +166,7 @@ export default function PlayerProfile() {
               sport={sport}
               photos={photos}
               latestStat={latestStat}
+              liveStats={latestStat ? statLine(latestStat.metrics) : ""}
               onReload={legacy.reload}
               canDelete={(card) => isAdmin || card.created_by_id === user?.id}
             />

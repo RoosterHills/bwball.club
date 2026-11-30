@@ -10,7 +10,7 @@ const Block = ({ title, children }) => (
   </section>
 );
 
-export default function PlayerStory({ player, team, sport, stats, milestones, teamName }) {
+export default function PlayerStory({ player, team, sport, stats, milestones, teamName, ranks }) {
   const together = seasonsTogether(team);
   const timeline = buildTimeline(player, milestones, team);
 
@@ -49,7 +49,7 @@ export default function PlayerStory({ player, team, sport, stats, milestones, te
           </Block>
 
           <Block title="Statistics history">
-            <PlayerStats stats={stats} teamName={teamName} />
+            <PlayerStats stats={stats} teamName={teamName} ranks={ranks} />
           </Block>
         </div>
 

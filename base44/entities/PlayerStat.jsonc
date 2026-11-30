@@ -24,6 +24,18 @@
       "type": "string",
       "description": "Optional level, e.g. Varsity, Middle School"
     },
+    "start_date": {
+      "type": "string",
+      "description": "First date covered by these numbers"
+    },
+    "end_date": {
+      "type": "string",
+      "description": "Last date covered by these numbers"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the numbers came from, e.g. GameChanger, manual"
+    },
     "games": {
       "type": "number",
       "description": "Games played that season"

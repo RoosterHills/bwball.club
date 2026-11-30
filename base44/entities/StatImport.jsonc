@@ -1,0 +1,115 @@
+{
+  "name": "StatImport",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "description": "Where the file came from. The engine is provider-agnostic; this is only the label.",
+      "enum": [
+        "gamechanger",
+        "csv",
+        "excel",
+        "tourney_machine",
+        "maxpreps",
+        "perfect_game",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "gray",
+        "green",
+        "purple",
+        "yellow",
+        "pink",
+        "gray"
+      ],
+      "default": "gamechanger"
+    },
+    "label": {
+      "type": "string",
+      "description": "e.g. GameChanger \u2014 High School Spring 2027"
+    },
+    "filename": {
+      "type": "string"
+    },
+    "sport": {
+      "type": "string"
+    },
+    "team": {
+      "type": "string"
+    },
+    "season": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "committed",
+        "rolled_back",
+        "failed"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "red"
+      ],
+      "default": "committed"
+    },
+    "rows_total": {
+      "type": "number",
+      "default": 0
+    },
+    "rows_added": {
+      "type": "number",
+      "default": 0
+    },
+    "rows_updated": {
+      "type": "number",
+      "default": 0
+    },
+    "rows_skipped": {
+      "type": "number",
+      "default": 0
+    },
+    "errors": {
+      "type": "string",
+      "description": "One problem per line"
+    },
+    "created_ids": {
+      "type": "string",
+      "description": "JSON list of PlayerStat ids created, used for rollback"
+    },
+    "previous": {
+      "type": "string",
+      "description": "JSON list of records replaced, used for rollback"
+    },
+    "imported_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
