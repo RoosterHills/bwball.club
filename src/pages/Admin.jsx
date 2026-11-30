@@ -37,6 +37,8 @@ const GROUP_OF = {
   sponsors: "Program",
   partners: "Program",
   players: "Program",
+  prospects: "Recruiting",
+  evaluations: "Recruiting",
   events: "Season ops",
   announcements: "Season ops",
   registrations: "Season ops",
@@ -49,7 +51,7 @@ const GROUP_OF = {
   stories: "Website",
 };
 
-const GROUP_ORDER = ["Overview", "Program", "Season ops", "Media", "Website", "People", "System"];
+const GROUP_ORDER = ["Overview", "Program", "Recruiting", "Season ops", "Media", "Website", "People", "System"];
 
 const SECTIONS = [
   ...COLLECTIONS.map((c) => ({
@@ -63,6 +65,7 @@ const SECTIONS = [
 
 const labelFor = (collection, values) =>
   values.name ||
+  values.prospect_name ||
   values.title ||
   values.label ||
   values.brand_name ||

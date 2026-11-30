@@ -1,9 +1,9 @@
 import { Image } from "@/components/ui/image";
-import MascotArt from "@/components/basketball/MascotArt";
+import SportMark from "@/components/sport/SportMark";
 import { recordLine, sponsorFor, teamDisplayName, winPct } from "@/lib/selectors";
 import { brandBanner, brandLogo, usesLightText } from "@/lib/brand";
 
-export default function TeamHeader({ team, sponsors = [], brand = null, art = null }) {
+export default function TeamHeader({ team, sponsors = [], brand = null, mark = null }) {
   const name = brand?.display_name || teamDisplayName(team, sponsors);
   const pct = winPct(team);
   const sponsor = sponsorFor(team, sponsors);
@@ -77,16 +77,9 @@ export default function TeamHeader({ team, sponsors = [], brand = null, art = nu
           ) : null}
         </div>
 
-        <div
-          className={`relative aspect-[16/9] overflow-hidden border ${hair}`}
-          style={
-            art
-              ? { background: "linear-gradient(150deg,#8C1D40 0%,#4d0f1f 45%,#0a0a0c 100%)" }
-              : undefined
-          }
-        >
-          {art ? (
-            <MascotArt src={art} alt={`${name} mascot`} className="h-full w-full p-3" />
+        <div className={`relative aspect-[16/9] overflow-hidden border ${hair}`}>
+          {mark ? (
+            <SportMark mark={mark} alt={`${name} mark`} className="h-full w-full" />
           ) : photo ? (
             <Image src={photo} alt={name} fittingType="fill" className="h-full w-full object-cover" />
           ) : (

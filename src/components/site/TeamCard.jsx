@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
-import MascotArt from "@/components/basketball/MascotArt";
+import SportMark from "@/components/sport/SportMark";
 import { recordLine, teamDisplayName, teamPath } from "@/lib/selectors";
 import { brandAccent, brandLogo } from "@/lib/brand";
 import { fmtDate, fmtTime } from "@/lib/format";
 
-export default function TeamCard({ team, brand = null, sponsors, nextEvent, parentBrand, art = null }) {
+export default function TeamCard({ team, brand = null, sponsors, nextEvent, parentBrand, mark = null }) {
   const name = brand?.display_name || teamDisplayName(team, sponsors);
 
   return (
@@ -23,13 +23,8 @@ export default function TeamCard({ team, brand = null, sponsors, nextEvent, pare
             fittingType="fill"
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
           />
-        ) : art ? (
-          <div
-            className="h-full w-full"
-            style={{ background: "linear-gradient(150deg,#8C1D40 0%,#3d0c19 55%,#0a0a0c 100%)" }}
-          >
-            <MascotArt src={art} className="h-full w-full p-3" />
-          </div>
+        ) : mark ? (
+          <SportMark mark={mark} className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.10),transparent_60%)]">
             <span className="display text-5xl text-primary/15">{team.age_group}</span>
@@ -48,7 +43,7 @@ export default function TeamCard({ team, brand = null, sponsors, nextEvent, pare
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="eyebrow text-muted-foreground">{parentBrand || "Big Walnut Baseball"}</p>
+            <p className="eyebrow text-muted-foreground">{parentBrand || "Big Walnut Ball Club"}</p>
             <h3 className="display mt-1 text-xl leading-tight">{name}</h3>
           </div>
           <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-accent" />

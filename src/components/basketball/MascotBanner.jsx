@@ -1,8 +1,9 @@
 import MascotArt from "./MascotArt";
+import SportMark from "@/components/sport/SportMark";
 
-// Dark club banner led by eagle artwork, used on enrollment and other
-// basketball-branded surfaces that need their own page header.
-export default function MascotBanner({ eyebrow, title, intro, art, children }) {
+// Dark club banner led by division artwork, used on enrollment and other
+// club-branded surfaces that need their own page header.
+export default function MascotBanner({ eyebrow, title, intro, art, crest = null, children }) {
   return (
     <section className="relative overflow-hidden">
       <div
@@ -38,6 +39,14 @@ export default function MascotBanner({ eyebrow, title, intro, art, children }) {
           className="mx-auto h-40 w-full max-w-[240px] sm:h-52 lg:h-64"
         />
       </div>
+
+      {crest ? (
+        <SportMark
+          mark={crest}
+          alt="BW Baseball crest"
+          className="absolute bottom-5 right-5 hidden h-20 w-20 border border-white/20 sm:flex"
+        />
+      ) : null}
     </section>
   );
 }

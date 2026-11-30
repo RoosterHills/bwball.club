@@ -1,0 +1,122 @@
+{
+  "name": "Prospect",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Prospect name"
+    },
+    "status": {
+      "type": "string",
+      "description": "Where the relationship stands. Nothing here is public.",
+      "enum": [
+        "watch",
+        "contacted",
+        "evaluating",
+        "invited",
+        "committed",
+        "declined",
+        "archived"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "purple",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "watch"
+    },
+    "source": {
+      "type": "string",
+      "description": "How the family first came to the club",
+      "enum": [
+        "coach_invite",
+        "referral",
+        "evaluation",
+        "roster_need",
+        "relationship"
+      ],
+      "enumColors": [
+        "purple",
+        "blue",
+        "yellow",
+        "green",
+        "pink"
+      ],
+      "default": "referral"
+    },
+    "sport": {
+      "type": "string",
+      "description": "Sport record id"
+    },
+    "grad_year": {
+      "type": "string",
+      "description": "Expected graduation year, e.g. 2030"
+    },
+    "current_team": {
+      "type": "string",
+      "description": "Current school or club team"
+    },
+    "positions": {
+      "type": "string"
+    },
+    "guardian_name": {
+      "type": "string",
+      "description": "Parent / guardian contact"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string",
+      "description": "City or school district"
+    },
+    "last_contact": {
+      "type": "string",
+      "description": "Date of the most recent family conversation"
+    },
+    "next_step": {
+      "type": "string",
+      "description": "What happens next with this family"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Recruiting notes and conversation history"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

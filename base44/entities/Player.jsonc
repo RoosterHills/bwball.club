@@ -6,9 +6,36 @@
       "type": "string",
       "description": "Player name"
     },
+    "status": {
+      "type": "string",
+      "description": "Where this player sits in the club's permanent record. Never delete a player \u2014 move them through statuses.",
+      "enum": [
+        "prospect",
+        "invited",
+        "active",
+        "inactive",
+        "alumni",
+        "graduated",
+        "withdrawn"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "green",
+        "gray",
+        "purple",
+        "blue",
+        "red"
+      ],
+      "default": "active"
+    },
+    "sport": {
+      "type": "string",
+      "description": "Sport record id"
+    },
     "team": {
       "type": "string",
-      "description": "Team record id"
+      "description": "Current team record id"
     },
     "jersey_number": {
       "type": "string"
@@ -17,11 +44,55 @@
       "type": "string"
     },
     "season": {
-      "type": "string"
+      "type": "string",
+      "description": "Current season label, e.g. Spring 2027"
+    },
+    "first_season": {
+      "type": "string",
+      "description": "First season with the club, e.g. 2024"
+    },
+    "graduation_year": {
+      "type": "string",
+      "description": "Expected graduation year, e.g. 2030"
+    },
+    "seasons_played": {
+      "type": "string",
+      "description": "Every season in the club, oldest first"
+    },
+    "team_history": {
+      "type": "string",
+      "description": "Teams and age groups this player has been part of"
+    },
+    "uniform_history": {
+      "type": "string",
+      "description": "Jersey numbers and the seasons they were worn"
+    },
+    "awards": {
+      "type": "string",
+      "description": "Awards and recognitions"
+    },
+    "achievements": {
+      "type": "string",
+      "description": "Milestones, championships, and club honors"
+    },
+    "guardian_names": {
+      "type": "string",
+      "description": "Parent / guardian names"
     },
     "guardian_emails": {
       "type": "string",
       "description": "Comma-separated parent / guardian emails approved to see this player"
+    },
+    "guardian_phone": {
+      "type": "string"
+    },
+    "photo": {
+      "type": "string",
+      "description": "Player photo URL"
+    },
+    "documents": {
+      "type": "string",
+      "description": "Links to this player's stored documents (medical, waivers, forms)"
     },
     "notes": {
       "type": "string",

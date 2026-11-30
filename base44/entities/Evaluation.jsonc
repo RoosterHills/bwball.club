@@ -1,0 +1,116 @@
+{
+  "name": "Evaluation",
+  "type": "object",
+  "properties": {
+    "prospect_name": {
+      "type": "string",
+      "description": "Player evaluated"
+    },
+    "prospect": {
+      "type": "string",
+      "description": "Prospect record id"
+    },
+    "sport": {
+      "type": "string",
+      "description": "Sport record id"
+    },
+    "evaluator": {
+      "type": "string",
+      "description": "Coach or staff member who evaluated"
+    },
+    "evaluation_date": {
+      "type": "string"
+    },
+    "setting": {
+      "type": "string",
+      "description": "Where the evaluation happened",
+      "enum": [
+        "practice",
+        "game",
+        "tryout",
+        "showcase",
+        "film"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "purple",
+        "gray"
+      ],
+      "default": "practice"
+    },
+    "overall": {
+      "type": "number",
+      "description": "Overall grade, 1 to 5"
+    },
+    "hitting": {
+      "type": "number"
+    },
+    "fielding": {
+      "type": "number"
+    },
+    "pitching": {
+      "type": "number"
+    },
+    "athleticism": {
+      "type": "number"
+    },
+    "coachability": {
+      "type": "number"
+    },
+    "character": {
+      "type": "number"
+    },
+    "recommendation": {
+      "type": "string",
+      "enum": [
+        "strong_yes",
+        "yes",
+        "hold",
+        "no"
+      ],
+      "enumColors": [
+        "green",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "hold"
+    },
+    "strengths": {
+      "type": "string"
+    },
+    "concerns": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "prospect_name"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

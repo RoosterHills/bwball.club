@@ -9,6 +9,7 @@ import {
   Handshake,
   MessageSquare,
   ShieldCheck,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -65,7 +66,12 @@ function Panel({ title, action, onOpen, section, children }) {
 
 export default function CommandCenter({ onOpen }) {
   const { teams, sports, sponsors, events, announcements } = useSiteData();
-  const [stats, setStats] = useState({ pending: null, registrations: null, fees: null });
+  const [stats, setStats] = useState({
+    pending: null,
+    registrations: null,
+    fees: null,
+    prospects: null,
+  });
   const [requests, setRequests] = useState([]);
 
   useEffect(() => {
@@ -78,12 +84,14 @@ export default function CommandCenter({ onOpen }) {
         { sort: "-created_date", limit: 5 }
       ),
       base44.entities.Registration.aggregate({ query: { status: "open" }, sum: ["cost"] }),
-    ]).then(([pending, registrations, requestPage, feeAgg]) => {
+      base44.entities.Prospect.count({ status: { $nin: ["committed", "declined", "archived"] } }),
+    ]).then(([pending, registrations, requestPage, feeAgg, prospects]) => {
       if (!alive) return;
       setStats({
         pending,
         registrations,
         fees: feeAgg?.rows?.[0]?.sum_cost || 0,
+        prospects,
       });
       setRequests(requestPage?.items ?? []);
     });
@@ -114,13 +122,20 @@ export default function CommandCenter({ onOpen }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         <Tile
           label="Awaiting access"
           value={stats.pending}
           icon={ShieldCheck}
           note="Members to approve"
           onClick={() => onOpen("access")}
+        />
+        <Tile
+          label="Prospects"
+          value={stats.prospects}
+          icon={UserPlus}
+          note="Active pipeline"
+          onClick={() => onOpen("prospects")}
         />
         <Tile
           label="Enrollment"

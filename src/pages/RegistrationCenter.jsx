@@ -79,6 +79,7 @@ export default function RegistrationCenter() {
         title="Complete player setup"
         intro="Uniform sizing, league fees, insurance and medical details, parent contacts, waivers, and season paperwork for the teams your player is already placed on."
         art={SPORTS.basketball.art.hero}
+        crest={SPORTS.baseball.mark}
       />
 
       {loading ? (

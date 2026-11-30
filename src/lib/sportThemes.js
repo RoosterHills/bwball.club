@@ -6,7 +6,15 @@ const EAGLE_DRIBBLE =
 const EAGLE_ACTION =
   "https://base44.app/api/apps/6af514bbdaf994f78a988023/files/mp/public/6af514bbdaf994f78a988023/5085cabb5b744df97123c32abc0c9019_bw-eagle-action.png";
 
-// Dark club palette applied to the basketball pillar only.
+// BW Baseball crest: the division's official mark, used everywhere baseball appears.
+const EAGLE_CREST =
+  "https://base44.app/api/apps/6af514bbdaf994f78a988023/files/mp/public/6af514bbdaf994f78a988023/21e7358a552bc9ec1c6c4ef3fb1a2a68_bw-baseball-crest.png";
+
+// Division fields. Both pillars run dark; each has its own surface.
+export const CARDINAL_FIELD = "linear-gradient(150deg,#8C1D40 0%,#4d0f1f 45%,#0a0a0c 100%)";
+export const NAVY_FIELD = "linear-gradient(150deg,#123249 0%,#0a1a26 52%,#05080a 100%)";
+
+// Dark club palette applied to the basketball pillar.
 export const CLUB_DARK_TOKENS = {
   "--background": "0 0% 4%",
   "--foreground": "40 16% 95%",
@@ -18,6 +26,20 @@ export const CLUB_DARK_TOKENS = {
   "--muted-foreground": "40 5% 63%",
   "--border": "0 0% 17%",
   "--input": "0 0% 20%",
+};
+
+// Dark club palette applied to the baseball pillar: navy, matte black, gold.
+export const BASEBALL_DARK_TOKENS = {
+  "--background": "205 32% 5%",
+  "--foreground": "40 20% 94%",
+  "--card": "205 26% 8%",
+  "--card-foreground": "40 20% 94%",
+  "--secondary": "205 24% 11%",
+  "--secondary-foreground": "40 20% 94%",
+  "--muted": "205 20% 13%",
+  "--muted-foreground": "40 8% 64%",
+  "--border": "205 18% 18%",
+  "--input": "205 18% 21%",
 };
 
 // Club-level sport identities. Each pillar keeps its own colors, voice, and
@@ -36,10 +58,12 @@ export const SPORTS = {
     primary: "#8C1D40",
     accent: "#C9A227",
     onPrimary: "#FFFFFF",
-    surface: "#FBF6EE",
+    surface: "#120a0c",
     art: { hero: EAGLE_DUNK, action: EAGLE_DRIBBLE, alt: EAGLE_ACTION },
+    mark: { src: EAGLE_DRIBBLE, bg: CARDINAL_FIELD, mode: "art" },
     dark: true,
     tokens: CLUB_DARK_TOKENS,
+    spotline: "You belong here.",
     tags: ["Development", "Energy", "Future", "Belonging"],
     values: [
       {
@@ -65,37 +89,40 @@ export const SPORTS = {
   baseball: {
     slug: "baseball",
     name: "Baseball",
-    wordmark: "NexTec Baseball",
-    eyebrow: "Baseball · NexTec",
+    wordmark: "BW Baseball",
+    eyebrow: "Baseball · Navy & Gold",
     headline: "Tradition, Built One Season At A Time",
     blurb:
-      "The NexTec Baseball tradition: fundamentals, accountability, and a long-view approach to developing players season after season.",
+      "The oldest chapter in the club: two teams, one standard. Fundamentals, accountability, and a long view of player development.",
     intro:
-      "NexTec Baseball is where the club started. Practice plans, travel schedules, and coach development built around fundamentals and a legacy that carries from 8U to varsity.",
-    primary: "#111111",
+      "Big Walnut Baseball is where the club started. Fundamentals are taught the same way from 13U through 16U, players answer to the program before the scoreboard, and alumni come back to hold the standard. Legacy, discipline, growth.",
+    primary: "#123249",
     accent: "#C8A04A",
     onPrimary: "#FFFFFF",
-    surface: "#F6F4EF",
-    crest: "",
-    hero:
-      "https://media.base44.com/images/public/6af514bbdaf994f78a988023/1e1a99526c8a68f06456a72dc3f16a33_generated_image.png",
-    tags: ["Tradition", "Fundamentals", "Legacy", "Growth"],
+    surface: "#0b1620",
+    art: { hero: EAGLE_CREST, action: EAGLE_CREST, alt: EAGLE_CREST },
+    mark: { src: EAGLE_CREST, bg: NAVY_FIELD, mode: "crest", frame: "#C8A04A" },
+    crest: EAGLE_CREST,
+    dark: true,
+    tokens: BASEBALL_DARK_TOKENS,
+    spotline: "Established on standards.",
+    tags: ["Tradition", "Standards", "Accountability", "Development"],
     values: [
       {
         title: "Tradition",
         text: "Two decades of Big Walnut baseball, carried forward by every team that wears the uniform.",
       },
       {
-        title: "Fundamentals",
-        text: "Throwing, defense, and at-bats taught the same way at every age level in the program.",
+        title: "Standards",
+        text: "The same expectations for how we practice, travel, and represent the club at every age level.",
       },
       {
-        title: "Legacy",
-        text: "Alumni come back to coach, mentor, and set the standard for the next class.",
+        title: "Accountability",
+        text: "Players are held to the program first. Effort, attitude, and preparation are not optional.",
       },
       {
-        title: "Long-term growth",
-        text: "Player development tracked across seasons, not just one summer.",
+        title: "Long-term development",
+        text: "Player growth is tracked across seasons, not judged on one summer.",
       },
     ],
     cta: "Enter baseball",

@@ -53,7 +53,7 @@ export default function TeamHub() {
   const team = matchTeam(teams, params, sports);
   const brand = team ? brandFor(team, brands) : null;
   const teamSport = team ? sports.find((s) => s.id === team.sport) : null;
-  const teamArt = sportBySlug(teamSport?.slug)?.art?.action || null;
+  const teamMark = sportBySlug(teamSport?.slug)?.mark || null;
 
   if (loading) return <LoadingBlock label="Loading team" />;
   if (!team) {
@@ -84,7 +84,7 @@ export default function TeamHub() {
       </div>
 
       <div className="mt-4">
-        <TeamHeader team={team} sponsors={sponsors} brand={brand} art={teamArt} />
+        <TeamHeader team={team} sponsors={sponsors} brand={brand} mark={teamMark} />
       </div>
 
       <div className="shell space-y-10 py-8 sm:py-10">
