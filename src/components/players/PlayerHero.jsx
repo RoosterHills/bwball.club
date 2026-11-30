@@ -1,21 +1,22 @@
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import SportWatermark from "@/components/sport/SportWatermark";
+import PlayerAvatar from "@/components/players/PlayerAvatar";
+import FollowButton from "@/components/players/FollowButton";
 import { seasonsTogether, teamShortName } from "@/lib/selectors";
 import { BTN } from "@/lib/styles";
 
-const initials = (name = "") =>
-  name
-    .trim()
-    .split(/\s+/)
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "BW";
-
-export default function PlayerHero({ player, team, sport, photoCount, cardCount, claim, onClaim }) {
+export default function PlayerHero({
+  player,
+  team,
+  sport,
+  photoCount,
+  cardCount,
+  isOwner,
+  ownership,
+  onOwnership,
+}) {
   const banner = player.banner_photo || player.favorite_memory_photo;
-  const photo = player.profile_photo || player.photo;
   const together = seasonsTogether(team);
 
   return (
@@ -38,17 +39,7 @@ export default function PlayerHero({ player, team, sport, photoCount, cardCount,
       />
 
       <div className="shell relative flex flex-col gap-6 py-10 sm:flex-row sm:items-end sm:py-14">
-        <div className="h-28 w-28 shrink-0 overflow-hidden border border-primary-foreground/20 bg-primary-foreground/5">
-          {photo ? (
-            <Image src={photo} alt={player.name} fittingType="fill" className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <span className="num text-3xl font-semibold text-primary-foreground/25">
-                {initials(player.name)}
-              </span>
-            </div>
-          )}
-        </div>
+        <PlayerAvatar player={player} size="xl" />
 
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-accent">
@@ -72,20 +63,29 @@ export default function PlayerHero({ player, team, sport, photoCount, cardCount,
           </div>
         </div>
 
-        <div className="shrink-0">
-          {claim?.status === "approved" ? (
-            <p className="eyebrow border border-accent/40 px-3 py-2 text-accent">
-              Linked to your account
+        <div className="w-full shrink-0 sm:w-44">
+          {isOwner ? (
+            <p className="eyebrow border border-accent/40 px-3 py-2 text-center text-accent">
+              You manage this profile
             </p>
-          ) : claim?.status === "pending" ? (
-            <p className="eyebrow border border-primary-foreground/25 px-3 py-2 text-primary-foreground/60">
-              Claim pending review
+          ) : ownership?.status === "pending" ? (
+            <p className="eyebrow border border-primary-foreground/25 px-3 py-2 text-center text-primary-foreground/60">
+              Ownership pending
             </p>
           ) : (
-            <button type="button" onClick={onClaim} className={BTN.accent}>
-              {claim?.status === "denied" ? "Claim again" : "Claim this player"}
+            <button type="button" onClick={onOwnership} className={`${BTN.accent} w-full`}>
+              {ownership?.status === "denied" ? "Request again" : "Request ownership"}
             </button>
           )}
+
+          <FollowButton
+            targetId={player.id}
+            targetName={player.name}
+            extra={{ team: player.team || "" }}
+            tone="dark"
+            className="mt-2 w-full"
+          />
+
           <Link
             to="/players"
             className="mt-2 block text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/50 transition-colors hover:text-accent"

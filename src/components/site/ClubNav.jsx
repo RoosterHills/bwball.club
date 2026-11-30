@@ -7,6 +7,7 @@ const MEMBER_LINKS = [
   { to: "/teams", label: "Teams" },
   { to: "/players", label: "Players" },
   { to: "/records", label: "Records" },
+  { to: "/activity", label: "Activity" },
   { to: "/cards", label: "Trading cards" },
   { to: "/gallery", label: "Gallery" },
   { to: "/schedule", label: "Schedule" },

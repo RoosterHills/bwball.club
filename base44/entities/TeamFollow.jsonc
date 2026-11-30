@@ -1,0 +1,68 @@
+{
+  "name": "TeamFollow",
+  "type": "object",
+  "properties": {
+    "team": {
+      "type": "string",
+      "description": "Team record id being followed"
+    },
+    "team_name": {
+      "type": "string",
+      "description": "Team name at the time of following"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Member who follows this team"
+    },
+    "notify": {
+      "type": "boolean",
+      "description": "Whether this member wants updates about the team",
+      "default": true
+    }
+  },
+  "required": [
+    "team",
+    "user_email"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

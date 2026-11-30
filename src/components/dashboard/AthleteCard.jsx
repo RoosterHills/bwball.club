@@ -1,13 +1,5 @@
 import { fmtDate } from "@/lib/format";
-
-const initials = (name = "") =>
-  name
-    .trim()
-    .split(/\s+/)
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "BW";
+import PlayerAvatar from "@/components/players/PlayerAvatar";
 
 export default function AthleteCard({ player, team, sportName, nextEvent }) {
   const teamLine = [team?.age_group, team?.name].filter(Boolean).join(" ");
@@ -15,9 +7,7 @@ export default function AthleteCard({ player, team, sportName, nextEvent }) {
   return (
     <div className="border border-border bg-card p-4">
       <div className="flex items-center gap-3">
-        <span className="num flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
-          {initials(player.name)}
-        </span>
+        <PlayerAvatar player={player} size="sm" linkTo={`/players/${player.id}`} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-tight">{player.name}</p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">

@@ -67,7 +67,7 @@ export default function Records() {
   return (
     <div>
       <PageHeader
-        art="club"
+        art="baseball"
         eyebrow="Record book"
         title="Club records"
         intro="Career leaders, season leaders and the best single seasons ever recorded at BWBall Club. Built from the Stats Vault, open to every family in the club."

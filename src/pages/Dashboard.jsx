@@ -4,12 +4,15 @@ import { useMembership, ACCESS_LABELS, STATUS_LABELS } from "@/hooks/useMembersh
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { useViewAs } from "@/hooks/useViewAs";
+import { useFollows } from "@/hooks/useFollows";
 import ClubWatermarks from "@/components/sport/ClubWatermarks";
 import ClubMemories from "@/components/club/ClubMemories";
 import { nextEventFor, teamNameMap, teamPath, upcomingEvents } from "@/lib/selectors";
 import { SPORT_LIST, SPORTS } from "@/lib/sportThemes";
 import { LoadingBlock } from "@/components/site/Loading";
 import AthleteCard from "@/components/dashboard/AthleteCard";
+import MyPlayers from "@/components/dashboard/MyPlayers";
+import MyTeams from "@/components/dashboard/MyTeams";
 import QuickTiles from "@/components/dashboard/QuickTiles";
 import SportSpotlight from "@/components/dashboard/SportSpotlight";
 import EventRow from "@/components/site/EventRow";
@@ -23,10 +26,12 @@ const greeting = () => {
 
 export default function Dashboard() {
   const { user, isAdmin, isApproved, status, level, linkedTeams } = useMembership();
-  const { teams, sports, events, announcements, loading } = useSiteData();
+  const { teams, sports, sponsors, events, announcements, loading } = useSiteData();
   const { settings } = useSiteContent();
   const { items: players } = useCollection("Player", "sort_order");
+  const { items: stats } = useCollection("PlayerStat", "-created_date");
   const { viewAs } = useViewAs();
+  const { followedPlayerIds, followedTeamIds } = useFollows();
 
   // An administrator previewing a family perspective sees that program only.
   const previewSport =
@@ -52,6 +57,12 @@ export default function Dashboard() {
     ...new Set([...linkedTeams, ...athletes.map((player) => player.team).filter(Boolean)]),
   ];
   const myTeams = teams.filter((team) => myTeamIds.includes(team.id));
+  const followedPlayers = followedPlayerIds
+    .map((id) => players.find((player) => player.id === id))
+    .filter(Boolean);
+  const followedTeams = followedTeamIds
+    .map((id) => teams.find((team) => team.id === id))
+    .filter(Boolean);
   const names = teamNameMap(teams);
   const sportName = (id) => sports.find((sport) => sport.id === id)?.name || "";
 
@@ -178,6 +189,14 @@ export default function Dashboard() {
             )}
           </section>
 
+          <MyPlayers
+            players={followedPlayers}
+            teams={teams}
+            stats={stats}
+            events={events}
+            emptyLabel="Follow any athlete in the club and their season, photos and milestones collect here."
+          />
+
           {myTeams.length ? (
             <section>
               <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
@@ -210,6 +229,8 @@ export default function Dashboard() {
               </div>
             </section>
           ) : null}
+
+          <MyTeams teams={followedTeams} sponsors={sponsors} events={events} stats={stats} />
 
           <section>
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">

@@ -12,16 +12,22 @@ import PlayerHero from "@/components/players/PlayerHero";
 import PlayerStory from "@/components/players/PlayerStory";
 import PlayerCollection from "@/components/players/PlayerCollection";
 import PlayerCards from "@/components/players/PlayerCards";
-import ClaimDialog from "@/components/players/ClaimDialog";
 import FeaturedStats from "@/components/players/FeaturedStats";
 import FavoriteStatsDialog from "@/components/players/FavoriteStatsDialog";
+import RecruitingProfile from "@/components/players/RecruitingProfile";
+import RecruitingEditDialog from "@/components/players/RecruitingEditDialog";
+import PlayerOwners from "@/components/players/PlayerOwners";
+import ActivityFeed from "@/components/activity/ActivityFeed";
 import { playerPhotos, statLine } from "@/lib/legacy";
+import { playerActivity } from "@/lib/activity";
+import { isPlayerOwner } from "@/lib/playerFields";
 import { computeRanks } from "@/lib/stats";
 import { teamDisplayName } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "story", label: "The story" },
+  { key: "recruiting", label: "Recruiting" },
   { key: "photos", label: "Photo collection" },
   { key: "cards", label: "Trading cards" },
 ];
@@ -35,8 +41,8 @@ export default function PlayerProfile() {
   const [player, setPlayer] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [tab, setTab] = useState("story");
-  const [claimOpen, setClaimOpen] = useState(false);
   const [favoriteOpen, setFavoriteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
 
   useEffect(() => {
@@ -93,9 +99,21 @@ export default function PlayerProfile() {
   const latestStat = legacy.stats.find((stat) => stat.metrics);
   const teamLabel = teamDisplayName(team, sponsors);
 
-  const myClaim = [...legacy.claims]
-    .sort((a, b) => new Date(b.created_date) - new Date(a.created_date))
-    .find((claim) => claim.claimant_email === user?.email);
+  const email = String(user?.email || "").toLowerCase();
+  const myOwnership = legacy.ownerships.find(
+    (row) => String(row.owner_email || "").toLowerCase() === email
+  );
+  const isOwner = isAdmin || isPlayerOwner(player, email) || myOwnership?.status === "approved";
+
+  const activity = playerActivity(
+    { tags: legacy.tags, milestones: legacy.milestones, cards: legacy.cards, player },
+    10
+  );
+
+  const reloadPlayer = () => {
+    base44.entities.Player.get(playerId).then(setPlayer).catch(() => {});
+    legacy.reload();
+  };
 
   const toggleFavorite = async (tag) => {
     const existing = legacy.favorites.find((f) => f.media === tag.media);
@@ -121,15 +139,16 @@ export default function PlayerProfile() {
         sport={sport}
         photoCount={approvedTags.length}
         cardCount={legacy.cards.length}
-        claim={myClaim}
-        onClaim={() => setClaimOpen(true)}
+        isOwner={isOwner}
+        ownership={myOwnership}
+        onOwnership={() => setTab("recruiting")}
       />
 
       <FeaturedStats
         player={player}
         stats={legacy.stats}
-        canEdit={isAdmin}
-        onEdit={() => setFavoriteOpen(true)}
+        canEdit={isOwner}
+        onEdit={() => (isAdmin ? setFavoriteOpen(true) : setEditOpen(true))}
       />
 
       <div className="shell py-8 sm:py-10">
@@ -153,15 +172,40 @@ export default function PlayerProfile() {
 
         <div className="mt-6">
           {tab === "story" ? (
-            <PlayerStory
-              player={player}
-              team={team}
-              sport={sport}
-              stats={legacy.stats}
-              milestones={legacy.milestones}
-              ranks={ranks}
-              teamName={(id) => teams.find((t) => t.id === id)?.name || ""}
-            />
+            <div className="space-y-8">
+              <PlayerStory
+                player={player}
+                team={team}
+                sport={sport}
+                stats={legacy.stats}
+                milestones={legacy.milestones}
+                ranks={ranks}
+                teamName={(id) => teams.find((t) => t.id === id)?.name || ""}
+              />
+              <div>
+                <h2 className="display border-b border-border pb-3 text-2xl">Athlete activity</h2>
+                <div className="mt-4">
+                  <ActivityFeed events={activity} empty="No milestones or photos recorded yet." />
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {tab === "recruiting" ? (
+            <div className="space-y-8">
+              <RecruitingProfile
+                player={player}
+                team={team}
+                canEdit={isOwner}
+                onEdit={() => setEditOpen(true)}
+              />
+              <PlayerOwners
+                player={player}
+                ownerships={legacy.ownerships}
+                isAdmin={isAdmin}
+                onChanged={reloadPlayer}
+              />
+            </div>
           ) : null}
 
           {tab === "photos" ? (
@@ -183,7 +227,7 @@ export default function PlayerProfile() {
               liveStats={latestStat ? statLine(latestStat.metrics) : ""}
               stats={legacy.stats}
               onReload={legacy.reload}
-              canDelete={(card) => isAdmin || card.created_by_id === user?.id}
+              canDelete={(card) => isAdmin || isOwner || card.created_by_id === user?.id}
             />
           ) : null}
         </div>
@@ -197,11 +241,15 @@ export default function PlayerProfile() {
         onSaved={() => base44.entities.Player.get(playerId).then(setPlayer)}
       />
 
-      <ClaimDialog
-        open={claimOpen}
-        onOpenChange={setClaimOpen}
+      <RecruitingEditDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
         player={player}
-        onSubmitted={legacy.reload}
+        photos={photos}
+        onSaved={(updated) => {
+          if (updated) setPlayer(updated);
+          legacy.reload();
+        }}
       />
     </div>
   );

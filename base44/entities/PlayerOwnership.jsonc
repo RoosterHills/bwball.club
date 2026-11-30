@@ -1,0 +1,90 @@
+{
+  "name": "PlayerOwnership",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id being claimed for ownership"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Email of the approved or requesting owner. A player can have several approved owners at once (player, mom, dad)."
+    },
+    "relationship": {
+      "type": "string",
+      "enum": [
+        "self",
+        "parent",
+        "guardian",
+        "family",
+        "coach"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "green",
+        "purple",
+        "yellow"
+      ],
+      "default": "parent"
+    },
+    "message": {
+      "type": "string",
+      "description": "Anything the club should know about this ownership request"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "pending"
+    },
+    "review_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "player",
+    "owner_email"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

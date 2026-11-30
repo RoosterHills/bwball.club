@@ -1,0 +1,72 @@
+{
+  "name": "PlayerFollow",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id being followed \u2014 the permanent Player ID every stat, photo, card and milestone attaches to"
+    },
+    "player_name": {
+      "type": "string",
+      "description": "Copied so follow lists render without extra lookups"
+    },
+    "team": {
+      "type": "string",
+      "description": "Team record id at the time of following"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Member who follows this athlete"
+    },
+    "notify": {
+      "type": "boolean",
+      "description": "Whether this member wants updates about the athlete",
+      "default": true
+    }
+  },
+  "required": [
+    "player",
+    "user_email"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

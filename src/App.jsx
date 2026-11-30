@@ -26,6 +26,7 @@ import Players from '@/pages/Players';
 import TradingCards from '@/pages/TradingCards';
 import Teams from '@/pages/Teams';
 import Records from '@/pages/Records';
+import Activity from '@/pages/Activity';
 import PlayerProfile from '@/pages/PlayerProfile';
 import Stories from '@/pages/Stories';
 import Members from '@/pages/Members';
@@ -96,6 +97,7 @@ const AuthenticatedApp = () => {
           <Route path="/players/:playerId" element={<PlayerProfile />} />
           <Route path="/cards" element={<TradingCards />} />
           <Route path="/records" element={<Records />} />
+          <Route path="/activity" element={<Activity />} />
         </Route>
         <Route element={<CoachGate />}>
           <Route path="/coach" element={<CoachDashboard />} />

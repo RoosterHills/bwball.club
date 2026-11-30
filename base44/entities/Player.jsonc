@@ -118,6 +118,10 @@
       "type": "string",
       "description": "Favorite memory photo URL \u2014 chosen from tagged photos"
     },
+    "recruiting_photo": {
+      "type": "string",
+      "description": "Photo used on the recruiting profile and printed materials \u2014 chosen from tagged photos"
+    },
     "favorite_stats": {
       "type": "string",
       "description": "Comma-separated stat keys featured on the profile and printed on trading cards, e.g. avg,ops,era,whip,sb,fpct. Between 5 and 15."
@@ -129,6 +133,82 @@
     "notes": {
       "type": "string",
       "description": "Internal notes \u2014 visible to approved members only"
+    },
+    "owner_emails": {
+      "type": "string",
+      "description": "Comma-separated approved profile owners (player, mom, dad). Owners may customize the profile but never change imported statistics."
+    },
+    "school": {
+      "type": "string",
+      "description": "Recruiting: current school"
+    },
+    "height": {
+      "type": "string",
+      "description": "Recruiting: e.g. 6'1\""
+    },
+    "weight": {
+      "type": "string",
+      "description": "Recruiting: e.g. 175"
+    },
+    "bats": {
+      "type": "string",
+      "enum": [
+        "R",
+        "L",
+        "S"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ]
+    },
+    "throws": {
+      "type": "string",
+      "enum": [
+        "R",
+        "L"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ]
+    },
+    "primary_position": {
+      "type": "string",
+      "description": "Recruiting: primary position"
+    },
+    "secondary_position": {
+      "type": "string",
+      "description": "Recruiting: secondary position"
+    },
+    "recruiting_email": {
+      "type": "string",
+      "description": "Recruiting: optional contact email"
+    },
+    "coach_contact": {
+      "type": "string",
+      "description": "Recruiting: optional coach reference"
+    },
+    "bio": {
+      "type": "string",
+      "description": "Recruiting biography"
+    },
+    "academic_honors": {
+      "type": "string",
+      "description": "Academic honors and GPA notes"
+    },
+    "video_links": {
+      "type": "string",
+      "description": "One video per line: Label | https://..."
+    },
+    "social_links": {
+      "type": "string",
+      "description": "One link per line: Label | https://..."
+    },
+    "future_goals": {
+      "type": "string",
+      "description": "What the athlete is working toward"
     },
     "active": {
       "type": "boolean",

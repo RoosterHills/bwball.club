@@ -6,6 +6,7 @@ import ClubHero from "@/components/club/ClubHero";
 import SplashFeed from "@/components/club/SplashFeed";
 import ClubMemories from "@/components/club/ClubMemories";
 import ReturnBand from "@/components/club/ReturnBand";
+import MyClubBand from "@/components/home/MyClubBand";
 import SportPillarCard from "@/components/club/SportPillarCard";
 import { SPORT_LIST } from "@/lib/sportThemes";
 import Section from "@/components/site/Section";
@@ -42,6 +43,8 @@ export default function Home() {
       <ClubHero siteName={settings?.site_name} authenticated={isAuthenticated} />
 
       <SplashFeed />
+
+      {isAuthenticated ? <MyClubBand /> : null}
 
       {isAuthenticated ? (
         <ReturnBand user={user} status={status} teams={myTeams} nextEvent={nextEvent} />

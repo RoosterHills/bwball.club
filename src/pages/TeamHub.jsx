@@ -5,6 +5,7 @@ import { sortedEvents, teamDisplayName } from "@/lib/selectors";
 import { brandFont, brandFor, brandVars } from "@/lib/brand";
 import { isUpcoming } from "@/lib/format";
 import TeamHeader from "@/components/team/TeamHeader";
+import FollowButton from "@/components/players/FollowButton";
 import NextUpGrid from "@/components/team/NextUpGrid";
 import TeamLinks from "@/components/team/TeamLinks";
 import TeamStory from "@/components/team/TeamStory";
@@ -74,13 +75,19 @@ export default function TeamHub() {
 
   return (
     <div data-brand-font={brandFont(brand)} style={brandVars(brand)}>
-      <div className="shell pt-6">
+      <div className="shell flex flex-wrap items-center justify-between gap-3 pt-6">
         <Link
-          to="/#teams"
+          to="/teams"
           className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground hover:text-accent"
         >
           <ArrowLeft className="h-3 w-3" /> All team hubs
         </Link>
+        <FollowButton
+          entity="TeamFollow"
+          field="team"
+          targetId={team.id}
+          targetName={[team.age_group, team.name].filter(Boolean).join(" ")}
+        />
       </div>
 
       <div className="mt-4">

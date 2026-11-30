@@ -45,7 +45,7 @@ export default function Teams() {
   return (
     <div>
       <PageHeader
-        art="club"
+        art="baseball"
         eyebrow="Team directory"
         title="Every team in the club"
         intro="Browse the Eagles and BW Ball Club teams by program, season, age group and year. Each team hub holds its schedule, roster, live stream, photos and coaches."
