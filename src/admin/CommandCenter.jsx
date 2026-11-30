@@ -231,7 +231,7 @@ export default function CommandCenter({ onOpen }) {
                 <li key={team.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium leading-tight">
-                      {[team.name, team.age_group].filter(Boolean).join(" ")}
+                      {[team.age_group, team.name].filter(Boolean).join(" ")}
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {sportName(team.sport) || "Club"}

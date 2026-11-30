@@ -45,7 +45,7 @@ export default function IntegrationsPanel({ onEditTeams }) {
               {teams.map((team) => (
                 <tr key={team.id} className="border-b border-border/70 last:border-0">
                   <td className="px-4 py-3 font-medium">
-                    {[team.name, team.age_group].filter(Boolean).join(" ")}
+                    {[team.age_group, team.name].filter(Boolean).join(" ")}
                   </td>
                   {LINK_FIELDS.map((field) => (
                     <td key={field.key} className="px-4 py-3">

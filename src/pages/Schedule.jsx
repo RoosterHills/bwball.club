@@ -41,7 +41,7 @@ export default function Schedule() {
                   : "border-border bg-card text-foreground/60 hover:border-accent hover:text-accent"
               )}
             >
-              {t.label || [t.name, t.age_group].filter(Boolean).join(" ")}
+              {t.label || [t.age_group, t.name].filter(Boolean).join(" ")}
             </button>
           ))}
         </div>

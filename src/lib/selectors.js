@@ -32,14 +32,14 @@ export function sponsorFor(team, sponsors = []) {
   return sponsors.find((s) => s.id === team.sponsor) || null;
 }
 
-// Sponsorship drives the team name: "ABC Heating & Cooling Eagles 16U"
+// Sponsorship drives the team name: "ABC Heating & Cooling High School Eagles"
 export function teamDisplayName(team, sponsors = []) {
   if (!team) return "";
   const sponsor = sponsorFor(team, sponsors);
-  return [sponsor?.name, team.name, team.age_group].filter(Boolean).join(" ");
+  return [sponsor?.name, team.age_group, team.name].filter(Boolean).join(" ");
 }
 
-// Team hubs live at /16u when a slug is set, and fall back to /teams/<id>.
+// Team hubs live at /high-school when a slug is set, and fall back to /teams/<id>.
 export function teamPath(team) {
   if (!team) return "/";
   return team.slug ? `/${String(team.slug).replace(/^\/+/, "")}` : `/teams/${team.id}`;
@@ -47,7 +47,7 @@ export function teamPath(team) {
 
 export function teamShortName(team) {
   if (!team) return "";
-  return [team.name, team.age_group].filter(Boolean).join(" ");
+  return [team.age_group, team.name].filter(Boolean).join(" ");
 }
 
 export function recordLine(team) {

@@ -10,7 +10,7 @@ const initials = (name = "") =>
     .toUpperCase() || "BW";
 
 export default function AthleteCard({ player, team, sportName, nextEvent }) {
-  const teamLine = [team?.name, team?.age_group].filter(Boolean).join(" ");
+  const teamLine = [team?.age_group, team?.name].filter(Boolean).join(" ");
 
   return (
     <div className="border border-border bg-card p-4">

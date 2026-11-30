@@ -97,7 +97,7 @@ export default function Admin() {
   const lookups = {
     teams: teamList.map((t) => ({
       value: t.id,
-      label: [t.name, t.age_group].filter(Boolean).join(" "),
+      label: [t.age_group, t.name].filter(Boolean).join(" "),
     })),
     sponsors: sponsorList.map((s) => ({ value: s.id, label: s.name })),
     seasons: seasonList.map((s) => ({ value: s.id, label: s.name })),

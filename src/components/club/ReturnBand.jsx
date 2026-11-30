@@ -21,7 +21,7 @@ export default function ReturnBand({ user, status, teams = [], nextEvent }) {
               {team ? (
                 <span className="font-normal text-muted-foreground">
                   {" "}
-                  · {[team.name, team.age_group].filter(Boolean).join(" ")}
+                  · {[team.age_group, team.name].filter(Boolean).join(" ")}
                 </span>
               ) : null}
             </p>

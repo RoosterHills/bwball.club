@@ -75,7 +75,7 @@ export default function Dashboard() {
             </h1>
             <p className="mt-3 max-w-lg text-sm text-primary-foreground/60">
               {primaryTeam
-                ? `${[primaryTeam.name, primaryTeam.age_group].filter(Boolean).join(" ")} · ${sportName(primaryTeam.sport) || "Big Walnut Ball Club"}`
+                ? `${[primaryTeam.age_group, primaryTeam.name].filter(Boolean).join(" ")} · ${sportName(primaryTeam.sport) || "Big Walnut Ball Club"}`
                 : "Welcome to Big Walnut Ball Club. Link your athletes to personalize this page."}
             </p>
           </div>
@@ -179,7 +179,7 @@ export default function Dashboard() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">
-                        {[team.name, team.age_group].filter(Boolean).join(" ")}
+                        {[team.age_group, team.name].filter(Boolean).join(" ")}
                       </span>
                       <span className="mt-0.5 block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                         {sportName(team.sport) || "Big Walnut Ball Club"}

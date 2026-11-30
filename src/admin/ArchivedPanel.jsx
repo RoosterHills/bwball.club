@@ -39,13 +39,13 @@ export default function ArchivedPanel({ onRestored }) {
               <div key={team.id} className="flex items-center justify-between gap-3 border border-border bg-card px-4 py-3">
                 <div>
                   <p className="text-sm font-medium">
-                    {[team.name, team.age_group].filter(Boolean).join(" ")}
+                    {[team.age_group, team.name].filter(Boolean).join(" ")}
                   </p>
                   <p className="text-[11px] text-muted-foreground">{team.season || "No season"}</p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => restore("Team", team, [team.name, team.age_group].filter(Boolean).join(" "))}
+                  onClick={() => restore("Team", team, [team.age_group, team.name].filter(Boolean).join(" "))}
                   className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent hover:underline"
                 >
                   Restore

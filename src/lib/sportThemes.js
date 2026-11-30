@@ -95,7 +95,7 @@ export const SPORTS = {
     blurb:
       "The oldest chapter in the club: two teams, one standard. Fundamentals, accountability, and a long view of player development.",
     intro:
-      "Big Walnut Baseball is where the club started. Fundamentals are taught the same way from 13U through 16U, players answer to the program before the scoreboard, and alumni come back to hold the standard. Legacy, discipline, growth.",
+      "Big Walnut Baseball is where the club started. Fundamentals are taught the same way from middle school through high school, players answer to the program before the scoreboard, and alumni come back to hold the standard. Legacy, discipline, growth.",
     primary: "#123249",
     accent: "#C8A04A",
     onPrimary: "#FFFFFF",
