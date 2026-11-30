@@ -18,6 +18,7 @@ import { useSiteData } from "@/hooks/useSiteData";
 import { daysAway, fmtDate, fmtTime } from "@/lib/format";
 import { recordLine, teamNameMap, upcomingEvents } from "@/lib/selectors";
 import { ACCESS_LABELS } from "@/hooks/useMembership";
+import QuickActions from "@/admin/QuickActions";
 
 const money = (value) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(
@@ -205,6 +206,8 @@ export default function CommandCenter({ onOpen }) {
           <p className="mt-1.5 text-[10px] text-muted-foreground">Season imports on record</p>
         </Link>
       </div>
+
+      <QuickActions onOpen={onOpen} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Needs attention" action="Review" section="access" onOpen={onOpen}>

@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { SPORT_LIST } from "@/lib/sportThemes";
 import { useHomePath } from "@/hooks/useHomePath";
 import { useMembership } from "@/hooks/useMembership";
+import ClubNav from "@/components/site/ClubNav";
 
 const isInternal = (to) => String(to || "").startsWith("/");
 
@@ -102,6 +103,8 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      <ClubNav />
 
       {open ? (
         <div className="border-t border-border bg-background xl:hidden">

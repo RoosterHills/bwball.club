@@ -7,6 +7,7 @@ import VaultRecords from "@/components/vault/VaultRecords";
 import VaultHealth from "@/components/vault/VaultHealth";
 import VaultIdentity from "@/components/vault/VaultIdentity";
 import ImportHistory from "@/admin/import/ImportHistory";
+import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -30,7 +31,10 @@ export default function StatsVault() {
 
   const [stats, setStats] = useState([]);
   const [statsLoading, setStatsLoading] = useState(true);
-  const [tab, setTab] = useState("vault");
+  const [tab, setTab] = useState(() => {
+    const key = new URLSearchParams(window.location.search).get("tab");
+    return TABS.some((item) => item.key === key) ? key : "vault";
+  });
   const [session, setSession] = useState(null);
   const [summary, setSummary] = useState(null);
 
@@ -58,8 +62,29 @@ export default function StatsVault() {
     reloadPlayers();
   };
 
+  const crumbs = [
+    { label: "Command center", to: "/admin" },
+    {
+      label: "Stats Vault",
+      onClick: () => {
+        setSession(null);
+        setTab("vault");
+      },
+    },
+  ];
+  const TAB_CRUMBS = {
+    identity: "Merge athletes",
+    records: "Records",
+    health: "Vault health",
+    history: "Import history",
+  };
+  if (session) crumbs.push({ label: "Match players" });
+  else if (tab !== "vault") crumbs.push({ label: TAB_CRUMBS[tab] });
+
   return (
     <div className="shell py-8 sm:py-10">
+      <AdminBreadcrumbs className="mb-6" items={crumbs} />
+
       <p className="eyebrow text-accent">Stats vault</p>
       <h1 className="display mt-2 text-4xl leading-none sm:text-5xl">Build player history</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">

@@ -15,6 +15,7 @@ import IntegrationsPanel from "@/admin/IntegrationsPanel";
 import AccessPanel from "@/admin/AccessPanel";
 import ImportPanel from "@/admin/ImportPanel";
 import CommandCenter from "@/admin/CommandCenter";
+import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -174,6 +175,14 @@ export default function Admin() {
     }
   };
 
+  const crumbs =
+    sectionKey === "command"
+      ? [{ label: "Command center" }]
+      : [
+          { label: "Command center", onClick: () => openSection("command") },
+          { label: section.label },
+        ];
+
   return (
     <div className="min-h-screen bg-secondary/30">
       <div className="shell py-8 sm:py-10">
@@ -192,7 +201,7 @@ export default function Admin() {
         </div>
 
         <div className="mt-7 grid gap-6 lg:grid-cols-[215px_1fr]">
-          <aside className="lg:sticky lg:top-20 lg:self-start">
+          <aside className="lg:sticky lg:top-28 lg:self-start">
             <div className="flex flex-wrap gap-x-3 gap-y-2 pb-1 lg:flex-col lg:gap-5 lg:pb-0">
               {GROUP_ORDER.map((group) => {
                 const list = SECTIONS.filter((s) => s.group === group);
@@ -224,6 +233,8 @@ export default function Admin() {
           </aside>
 
           <div className="min-w-0">
+            <AdminBreadcrumbs className="mb-4" items={crumbs} />
+
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="display text-2xl">{section.label}</h2>
