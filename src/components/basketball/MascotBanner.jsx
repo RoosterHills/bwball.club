@@ -44,7 +44,7 @@ export default function MascotBanner({ eyebrow, title, intro, art, crest = null,
         <SportMark
           mark={crest}
           alt="BW Baseball crest"
-          className="absolute bottom-5 right-5 hidden h-20 w-20 border border-white/20 sm:flex"
+          className="absolute bottom-5 right-5 hidden h-20 w-20 sm:flex"
         />
       ) : null}
     </section>

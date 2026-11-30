@@ -122,7 +122,7 @@ export default function SportHome() {
                         ))
                     ) : (
                       <div className="py-10 text-center">
-                        <SportMark mark={sport.mark} className="mx-auto mb-4 h-16 w-16" />
+                        <SportMark mark={sport.mark} bare className="mx-auto mb-4 h-16 w-16" />
                         <p className="text-sm text-muted-foreground">
                           No {sport.name.toLowerCase()} events on the calendar yet.
                         </p>

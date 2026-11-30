@@ -80,7 +80,7 @@ export default function BaseballHero({ sport }) {
           <SportMark
             mark={sport.mark}
             alt="BW Baseball crest"
-            className="mx-auto aspect-square w-full max-w-[430px] border border-white/10"
+            className="mx-auto aspect-square w-full max-w-[430px]"
           />
           <p className="mt-3 text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-white/35">
             Big Walnut Baseball · One standard

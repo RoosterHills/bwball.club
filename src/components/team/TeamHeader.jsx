@@ -14,7 +14,6 @@ export default function TeamHeader({ team, sponsors = [], brand = null, mark = n
   const faint = light ? "text-white/55" : "text-black/55";
   const strong = light ? "text-white" : "text-black";
   const hair = light ? "border-white/20" : "border-black/10";
-  const plate = light ? "bg-white/10" : "bg-black/[0.06]";
   const together = seasonsTogether(team);
   const showSponsor = sponsor && brand?.sponsor_treatment !== "none";
   const showSponsorLogo =
@@ -32,7 +31,7 @@ export default function TeamHeader({ team, sponsors = [], brand = null, mark = n
       <div className="shell relative grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_360px] lg:items-end">
         <div>
           {logo ? (
-            <span className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-[4px] p-1.5 ${plate}`}>
+            <span className="flex h-16 w-16 items-center justify-center overflow-hidden">
               <Image src={logo} alt={`${name} logo`} fittingType="fit" className="h-full w-full object-contain" />
             </span>
           ) : null}
