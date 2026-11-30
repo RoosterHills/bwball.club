@@ -4,7 +4,9 @@ import { useMembership } from "@/hooks/useMembership";
 
 const MEMBER_LINKS = [
   { to: "/dashboard", label: "My club" },
+  { to: "/teams", label: "Teams" },
   { to: "/players", label: "Players" },
+  { to: "/records", label: "Records" },
   { to: "/cards", label: "Trading cards" },
   { to: "/gallery", label: "Gallery" },
   { to: "/schedule", label: "Schedule" },
@@ -23,14 +25,7 @@ export default function ClubNav() {
   if (!isAuthenticated) return null;
 
   const links = isAdmin
-    ? [
-        MEMBER_LINKS[0],
-        MEMBER_LINKS[1],
-        ...ADMIN_LINKS,
-        MEMBER_LINKS[2],
-        MEMBER_LINKS[3],
-        MEMBER_LINKS[4],
-      ]
+    ? [MEMBER_LINKS[0], MEMBER_LINKS[1], MEMBER_LINKS[2], ...ADMIN_LINKS, ...MEMBER_LINKS.slice(3)]
     : MEMBER_LINKS;
 
   return (

@@ -24,6 +24,8 @@ import StatsVault from '@/pages/StatsVault';
 import Gallery from '@/pages/Gallery';
 import Players from '@/pages/Players';
 import TradingCards from '@/pages/TradingCards';
+import Teams from '@/pages/Teams';
+import Records from '@/pages/Records';
 import PlayerProfile from '@/pages/PlayerProfile';
 import Stories from '@/pages/Stories';
 import Members from '@/pages/Members';
@@ -68,6 +70,7 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Home />} />
         <Route path="/basketball" element={<SportHome />} />
         <Route path="/baseball" element={<SportHome />} />
+        <Route path="/teams" element={<Teams />} />
         <Route path="/teams/:teamId" element={<TeamHub />} />
         <Route path="/:slug" element={<TeamHub />} />
         <Route path="/:sport/:slug" element={<TeamHub />} />
@@ -92,6 +95,7 @@ const AuthenticatedApp = () => {
           <Route path="/players" element={<Players />} />
           <Route path="/players/:playerId" element={<PlayerProfile />} />
           <Route path="/cards" element={<TradingCards />} />
+          <Route path="/records" element={<Records />} />
         </Route>
         <Route element={<CoachGate />}>
           <Route path="/coach" element={<CoachDashboard />} />
