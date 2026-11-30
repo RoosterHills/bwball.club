@@ -91,7 +91,7 @@ export default function TeamHeader({ team, sponsors = [], brand = null, mark = n
           ) : null}
         </div>
 
-        <div className={`relative aspect-[16/9] overflow-hidden border ${hair}`}>
+        <div className={`relative aspect-[16/9] overflow-hidden ${mark ? "" : `border ${hair}`}`}>
           {mark ? (
             <SportMark mark={mark} alt={`${name} mark`} className="h-full w-full" />
           ) : photo ? (

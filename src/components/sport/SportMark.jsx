@@ -16,7 +16,8 @@ export default function SportMark({ mark, className, alt = "", bare = false }) {
     />
   );
 
-  if (bare) {
+  // A crest never sits on a plate or field of its own — it blends into the surface.
+  if (bare || isCrest) {
     return <span className={cn("relative flex items-center justify-center", className)}>{art}</span>;
   }
 

@@ -80,6 +80,7 @@ export default function BaseballHero({ sport }) {
           <SportMark
             mark={sport.mark}
             alt="BW Baseball crest"
+            bare
             className="mx-auto aspect-square w-full max-w-[430px]"
           />
           <p className="mt-3 text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-white/35">

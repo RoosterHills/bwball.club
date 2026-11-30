@@ -34,7 +34,7 @@ export default function TeamCard({ team, brand = null, sponsors, nextEvent, pare
           {team.age_group}
         </span>
         {brandLogo(brand) ? (
-          <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center overflow-hidden rounded-[3px] bg-card p-1">
+          <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center overflow-hidden">
             <Image src={brandLogo(brand)} alt="" fittingType="fit" className="h-full w-full object-contain" />
           </span>
         ) : null}
