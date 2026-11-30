@@ -5,11 +5,13 @@ import VaultUpload from "@/components/vault/VaultUpload";
 import VaultMatching from "@/components/vault/VaultMatching";
 import VaultRecords from "@/components/vault/VaultRecords";
 import VaultHealth from "@/components/vault/VaultHealth";
+import VaultIdentity from "@/components/vault/VaultIdentity";
 import ImportHistory from "@/admin/import/ImportHistory";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "vault", label: "Enter the Stats Vault" },
+  { key: "identity", label: "Player identity" },
   { key: "records", label: "Records" },
   { key: "health", label: "Vault health" },
   { key: "history", label: "Import history" },
@@ -105,6 +107,17 @@ export default function StatsVault() {
           ) : (
             <VaultUpload teams={teams} onReady={setSession} />
           )
+        ) : null}
+
+        {tab === "identity" ? (
+          <VaultIdentity
+            players={players}
+            stats={stats}
+            onMerged={() => {
+              loadStats();
+              reloadPlayers();
+            }}
+          />
         ) : null}
 
         {tab === "records" ? <VaultRecords stats={stats} loading={statsLoading} /> : null}

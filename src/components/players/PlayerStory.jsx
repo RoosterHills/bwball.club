@@ -1,6 +1,8 @@
 import { seasonsTogether, teamShortName } from "@/lib/selectors";
 import { buildTimeline, splitLines } from "@/lib/legacy";
+import { careerTimeline } from "@/lib/career";
 import PlayerTimeline from "./PlayerTimeline";
+import CareerTimeline from "./CareerTimeline";
 import PlayerStats from "./PlayerStats";
 
 const Block = ({ title, children }) => (
@@ -44,6 +46,10 @@ export default function PlayerStory({ player, team, sport, stats, milestones, te
 
       <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
         <div className="space-y-8">
+          <Block title="Season timeline">
+            <CareerTimeline entries={careerTimeline(stats, teamName)} />
+          </Block>
+
           <Block title="Career timeline">
             <PlayerTimeline entries={timeline} />
           </Block>

@@ -16,6 +16,14 @@
     "team": {
       "type": "string"
     },
+    "team_name": {
+      "type": "string",
+      "description": "Team name exactly as it appeared in the season export, e.g. Big Walnut Eagles 16U. Kept forever, even when the club's branding changes."
+    },
+    "season_year": {
+      "type": "string",
+      "description": "Year the season belongs to, e.g. 2026 \u2014 drives the career timeline."
+    },
     "season": {
       "type": "string",
       "description": "e.g. Spring 2027, or a career label"

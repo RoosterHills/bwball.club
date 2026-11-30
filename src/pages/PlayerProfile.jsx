@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useMembership } from "@/hooks/useMembership";
@@ -81,6 +81,10 @@ export default function PlayerProfile() {
     );
   }
   if (!player) return <LoadingBlock label="Opening player record" />;
+  // A merged duplicate keeps its old link working by sending it to the primary.
+  if (player.merged_into) {
+    return <Navigate to={`/players/${player.merged_into}`} replace />;
+  }
 
   const team = teams.find((t) => t.id === player.team);
   const sport = sports.find((s) => s.id === player.sport);

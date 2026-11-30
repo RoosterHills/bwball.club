@@ -241,6 +241,13 @@ export const COLLECTIONS = [
     fields: [
       { key: "name", label: "Player name", type: "text", required: true },
       {
+        key: "aliases",
+        label: "Also known as",
+        type: "text",
+        full: true,
+        hint: "Comma-separated other names from league and tournament exports. Merged names are added here automatically.",
+      },
+      {
         key: "status",
         label: "Status",
         type: "select",

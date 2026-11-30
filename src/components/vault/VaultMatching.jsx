@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { logAudit } from "@/lib/audit";
 import { confidenceLabel, resolveRow } from "@/lib/matching";
+import { seasonYear } from "@/lib/career";
 import { BTN, CARD, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,11 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
 
   const team = teams.find((entry) => entry.id === session.context.teamId) || null;
   const season = session.context.season || session.result.meta.season || team?.season || "";
+  // The team name from the export is stored on every season record, forever.
+  const importedTeamName =
+    session.result.meta.teamName ||
+    (team ? [team.age_group, team.name].filter(Boolean).join(" ") : "");
+  const year = seasonYear(season);
 
   const decisions = rows.filter((row) => row.mode === "review").length;
   const chosen = useMemo(
@@ -104,6 +110,7 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
             team: session.context.teamId,
             season,
             jersey_number: row.jersey || "",
+            first_season: year || "",
           });
           row.playerId = record.id;
           row.playerName = record.name;
@@ -153,7 +160,9 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
               categories,
               games: row.games || found.games || 0,
               season,
+              season_year: year,
               team: session.context.teamId,
+              team_name: importedTeamName,
               sport: team?.sport || "",
               source: "GameChanger",
             });
@@ -164,7 +173,9 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
               player_name: playerName,
               sport: team?.sport || "",
               team: session.context.teamId,
+              team_name: importedTeamName,
               season,
+              season_year: year,
               games: row.games || 0,
               metrics,
               fields: JSON.stringify(fields),
@@ -204,6 +215,8 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
         sport: team?.sport || "",
         team: session.context.teamId,
         season,
+        year,
+        team_name: importedTeamName,
         detected_team: session.result.meta.teamName,
         detected_season: session.result.meta.season,
         categories: session.result.sections.map((section) => section.key).join(","),
@@ -322,7 +335,15 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
                               : "border-border hover:border-accent/60"
                           )}
                         >
-                          <span className="truncate">{suggestion.player.name}</span>
+                          <span className="truncate">
+                            {suggestion.player.name}
+                            {suggestion.matchedName &&
+                            suggestion.matchedName !== suggestion.player.name ? (
+                              <span className="ml-1 text-[10px] normal-case tracking-normal text-muted-foreground">
+                                alias: {suggestion.matchedName}
+                              </span>
+                            ) : null}
+                          </span>
                           <span className="num shrink-0 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
                             {confidenceLabel(suggestion.confidence)} · {suggestion.confidence}%
                           </span>

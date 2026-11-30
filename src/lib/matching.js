@@ -45,9 +45,26 @@ export function nameScore(a, b) {
   return Math.max(0, 1 - distance / Math.max(left.length, right.length)) * 0.85;
 }
 
+export const aliasList = (player) =>
+  String(player?.aliases || "")
+    .split(",")
+    .map((alias) => alias.trim())
+    .filter(Boolean);
+
+// A merged duplicate never competes for a match again; its names live on the
+// primary record as aliases, and those aliases score like the real name.
 export function suggestMatches(name, players = [], limit = 4) {
   return players
-    .map((player) => ({ player, score: nameScore(name, player.name) }))
+    .filter((player) => !player.merged_into)
+    .map((player) => {
+      const candidates = [player.name, ...aliasList(player)];
+      let best = { score: 0, matchedName: player.name };
+      candidates.forEach((candidate) => {
+        const score = nameScore(name, candidate);
+        if (score > best.score) best = { score, matchedName: candidate };
+      });
+      return { player, score: best.score, matchedName: best.matchedName };
+    })
     .filter((entry) => entry.score >= 0.55)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

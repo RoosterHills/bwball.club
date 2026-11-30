@@ -6,6 +6,14 @@
       "type": "string",
       "description": "Player name"
     },
+    "aliases": {
+      "type": "string",
+      "description": "Comma-separated other names this athlete appears under in league and tournament exports, e.g. Nathan Schmidt Travel Player. Imports match against these automatically."
+    },
+    "merged_into": {
+      "type": "string",
+      "description": "Player record id this duplicate was merged into. The old profile redirects to the primary record and is never deleted."
+    },
     "status": {
       "type": "string",
       "description": "Where this player sits in the club's permanent record. Never delete a player \u2014 move them through statuses.",

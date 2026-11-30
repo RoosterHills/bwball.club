@@ -224,13 +224,49 @@ export const numericValue = (value) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
+const isPercentMetric = (metric) =>
+  String(metric.short || "").includes("%") ||
+  String(metric.label || "").includes("%") ||
+  /Pct$/.test(metric.key || "");
+
+// Never more than two decimals outside the baseball rate stats, and no trailing
+// noise: 92.31%, 3.14, 1.27, .412.
+const trimNumber = (value, maxDecimals) => {
+  const fixed = Number(value).toFixed(maxDecimals);
+  return fixed.includes(".") ? fixed.replace(/0+$/, "").replace(/\.$/, "") : fixed;
+};
+
 export function formatMetricValue(entry) {
   const { metric, value, numeric } = entry;
   if (!metric) return value;
   if (numeric === null || Number.isNaN(numeric)) return value;
+
+  if (isPercentMetric(metric)) {
+    const percent =
+      Math.abs(numeric) < 1 && !String(value).includes("%") ? numeric * 100 : numeric;
+    return `${trimNumber(percent, 2)}%`;
+  }
   if (metric.decimals === 0) return String(Math.round(numeric));
-  return numeric.toFixed(metric.decimals);
+  if (metric.decimals >= 3) {
+    // Baseball rate stats read without a leading zero: .412, .367, .285.
+    const fixed = numeric.toFixed(3);
+    if (fixed.startsWith("0.")) return fixed.slice(1);
+    if (fixed.startsWith("-0.")) return `-${fixed.slice(2)}`;
+    return fixed;
+  }
+  return trimNumber(numeric, Math.min(metric.decimals || 2, 2));
 }
+
+const BLANK_VALUE = /^(|n\/?a|na|-|—|null|\.?0{1,4})$/i;
+
+// A category only appears when the athlete actually recorded something in it:
+// all zero, blank or N/A means the whole group stays hidden.
+export const isMeaningful = (entry) => {
+  if (entry.numeric !== null && !Number.isNaN(entry.numeric)) return entry.numeric !== 0;
+  return !BLANK_VALUE.test(String(entry.value ?? "").trim());
+};
+
+export const categoryHasData = (entries = []) => entries.some(isMeaningful);
 
 // Every stored field, whether it arrived as a structured import or as a metrics
 // line. Structured imports keep the source column name alongside the value.

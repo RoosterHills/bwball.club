@@ -1,6 +1,7 @@
 import {
   buildCareer,
   categoryFor,
+  categoryHasData,
   formatMetricValue,
   STAT_CATEGORIES,
   statEntries,
@@ -27,7 +28,9 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
     );
   }
 
-  const career = stats.length > 1 ? buildCareer(stats) : [];
+  // Empty categories stay off the profile: a non-pitcher never sees an ERA row.
+  const career =
+    stats.length > 1 ? buildCareer(stats).filter((entry) => Number(entry.value) !== 0) : [];
 
   return (
     <div className="space-y-5">
@@ -60,7 +63,7 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
           entries: metrics.filter(
             (entry) => (entry.category || categoryFor(entry.key)) === category.key
           ),
-        })).filter((group) => group.entries.length);
+        })).filter((group) => group.entries.length && categoryHasData(group.entries));
 
         return (
           <div key={stat.id} className="border border-border bg-card p-4">
@@ -69,7 +72,11 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
                 {[stat.season, stat.level].filter(Boolean).join(" · ") || "Season"}
               </p>
               <p className="eyebrow text-muted-foreground/70">
-                {[teamName?.(stat.team), stat.games ? `${stat.games} games` : null, stat.source]
+                {[
+                  stat.team_name || teamName?.(stat.team),
+                  stat.games ? `${stat.games} games` : null,
+                  stat.source,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </p>

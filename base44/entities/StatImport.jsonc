@@ -41,6 +41,14 @@
     "season": {
       "type": "string"
     },
+    "year": {
+      "type": "string",
+      "description": "Year read from the season, e.g. 2026"
+    },
+    "team_name": {
+      "type": "string",
+      "description": "Team name stored with this import, exactly as it appeared in the file"
+    },
     "detected_team": {
       "type": "string",
       "description": "Team name read from the export itself"
