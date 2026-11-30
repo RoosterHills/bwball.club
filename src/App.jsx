@@ -9,6 +9,8 @@ import ScrollToTop from './components/ScrollToTop';
 import SiteLayout from '@/components/site/SiteLayout';
 import Home from '@/pages/Home';
 import TeamHub from '@/pages/TeamHub';
+import SportHome from '@/pages/SportHome';
+import Dashboard from '@/pages/Dashboard';
 import Schedule from '@/pages/Schedule';
 import RegistrationCenter from '@/pages/RegistrationCenter';
 import GameChangerHub from '@/pages/GameChangerHub';
@@ -58,6 +60,8 @@ const AuthenticatedApp = () => {
     <Routes>
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/basketball" element={<SportHome />} />
+        <Route path="/baseball" element={<SportHome />} />
         <Route path="/teams/:teamId" element={<TeamHub />} />
         <Route path="/:slug" element={<TeamHub />} />
         <Route path="/:sport/:slug" element={<TeamHub />} />
@@ -76,6 +80,7 @@ const AuthenticatedApp = () => {
             <ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />
           }
         >
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/membership" element={<Membership />} />
           <Route path="/members" element={<Members />} />
         </Route>

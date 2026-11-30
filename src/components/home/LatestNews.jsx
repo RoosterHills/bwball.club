@@ -15,7 +15,7 @@ export default function LatestNews({ announcements = [], teams = [], title }) {
 
   return (
     <Section
-      eyebrow="From the dugout"
+      eyebrow="Club news"
       title={title || "Latest announcements"}
       action={
         <Link

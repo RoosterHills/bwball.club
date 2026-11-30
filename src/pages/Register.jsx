@@ -24,6 +24,8 @@ export default function Register() {
   const [otpCode, setOtpCode] = useState("");
   const [mfaChallenge, setMfaChallenge] = useState(null);
   const loginPath = "/login" + (safeReturnTo() !== "/" ? "?returnTo=" + encodeURIComponent(safeReturnTo()) : "");
+  // New members land on their personalized dashboard unless a flow asked for a page.
+  const destination = safeReturnTo() === "/" ? "/dashboard" : safeReturnTo();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,7 +57,7 @@ export default function Register() {
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
       }
-      window.location.href = safeReturnTo();
+      window.location.href = destination;
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {
@@ -77,12 +79,12 @@ export default function Register() {
   };
 
   const handleGoogle = async () => {
-    try { await signInWithProvider("google", safeReturnTo()); }
+    try { await signInWithProvider("google", destination); }
     catch (err) { setError(err.message || 'Unable to sign in with Google'); }
   };
 
   // The account is verified; the second sign-in step replaces the whole page and finishes signing in.
-  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={safeReturnTo()} /></MfaScreen>;
+  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={destination} /></MfaScreen>;
 
   if (showOtp) {
     return (

@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { useAuth } from "@/lib/AuthContext";
+import { SPORT_LIST } from "@/lib/sportThemes";
 
 const isInternal = (to) => String(to || "").startsWith("/");
 
@@ -25,6 +26,22 @@ export default function Header() {
         </Link>
 
         <nav className="hidden items-center gap-6 xl:flex">
+          <div className="flex items-center gap-3 border-r border-border pr-6">
+            {SPORT_LIST.map((sport) => (
+              <NavLink
+                key={sport.slug}
+                to={`/${sport.slug}`}
+                className={({ isActive }) =>
+                  cn(
+                    "eyebrow transition-colors hover:text-foreground",
+                    isActive ? "text-accent" : "text-foreground/55"
+                  )
+                }
+              >
+                {sport.name}
+              </NavLink>
+            ))}
+          </div>
           {headerNav.map((item) =>
             isInternal(item.to) ? (
               <NavLink
@@ -55,10 +72,10 @@ export default function Header() {
 
         <div className="flex items-center gap-3">
           <Link
-            to={isAuthenticated ? "/members" : "/login"}
+            to={isAuthenticated ? "/dashboard" : "/login"}
             className="eyebrow text-foreground/55 transition-colors hover:text-foreground"
           >
-            {isAuthenticated ? "Members" : "Sign in"}
+            {isAuthenticated ? "My club" : "Sign in"}
           </Link>
           <Link
             to="/schedule"
@@ -80,6 +97,19 @@ export default function Header() {
       {open ? (
         <div className="border-t border-border bg-background xl:hidden">
           <div className="shell grid grid-cols-2 gap-x-4 gap-y-1 py-4">
+            <div className="col-span-2 grid grid-cols-2 gap-2 pb-3">
+              {SPORT_LIST.map((sport) => (
+                <Link
+                  key={sport.slug}
+                  to={`/${sport.slug}`}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 border border-border px-3 py-2 text-xs font-semibold"
+                >
+                  <span className="h-3 w-1 shrink-0" style={{ backgroundColor: sport.accent }} />
+                  {sport.name}
+                </Link>
+              ))}
+            </div>
             {headerNav.map((item) =>
               isInternal(item.to) ? (
                 <Link

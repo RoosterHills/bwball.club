@@ -31,10 +31,10 @@ export default function ThisWeek({ events = [], teams = [] }) {
             <div className="border border-border bg-card p-5">
               <p className="eyebrow text-muted-foreground">Game day checklist</p>
               <ul className="mt-4 space-y-3 text-sm text-foreground/75">
-                <li>Jersey, pants, belt, and hat packed the night before.</li>
-                <li>Arrive 45 minutes before first pitch.</li>
-                <li>Bring water — concessions support the program, but hydration is on us.</li>
-                <li>Check the news feed for weather and field changes.</li>
+                <li>Uniform, gear, and water bottle packed the night before.</li>
+                <li>Arrive 45 minutes before the scheduled start.</li>
+                <li>Concessions support the program — hydration is on us.</li>
+                <li>Check the news feed for weather and location changes.</li>
               </ul>
               <Link
                 to="/parents"

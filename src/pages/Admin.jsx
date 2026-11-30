@@ -13,11 +13,13 @@ import AuditPanel from "@/admin/AuditPanel";
 import ArchivedPanel from "@/admin/ArchivedPanel";
 import IntegrationsPanel from "@/admin/IntegrationsPanel";
 import AccessPanel from "@/admin/AccessPanel";
+import CommandCenter from "@/admin/CommandCenter";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const PANEL_SECTIONS = [
+  { key: "command", label: "Command center", group: "Overview" },
   { key: "org", label: "Organization settings", group: "Website" },
   { key: "website", label: "Website & homepage", group: "Website" },
   { key: "access", label: "Access requests", group: "People" },
@@ -47,7 +49,7 @@ const GROUP_OF = {
   stories: "Website",
 };
 
-const GROUP_ORDER = ["Program", "Season ops", "Media", "Website", "People", "System"];
+const GROUP_ORDER = ["Overview", "Program", "Season ops", "Media", "Website", "People", "System"];
 
 const SECTIONS = [
   ...COLLECTIONS.map((c) => ({
@@ -70,7 +72,7 @@ const labelFor = (collection, values) =>
 
 export default function Admin() {
   const { toast } = useToast();
-  const [sectionKey, setSectionKey] = useState("teams");
+  const [sectionKey, setSectionKey] = useState("command");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -224,7 +226,9 @@ export default function Admin() {
             </div>
 
             {section.type === "panel" ? (
-              section.key === "org" ? (
+              section.key === "command" ? (
+                <CommandCenter onOpen={openSection} />
+              ) : section.key === "org" ? (
                 <SettingsPanel
                   entity="Organization"
                   fields={ORG_FIELDS}

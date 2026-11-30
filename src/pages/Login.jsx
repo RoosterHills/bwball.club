@@ -21,6 +21,8 @@ export default function Login() {
   // Post-login destination (e.g. the MCP OAuth consent page sends users here
   // with returnTo so the grant flow can resume). Same-origin paths only.
   const returnTo = safeReturnTo();
+  // Members land on their personalized dashboard unless a flow asked for a page.
+  const destination = returnTo === "/" ? "/dashboard" : returnTo;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,7 +34,7 @@ export default function Login() {
         setMfaChallenge(result);
         return;
       }
-      window.location.href = returnTo;
+      window.location.href = destination;
     } catch (err) {
       setError(err.message || "Invalid email or password");
     } finally {
@@ -41,12 +43,12 @@ export default function Login() {
   };
 
   const handleGoogle = async () => {
-    try { await signInWithProvider("google", returnTo); }
+    try { await signInWithProvider("google", destination); }
     catch (err) { setError(err.message || 'Unable to sign in with Google'); }
   };
 
   // The second sign-in step (authenticator app or text message) replaces the whole page.
-  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
+  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={destination} /></MfaScreen>;
 
   return (
     <AuthLayout

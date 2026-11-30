@@ -1,0 +1,301 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarDays,
+  ClipboardList,
+  DollarSign,
+  Handshake,
+  MessageSquare,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteData } from "@/hooks/useSiteData";
+import { daysAway, fmtDate, fmtTime } from "@/lib/format";
+import { recordLine, teamNameMap, upcomingEvents } from "@/lib/selectors";
+import { ACCESS_LABELS } from "@/hooks/useMembership";
+
+const money = (value) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(
+    Number(value) || 0
+  );
+
+const LEVEL_ORDER = ["platinum", "gold", "silver", "community"];
+
+function Tile({ label, value, icon: Icon, note, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group border border-border bg-card p-4 text-left transition-colors hover:border-accent"
+    >
+      <div className="flex items-start justify-between">
+        <span className="eyebrow text-muted-foreground">{label}</span>
+        <Icon className="h-3.5 w-3.5 text-accent/70" strokeWidth={1.8} />
+      </div>
+      <p className="num mt-2 text-2xl font-semibold leading-none">
+        {value === null ? "—" : value}
+      </p>
+      {note ? <p className="mt-1.5 text-[10px] text-muted-foreground">{note}</p> : null}
+    </button>
+  );
+}
+
+function Panel({ title, action, onOpen, section, children }) {
+  return (
+    <div className="border border-border bg-card">
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+        <h3 className="display text-lg leading-none">{title}</h3>
+        {action ? (
+          <button
+            type="button"
+            onClick={() => onOpen(section)}
+            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
+          >
+            {action}
+          </button>
+        ) : null}
+      </div>
+      <div className="px-4 py-3.5">{children}</div>
+    </div>
+  );
+}
+
+export default function CommandCenter({ onOpen }) {
+  const { teams, sports, sponsors, events, announcements } = useSiteData();
+  const [stats, setStats] = useState({ pending: null, registrations: null, fees: null });
+  const [requests, setRequests] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      base44.entities.MembershipRequest.count({ status: "pending" }),
+      base44.entities.Registration.count({ status: "open" }),
+      base44.entities.MembershipRequest.filter(
+        { status: "pending" },
+        { sort: "-created_date", limit: 5 }
+      ),
+      base44.entities.Registration.aggregate({ query: { status: "open" }, sum: ["cost"] }),
+    ]).then(([pending, registrations, requestPage, feeAgg]) => {
+      if (!alive) return;
+      setStats({
+        pending,
+        registrations,
+        fees: feeAgg?.rows?.[0]?.sum_cost || 0,
+      });
+      setRequests(requestPage?.items ?? []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const names = teamNameMap(teams);
+  const sportName = (id) => sports.find((sport) => sport.id === id)?.name || "";
+  const soon = upcomingEvents(events).filter((event) => {
+    const away = daysAway(event.start);
+    return away !== null && away <= 14;
+  });
+
+  const sponsorLevels = LEVEL_ORDER.map((level) => ({
+    level,
+    count: sponsors.filter((sponsor) => (sponsor.level || "community") === level).length,
+  }));
+
+  const latestNews = [...announcements]
+    .sort(
+      (a, b) =>
+        new Date(b.publish_date || b.created_date || 0) -
+        new Date(a.publish_date || a.created_date || 0)
+    )
+    .slice(0, 3);
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <Tile
+          label="Awaiting access"
+          value={stats.pending}
+          icon={ShieldCheck}
+          note="Members to approve"
+          onClick={() => onOpen("access")}
+        />
+        <Tile
+          label="Open sign-ups"
+          value={stats.registrations}
+          icon={ClipboardList}
+          note="Registrations live"
+          onClick={() => onOpen("registrations")}
+        />
+        <Tile
+          label="Next 14 days"
+          value={soon.length}
+          icon={CalendarDays}
+          note="Games & practices"
+          onClick={() => onOpen("events")}
+        />
+        <Tile
+          label="Teams"
+          value={teams.length}
+          icon={Users}
+          note="Active rosters"
+          onClick={() => onOpen("teams")}
+        />
+        <Tile
+          label="Fees listed"
+          value={stats.fees === null ? null : money(stats.fees)}
+          icon={DollarSign}
+          note="Open registrations"
+          onClick={() => onOpen("registrations")}
+        />
+        <Tile
+          label="Sponsors"
+          value={sponsors.length}
+          icon={Handshake}
+          note="Active partners"
+          onClick={() => onOpen("sponsors")}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Needs attention" action="Review" section="access" onOpen={onOpen}>
+          {requests.length ? (
+            <ul className="space-y-3">
+              {requests.map((request) => (
+                <li key={request.id} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold leading-tight">{request.name}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                      {ACCESS_LABELS[request.requested_level] || request.requested_level || "Member"} ·{" "}
+                      {request.email}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                    {fmtDate(request.created_date)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 text-accent" />
+              Nothing waiting. Every access request is handled.
+            </p>
+          )}
+        </Panel>
+
+        <Panel title="This week" action="Schedule" section="events" onOpen={onOpen}>
+          {soon.length ? (
+            <ul className="space-y-2.5">
+              {soon.slice(0, 5).map((event) => (
+                <li key={event.id} className="flex items-baseline justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium leading-tight">{event.title}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {names[event.team] || "Club-wide"}
+                      {event.location ? ` · ${event.location}` : ""}
+                    </p>
+                  </div>
+                  <span className="num shrink-0 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                    {fmtDate(event.start)} · {fmtTime(event.start)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground">No events in the next two weeks.</p>
+          )}
+        </Panel>
+
+        <Panel title="Team management" action="Manage" section="teams" onOpen={onOpen}>
+          {teams.length ? (
+            <ul className="divide-y divide-border/70">
+              {teams.map((team) => (
+                <li key={team.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium leading-tight">
+                      {[team.name, team.age_group].filter(Boolean).join(" ")}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {sportName(team.sport) || "Club"}
+                    </p>
+                  </div>
+                  <span className="num shrink-0 text-[11px] text-muted-foreground">
+                    {recordLine(team)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground">No teams created yet.</p>
+          )}
+        </Panel>
+
+        <Panel title="Sponsorships" action="Manage" section="sponsors" onOpen={onOpen}>
+          <ul className="space-y-2">
+            {sponsorLevels.map((row) => (
+              <li key={row.level} className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  {row.level}
+                </span>
+                <span className="num text-sm font-semibold">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/sponsors"
+            className="mt-3 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent hover:underline"
+          >
+            Sponsor page <ArrowRight className="h-3 w-3" />
+          </Link>
+        </Panel>
+
+        <Panel title="Communications" action="Announcements" section="announcements" onOpen={onOpen}>
+          {latestNews.length ? (
+            <ul className="space-y-3">
+              {latestNews.map((item) => (
+                <li key={item.id}>
+                  <p className="text-sm font-medium leading-snug">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {item.team ? names[item.team] : "Club-wide"} ·{" "}
+                    {fmtDate(item.publish_date || item.created_date)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <MessageSquare className="h-3.5 w-3.5 text-accent" />
+              No announcements posted yet.
+            </p>
+          )}
+        </Panel>
+
+        <Panel title="Finances" action="Registrations" section="registrations" onOpen={onOpen}>
+          <dl className="space-y-2 text-sm">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-xs text-muted-foreground">Open registration fees</dt>
+              <dd className="num font-semibold">
+                {stats.fees === null ? "—" : money(stats.fees)}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-xs text-muted-foreground">Open sign-ups</dt>
+              <dd className="num font-semibold">{stats.registrations ?? "—"}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-xs text-muted-foreground">Active sponsors</dt>
+              <dd className="num font-semibold">{sponsors.length}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
+            Fees reflect the amounts listed on open registration items. Payments are collected
+            through each registration link.
+          </p>
+        </Panel>
+      </div>
+    </div>
+  );
+}
