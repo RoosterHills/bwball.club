@@ -238,8 +238,14 @@ const trimNumber = (value, maxDecimals) => {
 
 export function formatMetricValue(entry) {
   const { metric, value, numeric } = entry;
-  if (!metric) return value;
   if (numeric === null || Number.isNaN(numeric)) return value;
+
+  // Columns the catalog does not know are still shown, but never with the long
+  // float tail that summing seasons produces: 1.5033423 reads as 1.5.
+  if (!metric) {
+    const text = trimNumber(numeric, 2);
+    return String(value).includes("%") ? `${text}%` : text;
+  }
 
   if (isPercentMetric(metric)) {
     const percent =
