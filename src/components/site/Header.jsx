@@ -34,13 +34,13 @@ export default function Header() {
         <Link
           to={homePath}
           aria-label="Home"
-          className="flex items-center gap-2.5"
+          className="flex min-w-0 items-center gap-2.5"
           onClick={() => setOpen(false)}
         >
-          <span className="num flex h-8 w-8 items-center justify-center rounded-[4px] bg-accent text-[11px] font-semibold text-accent-foreground">
+          <span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-accent text-[11px] font-semibold text-accent-foreground">
             BW
           </span>
-          <span className="display text-[17px] tracking-tight">{siteName}</span>
+          <span className="display truncate text-[15px] tracking-tight sm:text-[17px]">{siteName}</span>
         </Link>
 
         <nav className="hidden items-center gap-6 xl:flex">
@@ -88,7 +88,7 @@ export default function Header() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
             to={isAuthenticated ? "/dashboard" : "/login"}
             className="eyebrow text-foreground/55 transition-colors hover:text-foreground"

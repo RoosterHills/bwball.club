@@ -52,6 +52,16 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Phones: nothing on the page may drag the whole layout sideways. Oversized
+     artwork, wide tables and long words are clipped by their own containers
+     instead of pushing the viewport. */
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
   h1, h2, h3, h4, h5 {
     @apply font-display;
   }

@@ -55,7 +55,7 @@ export default function CoachPanel({ context = {} }) {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em]">Trading Card Coach</p>
       </div>
 
-      <div className="max-h-[38vh] flex-1 space-y-2.5 overflow-y-auto px-3 py-3 lg:max-h-none">
+      <div className="max-h-[26vh] flex-1 space-y-2.5 overflow-y-auto px-3 py-3 sm:max-h-[38vh] lg:max-h-none">
         {messages.map((message, index) => (
           <div
             key={index}

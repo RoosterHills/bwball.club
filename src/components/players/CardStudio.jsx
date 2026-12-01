@@ -393,8 +393,8 @@ export default function CardStudio({
           <DialogTitle className="font-display text-2xl">Trading card studio</DialogTitle>
         </DialogHeader>
 
-        <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-4">
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="order-2 space-y-4 lg:order-1">
             <div className="flex flex-wrap gap-1.5">
               {STEPS.map((label, index) => (
                 <button
@@ -414,7 +414,7 @@ export default function CardStudio({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
-              <div className="space-y-3">
+              <div className="order-2 mx-auto w-full max-w-[280px] space-y-3 sm:order-1 sm:max-w-none">
                 <div ref={frontRef}>
                   <CardFront card={previewCard} />
                 </div>
@@ -423,7 +423,7 @@ export default function CardStudio({
                 </div>
               </div>
 
-              <div className="min-w-0">
+              <div className="order-1 min-w-0 sm:order-2">
                 {step === 0 ? <TypeStep draft={draft} update={update} /> : null}
                 {step === 1 ? (
                   <PhotoStep
@@ -485,7 +485,10 @@ export default function CardStudio({
             </div>
           </div>
 
-          <CoachPanel context={coachContext} />
+          {/* The coach comes first on a phone: it is the way through the studio. */}
+          <div className="order-1 lg:order-2">
+            <CoachPanel context={coachContext} />
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -3,11 +3,12 @@ import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import CardFront from "@/components/cards/CardFront";
+import CardStarter from "@/components/cards/CardStarter";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import { BTN } from "@/lib/styles";
 
 export default function TradingCards() {
-  const { items: cards, loading } = useCollection("TradingCard", "-created_date");
+  const { items: cards, loading, reload } = useCollection("TradingCard", "-created_date");
   const { isAdmin } = useMembership();
   const live = cards.filter((card) => card.player);
 
@@ -23,14 +24,18 @@ export default function TradingCards() {
           <h1 className="display mt-2 text-4xl leading-none sm:text-5xl">Trading cards</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Every card is built from a player's permanent record, their featured statistics and a
-            photo from the club archive. Open a player record to build a new edition.
+            photo from the club archive. Pick a player and the Trading Card Coach walks you through
+            the photo, the numbers and the look.
           </p>
         </div>
-        {isAdmin ? (
-          <Link to="/players" className={BTN.ghost}>
-            Player records
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <CardStarter onCreated={reload} />
+          {isAdmin ? (
+            <Link to="/players" className={BTN.ghost}>
+              Player records
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {loading ? (
@@ -45,7 +50,9 @@ export default function TradingCards() {
         </div>
       ) : (
         <div className="mt-8">
-          <EmptyBlock>No cards yet. Cards are created from a player's record.</EmptyBlock>
+          <EmptyBlock>
+            No cards yet. Choose a player above and the coach will build the first one.
+          </EmptyBlock>
         </div>
       )}
     </div>
