@@ -15,6 +15,7 @@ const teamLabel = (team) => [team.age_group, team.name].filter(Boolean).join(" "
 export default function VaultUpload({ teams, onReady }) {
   const [source, setSource] = useState("gamechanger");
   const [teamId, setTeamId] = useState("");
+  const [level, setLevel] = useState("");
   const [season, setSeason] = useState("");
   const [label, setLabel] = useState("");
   const [filename, setFilename] = useState("");
@@ -47,9 +48,15 @@ export default function VaultUpload({ teams, onReady }) {
     setTeamId(value);
     const found = teams.find((team) => team.id === value);
     if (found?.season) setSeason((current) => current || found.season);
+    setLevel((current) => current || found?.age_group || "");
   };
 
-  const ready = result && teamId;
+  // Levels keep datasets apart: middle school numbers never join high school.
+  const levelOptions = Array.from(
+    new Set(teams.map((team) => team.age_group).filter(Boolean))
+  ).sort();
+
+  const ready = result && teamId && level;
 
   return (
     <div className="space-y-5">
@@ -78,6 +85,22 @@ export default function VaultUpload({ teams, onReady }) {
                 <option key={team.id} value={team.id}>{teamLabel(team)}</option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className={LABEL} htmlFor="vault-level">Level</label>
+            <input
+              id="vault-level"
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className={INPUT}
+              placeholder="High School"
+              list="vault-level-options"
+            />
+            <datalist id="vault-level-options">
+              {levelOptions.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
           </div>
           <div>
             <label className={LABEL} htmlFor="vault-season">Season</label>
@@ -212,7 +235,7 @@ export default function VaultUpload({ teams, onReady }) {
               onClick={() =>
                 onReady({
                   result,
-                  context: { source, teamId, season, label, filename },
+                  context: { source, teamId, level, season, label, filename },
                 })
               }
               className={BTN.accent}
@@ -222,6 +245,10 @@ export default function VaultUpload({ teams, onReady }) {
             {!teamId ? (
               <p className="text-[11px] text-muted-foreground">
                 Choose the team these numbers belong to.
+              </p>
+            ) : !level ? (
+              <p className="text-[11px] text-muted-foreground">
+                Add the level of play so these numbers stay separate from every other level.
               </p>
             ) : null}
           </div>

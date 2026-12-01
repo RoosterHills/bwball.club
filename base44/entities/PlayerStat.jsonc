@@ -9,28 +9,41 @@
     "player_name": {
       "type": "string"
     },
+    "organization": {
+      "type": "string",
+      "description": "Organization record id this row was played under. Stored so organization-wide views can be rebuilt without guessing."
+    },
+    "organization_name": {
+      "type": "string",
+      "description": "Organization name at the time of import, e.g. BW Ball Club"
+    },
     "sport": {
       "type": "string",
-      "description": "Sport record id"
+      "description": "Program record id (the sport this row belongs to)"
+    },
+    "program_name": {
+      "type": "string",
+      "description": "Program name at the time of import, e.g. Baseball, Basketball"
+    },
+    "level": {
+      "type": "string",
+      "description": "Level of play this row belongs to, e.g. Middle School, High School, 14U. Levels never share a leaderboard unless a viewer asks for all levels."
     },
     "team": {
-      "type": "string"
+      "type": "string",
+      "description": "Team record id"
     },
     "team_name": {
       "type": "string",
       "description": "Team name exactly as it appeared in the season export, e.g. Big Walnut Eagles 16U. Kept forever, even when the club's branding changes."
     },
-    "season_year": {
-      "type": "string",
-      "description": "Year the season belongs to, e.g. 2026 \u2014 drives the career timeline."
-    },
     "season": {
       "type": "string",
       "description": "e.g. Spring 2027, or a career label"
     },
-    "level": {
+    "season_year": {
       "type": "string",
-      "description": "Optional level, e.g. Varsity, Middle School"
+      "description": "Year the season belongs to, e.g. 2026 \u2014 drives the career timeline."
     },
     "start_date": {
       "type": "string",

@@ -4,49 +4,55 @@ import MemberNotice from "@/components/membership/MemberNotice";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import LeaderBoard from "@/components/records/LeaderBoard";
 import RecordBook from "@/components/records/RecordBook";
-import { useCollection } from "@/hooks/useSiteData";
+import StatScopeBar from "@/components/stats/StatScopeBar";
+import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { buildLeaderboards } from "@/lib/leaderboards";
 import { singleSeasonRecords } from "@/lib/records";
+import { applyScope, defaultScopeFor, scopeLabel } from "@/lib/statScope";
 import { STAT_CATEGORIES } from "@/lib/stats";
-import { INPUT } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const VIEWS = [
-  { key: "career", label: "Career leaders", blurb: "Every stored season added together, across all teams." },
-  { key: "season", label: "Season leaders", blurb: "One season at a time, ranked by the numbers." },
-  { key: "single", label: "Single-season records", blurb: "The best individual season ever recorded in each category." },
-  { key: "team", label: "Team records", blurb: "Career numbers for one team, season by season." },
+  {
+    key: "career",
+    label: "Career leaders",
+    blurb:
+      "Every season in scope added together for each athlete. Nothing is combined across levels until you ask for it: pick a level, a season or a team to narrow the book.",
+  },
+  {
+    key: "single",
+    label: "Single-season records",
+    blurb: "The best individual season ever recorded inside the current scope, category by category.",
+  },
 ];
-
-const uniq = (values) => Array.from(new Set(values.filter(Boolean))).sort();
 
 export default function Records() {
   const { isApproved, status } = useMembership();
   const { items: stats, loading } = useCollection("PlayerStat", "-created_date");
+  const { teams, sports } = useSiteData();
   const [view, setView] = useState("career");
   const [category, setCategory] = useState("");
-  const [season, setSeason] = useState("");
-  const [teamName, setTeamName] = useState("");
+  const [scope, setScope] = useState(null);
 
-  const seasons = useMemo(() => uniq(stats.map((stat) => stat.season)), [stats]);
-  const teamNames = useMemo(() => uniq(stats.map((stat) => stat.team_name)), [stats]);
-  const activeSeason = seasons.includes(season) ? season : seasons[0] || "";
-  const activeTeam = teamNames.includes(teamName) ? teamName : teamNames[0] || "";
+  const sportName = (id) => sports.find((sport) => sport.id === id)?.name || "";
+  const teamName = (id) => teams.find((team) => team.id === id)?.name || "";
 
-  const scoped = useMemo(() => {
-    if (view === "season") return stats.filter((stat) => (stat.season || "") === activeSeason);
-    if (view === "team") return stats.filter((stat) => (stat.team_name || "") === activeTeam);
-    return stats;
-  }, [stats, view, activeSeason, activeTeam]);
+  // Opens on one level at a time; every level together is an explicit choice.
+  const defaultScope = useMemo(() => defaultScopeFor(stats), [stats]);
+  const activeScope = scope || defaultScope;
+  const scoped = useMemo(
+    () => applyScope(stats, activeScope, sportName),
+    [stats, activeScope, sports]
+  );
 
   const boards = useMemo(
     () => (view === "single" ? [] : buildLeaderboards(scoped, 10)),
     [scoped, view]
   );
   const records = useMemo(
-    () => (view === "single" ? singleSeasonRecords(stats) : []),
-    [stats, view]
+    () => (view === "single" ? singleSeasonRecords(scoped) : []),
+    [scoped, view]
   );
 
   const categories = useMemo(() => {
@@ -61,6 +67,9 @@ export default function Records() {
   const shownBoards = boards.filter((board) => board.category === activeCategory);
   const shownRecords = records.filter((record) => record.category === activeCategory);
   const current = VIEWS.find((item) => item.key === view) || VIEWS[0];
+  const scopeText = scopeLabel(activeScope, {
+    teamLabel: activeScope.team ? teamName(activeScope.team) || activeScope.team : "",
+  });
 
   if (!isApproved) return <MemberNotice status={status} />;
 
@@ -70,11 +79,19 @@ export default function Records() {
         art="baseball"
         eyebrow="Record book"
         title="Club records"
-        intro="Career leaders, season leaders and the best single seasons ever recorded at BWBall Club. Built from the Stats Vault, open to every family in the club."
+        intro="Career leaders, season leaders and the best single seasons at BWBall Club, kept separate by program, level, season and team. Built from the Stats Vault and open to every family in the club."
       />
 
       <div className="shell py-8 sm:py-10">
-        <div className="flex flex-wrap gap-2 border-b border-border pb-3">
+        <StatScopeBar
+          stats={stats}
+          scope={activeScope}
+          onChange={setScope}
+          sportName={sportName}
+          teamName={teamName}
+        />
+
+        <div className="mt-5 flex flex-wrap gap-2 border-b border-border pb-3">
           {VIEWS.map((item) => (
             <button
               key={item.key}
@@ -94,36 +111,13 @@ export default function Records() {
 
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{current.blurb}</p>
 
-        {view === "season" || view === "team" ? (
-          <div className="mt-4 max-w-xs">
-            <label className="block">
-              <span className="eyebrow mb-1.5 block text-muted-foreground">
-                {view === "season" ? "Season" : "Team"}
-              </span>
-              <select
-                value={view === "season" ? activeSeason : activeTeam}
-                onChange={(e) =>
-                  view === "season" ? setSeason(e.target.value) : setTeamName(e.target.value)
-                }
-                className={cn(INPUT, "py-2")}
-              >
-                {(view === "season" ? seasons : teamNames).map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        ) : null}
-
         {loading ? (
           <LoadingBlock label="Reading the record book" />
         ) : !categories.length ? (
           <div className="mt-6">
             <EmptyBlock sport="baseball">
-              No records yet. Once a season is imported into the Stats Vault, the record book fills in
-              automatically.
+              No records in this view yet. Widen the scope, or import a season into the Stats Vault and
+              the record book fills in automatically.
             </EmptyBlock>
           </div>
         ) : (
@@ -150,11 +144,7 @@ export default function Records() {
               {view === "single"
                 ? shownRecords.map((record) => <RecordBook key={record.key} record={record} />)
                 : shownBoards.map((board) => (
-                    <LeaderBoard
-                      key={board.key}
-                      board={board}
-                      note={view === "season" ? activeSeason : view === "team" ? "Career" : "All-time"}
-                    />
+                    <LeaderBoard key={board.key} board={board} note={scopeText} />
                   ))}
             </div>
           </>

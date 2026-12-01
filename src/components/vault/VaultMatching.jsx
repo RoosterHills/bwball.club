@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { logAudit } from "@/lib/audit";
 import { confidenceLabel, resolveRow } from "@/lib/matching";
 import { seasonYear } from "@/lib/career";
+import { useSiteData } from "@/hooks/useSiteData";
 import { BTN, CARD, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ const MODE_LABEL = {
 export default function VaultMatching({ session, players, teams, onBack, onCommitted }) {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { sports, organization } = useSiteData();
   const [rows, setRows] = useState(() =>
     session.result.players.map((player) => {
       const resolved = resolveRow(player.name, players);
@@ -62,6 +64,13 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
     session.result.meta.teamName ||
     (team ? [team.age_group, team.name].filter(Boolean).join(" ") : "");
   const year = seasonYear(season);
+
+  // Context is written onto every row, so a view can always isolate one level,
+  // one program, one season and one team later on.
+  const level = session.context.level || team?.age_group || "";
+  const programName = sports.find((sport) => sport.id === team?.sport)?.name || "";
+  const organizationId = organization?.id || "";
+  const organizationName = organization?.name || "";
 
   const decisions = rows.filter((row) => row.mode === "review").length;
   const chosen = useMemo(
@@ -161,9 +170,13 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
               games: row.games || found.games || 0,
               season,
               season_year: year,
+              level,
               team: session.context.teamId,
               team_name: importedTeamName,
               sport: team?.sport || "",
+              program_name: programName,
+              organization: organizationId,
+              organization_name: organizationName,
               source: "GameChanger",
             });
             updated += 1;
@@ -172,6 +185,10 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
               player: row.playerId,
               player_name: playerName,
               sport: team?.sport || "",
+              program_name: programName,
+              organization: organizationId,
+              organization_name: organizationName,
+              level,
               team: session.context.teamId,
               team_name: importedTeamName,
               season,
@@ -260,8 +277,8 @@ export default function VaultMatching({ session, players, teams, onBack, onCommi
             {rows.length} players from the file
           </h3>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {team ? [team.age_group, team.name].filter(Boolean).join(" ") : "No team"} · {season || "No season"}.
-            Nothing is merged automatically — confirm each row.
+            {team ? [team.age_group, team.name].filter(Boolean).join(" ") : "No team"} · {season || "No season"}
+            {level ? ` · ${level}` : ""}. Nothing is merged automatically — confirm each row.
           </p>
         </div>
         <button type="button" onClick={onBack} className={BTN.small}>

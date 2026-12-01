@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { buildLeaderboards, vaultTotals } from "@/lib/leaderboards";
 import { CATEGORY_LABEL, STAT_CATEGORIES } from "@/lib/stats";
+import { applyScope, defaultScopeFor, scopeLabel } from "@/lib/statScope";
+import { useSiteData } from "@/hooks/useSiteData";
+import StatScopeBar from "@/components/stats/StatScopeBar";
 import { EmptyBlock } from "@/components/site/Loading";
 import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -8,8 +11,20 @@ import { cn } from "@/lib/utils";
 const ordinal = (index) => (index === 0 ? "1" : String(index + 1));
 
 export default function VaultRecords({ stats = [], loading }) {
-  const boards = useMemo(() => buildLeaderboards(stats), [stats]);
-  const totals = useMemo(() => vaultTotals(stats), [stats]);
+  const { teams, sports } = useSiteData();
+  const [scope, setScope] = useState(null);
+  const sportName = (id) => sports.find((sport) => sport.id === id)?.name || "";
+  const teamName = (id) => teams.find((team) => team.id === id)?.name || "";
+
+  // One level at a time by default; all levels together is an explicit pick.
+  const defaultScope = useMemo(() => defaultScopeFor(stats), [stats]);
+  const activeScope = scope || defaultScope;
+  const scoped = useMemo(
+    () => applyScope(stats, activeScope, sportName),
+    [stats, activeScope, sports]
+  );
+  const boards = useMemo(() => buildLeaderboards(scoped), [scoped]);
+  const totals = useMemo(() => vaultTotals(scoped), [scoped]);
   const categories = useMemo(
     () => STAT_CATEGORIES.filter((category) => boards.some((board) => board.category === category.key)),
     [boards]
@@ -35,6 +50,14 @@ export default function VaultRecords({ stats = [], loading }) {
 
   return (
     <div className="space-y-5">
+      <StatScopeBar
+        stats={stats}
+        scope={activeScope}
+        onChange={setScope}
+        sportName={sportName}
+        teamName={teamName}
+      />
+
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Players on record", totals.players],
@@ -94,7 +117,12 @@ export default function VaultRecords({ stats = [], loading }) {
       </div>
 
       <p className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/60">
-        {CATEGORY_LABEL[active] || active} · career lines rebuilt from every stored season and team
+        {CATEGORY_LABEL[active] || active} ·{" "}
+        {scopeLabel(activeScope, {
+          teamLabel: activeScope.team ? teamName(activeScope.team) || activeScope.team : "",
+        })}{" "}
+        ·
+        built only from the seasons in scope
       </p>
     </div>
   );

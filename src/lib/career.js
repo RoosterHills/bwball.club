@@ -2,8 +2,12 @@
 // team name and year it was imported with, so a player's timeline stays accurate
 // even after a team is renamed or rebranded.
 export const seasonYear = (season) => {
-  const match = String(season || "").match(/\b(19|20)\d{2}\b/);
-  return match ? match[0] : "";
+  const text = String(season || "");
+  const full = text.match(/\b(19|20)\d{2}\b/);
+  if (full) return full[0];
+  // "Summer 26" is the same season as "Summer 2026".
+  const short = text.match(/\b(2\d|3\d)\b/);
+  return short ? `20${short[1]}` : "";
 };
 
 export function careerTimeline(stats = [], teamName = () => "") {

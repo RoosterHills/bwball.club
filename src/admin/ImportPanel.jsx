@@ -27,7 +27,7 @@ const sourceLabel = (value) => SOURCES.find((s) => s.value === value)?.label || 
 export default function ImportPanel() {
   const { toast } = useToast();
   const { user } = useAuth();
-  const { sports } = useSiteData();
+  const { sports, organization } = useSiteData();
   const { items: teams } = useCollection("Team", "sort_order");
   const { items: players } = useCollection("Player", "sort_order");
   const { items: imports, loading: importsLoading, reload: reloadImports } = useCollection(
@@ -51,6 +51,9 @@ export default function ImportPanel() {
   const team = teams.find((t) => t.id === teamId) || null;
   const sportId = team?.sport || "";
   const sportSlug = sports.find((s) => s.id === sportId)?.slug || "";
+  // Every row keeps its own level and program so views never blend them.
+  const level = team?.age_group || "";
+  const programName = sports.find((s) => s.id === sportId)?.name || "";
 
   const analyze = (text, name) => {
     const result = parseDelimited(text);
@@ -164,8 +167,12 @@ export default function ImportPanel() {
               games: row.games || found.games || 0,
               player_name: row.player.name,
               season: row.season || season,
+              level,
               team: teamId,
               sport: sportId,
+              program_name: programName,
+              organization: organization?.id || "",
+              organization_name: organization?.name || "",
               source: sourceLabel(source),
             });
             updated += 1;
@@ -174,6 +181,10 @@ export default function ImportPanel() {
               player: row.player.id,
               player_name: row.player.name,
               sport: sportId,
+              program_name: programName,
+              organization: organization?.id || "",
+              organization_name: organization?.name || "",
+              level,
               team: teamId,
               season: row.season || season,
               games: row.games,

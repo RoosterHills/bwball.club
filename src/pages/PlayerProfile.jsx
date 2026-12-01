@@ -22,6 +22,7 @@ import { playerPhotos, statLine } from "@/lib/legacy";
 import { playerActivity } from "@/lib/activity";
 import { isPlayerOwner } from "@/lib/playerFields";
 import { computeRanks } from "@/lib/stats";
+import { EMPTY_SCOPE, applyScope } from "@/lib/statScope";
 import { teamDisplayName } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export default function PlayerProfile() {
   const [favoriteOpen, setFavoriteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
+  const [scope, setScope] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -77,12 +79,24 @@ export default function PlayerProfile() {
     [peerStats, player]
   );
 
-  // The band at the top speaks for the player's current team, never a mix.
-  const currentTeamStats = useMemo(() => {
-    if (!player?.team) return legacy.stats;
-    const mine = legacy.stats.filter((stat) => stat.team === player.team);
-    return mine.length ? mine : legacy.stats;
-  }, [legacy.stats, player?.team]);
+  // A profile opens on the player's current team; every other level, season and
+  // team stays one click away and is never blended in unless asked for.
+  useEffect(() => {
+    if (scope !== null || !player || legacy.loading) return;
+    const hasCurrentTeam =
+      player.team && legacy.stats.some((stat) => stat.team === player.team);
+    setScope(hasCurrentTeam ? { ...EMPTY_SCOPE, team: player.team } : { ...EMPTY_SCOPE });
+  }, [player, legacy.stats, legacy.loading, scope]);
+
+  const activeScope = scope || EMPTY_SCOPE;
+  const sportName = (id) => sports.find((s) => s.id === id)?.name || "";
+  const scopedStats = useMemo(
+    () => applyScope(legacy.stats, activeScope, sportName),
+    [legacy.stats, activeScope, sports]
+  );
+
+  // Season ranks are read from team-mates, so they only apply to that team.
+  const scopedRanks = !activeScope.team || activeScope.team === player?.team ? ranks : {};
 
   if (!isApproved) return <MemberNotice status={status} />;
   if (notFound) {
@@ -153,7 +167,7 @@ export default function PlayerProfile() {
 
       <FeaturedStats
         player={player}
-        stats={currentTeamStats}
+        stats={scopedStats}
         canEdit={isOwner}
         onEdit={() => (isAdmin ? setFavoriteOpen(true) : setEditOpen(true))}
       />
@@ -186,7 +200,10 @@ export default function PlayerProfile() {
                 sport={sport}
                 stats={legacy.stats}
                 milestones={legacy.milestones}
-                ranks={ranks}
+                ranks={scopedRanks}
+                scope={activeScope}
+                onScope={setScope}
+                sportName={sportName}
                 teamName={(id) => teams.find((t) => t.id === id)?.name || ""}
               />
               <div>
