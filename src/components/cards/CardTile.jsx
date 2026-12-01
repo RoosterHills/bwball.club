@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { Download, Loader2, Printer, RotateCcw, Share2, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { captureCard, downloadCanvas, fileFromCanvas } from "@/lib/cardExport";
+import { captureCard, downloadCanvas } from "@/lib/cardExport";
 import CardFront from "./CardFront";
 import CardBack from "./CardBack";
+import CardShareDialog from "./CardShareDialog";
 import { cn } from "@/lib/utils";
 
 const ACTION =
@@ -17,6 +18,7 @@ const ICON = "p-1.5 text-foreground/55 transition-colors hover:text-accent disab
 export default function CardTile({ card, canDelete = false, onDelete, onNode }) {
   const [back, setBack] = useState(false);
   const [busy, setBusy] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const nodeRef = useRef(null);
   const { toast } = useToast();
 
@@ -60,23 +62,8 @@ export default function CardTile({ card, canDelete = false, onDelete, onNode }) 
       win.document.close();
     });
 
-  const share = () =>
-    run("share", async () => {
-      const canvas = await captureCard(nodeRef.current, 2);
-      const file = await fileFromCanvas(canvas, `${slug}.png`);
-      const title = card.player_name ? `${card.player_name} · BW Ball Club` : "BW Ball Club card";
-      const text = [card.player_name, card.team_name, card.edition].filter(Boolean).join(" · ");
-      if (file && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title, text, url: card.qr_target || undefined });
-          return;
-        } catch {
-          // the share sheet was dismissed
-        }
-      }
-      downloadCanvas(canvas, `${slug}.png`);
-      toast({ title: "Card saved", description: "This browser can't open a share sheet, so the image was downloaded." });
-    });
+  // Sharing opens the social sheet: Instagram, the device share sheet, Facebook,
+  // X and a copyable link, all driven from this card's live render.
 
   return (
     <div className="group">
@@ -93,13 +80,9 @@ export default function CardTile({ card, canDelete = false, onDelete, onNode }) 
           )}
           Download
         </button>
-        <button type="button" onClick={share} disabled={Boolean(busy)} className={ACTION}>
-          {busy === "share" ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
-          ) : (
-            <Share2 className="h-3 w-3" />
-          )}
-          Share
+        <button type="button" onClick={() => setShareOpen(true)} className={ACTION}>
+          <Share2 className="h-3 w-3" />
+          Post
         </button>
         <button
           type="button"
@@ -129,6 +112,13 @@ export default function CardTile({ card, canDelete = false, onDelete, onNode }) 
           </button>
         ) : null}
       </div>
+
+      <CardShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        card={card}
+        getNode={() => nodeRef.current}
+      />
     </div>
   );
 }
