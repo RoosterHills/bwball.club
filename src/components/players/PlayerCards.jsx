@@ -1,6 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Plus } from "lucide-react";
+import { Loader2, Plus, Save } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+import { exportCardAlbum } from "@/lib/cardExport";
+import { cn } from "@/lib/utils";
 import { BTN } from "@/lib/styles";
 import { fmtDate } from "@/lib/format";
 import { achievementsFor, cardOpportunities, nextAchievement, resolveRules } from "@/lib/achievements";
@@ -27,6 +30,9 @@ export default function PlayerCards({
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [saving, setSaving] = useState(false);
+  const nodes = useRef(new Map());
+  const { toast } = useToast();
 
   // Which numbers this athlete's team celebrates is a coach's decision, so the
   // rules come from the team's milestone list rather than from the club defaults.
@@ -54,6 +60,35 @@ export default function PlayerCards({
   const remove = async (card) => {
     await base44.entities.TradingCard.delete(card.id);
     onReload?.();
+  };
+
+  const register = (id, node) => {
+    if (node) nodes.current.set(id, node);
+    else nodes.current.delete(id);
+  };
+
+  // The whole shelf in one file, so a family can keep the collection without
+  // saving a card at a time.
+  const saveCollection = async () => {
+    const shelf = visible.map((card) => nodes.current.get(card.id)).filter(Boolean);
+    if (!shelf.length) return;
+    setSaving(true);
+    try {
+      const slug = String(player?.name || "bw-ball-club").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      await exportCardAlbum(shelf, `${slug}-cards.pdf`);
+      toast({
+        title: "Collection saved",
+        description: `${shelf.length} card${shelf.length === 1 ? "" : "s"} saved to your device as one file.`,
+      });
+    } catch {
+      toast({
+        title: "That export didn't work",
+        description: "Try again in a moment.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const span = summary.firstYear
@@ -101,11 +136,22 @@ export default function PlayerCards({
 
       {cards.length ? (
         <section>
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="display text-xl tracking-tight">The shelf</h3>
-            <span className="eyebrow text-muted-foreground/70">
-              {visible.length} of {cards.length}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="eyebrow text-muted-foreground/70">
+                {visible.length} of {cards.length}
+              </span>
+              <button
+                type="button"
+                onClick={saveCollection}
+                disabled={saving || !visible.length}
+                className={cn(BTN.ghost, "px-3 py-2 text-[10px]")}
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                Save the collection
+              </button>
+            </div>
           </div>
           <div className="mt-3">
             <CardFilters cards={cards} value={filters} onChange={setFilters} />
@@ -117,6 +163,7 @@ export default function PlayerCards({
                 <CardTile
                   key={card.id}
                   card={card}
+                  onNode={register}
                   canDelete={Boolean(canDelete?.(card))}
                   onDelete={() => remove(card)}
                 />
