@@ -21,26 +21,21 @@ const SIZES = {
 
 // One photo identity for the whole platform: profile, recruiting, cards and
 // gallery all read the same athlete. With no photo yet, the club branded
-// placeholder invites the family to finish the profile.
+// placeholder invites the family to finish the profile — and when the viewer can
+// actually add one, the placeholder is the button that opens the upload.
 export default function PlayerAvatar({
   player,
   size = "md",
   linkTo,
   showPrompt = true,
+  onAddPhoto,
   className,
 }) {
   const photo = player?.profile_photo || player?.photo || player?.recruiting_photo;
   const box = cn(SIZES[size] || SIZES.md, "relative shrink-0 overflow-hidden border border-border bg-primary", className);
 
-  const body = photo ? (
-    <Image
-      src={photo}
-      alt={player?.name || "Player"}
-      fittingType="fill"
-      className="h-full w-full object-cover"
-    />
-  ) : (
-    <span className="relative flex h-full w-full flex-col items-center justify-center bg-primary text-primary-foreground">
+  const placeholder = (
+    <>
       <span className="absolute left-0 top-0 h-full w-1 bg-accent" aria-hidden="true" />
       <span
         className={cn(
@@ -55,6 +50,28 @@ export default function PlayerAvatar({
           <Camera className="h-2.5 w-2.5" /> Add photo
         </span>
       ) : null}
+    </>
+  );
+
+  const body = photo ? (
+    <Image
+      src={photo}
+      alt={player?.name || "Player"}
+      fittingType="fill"
+      className="h-full w-full object-cover"
+    />
+  ) : onAddPhoto ? (
+    <button
+      type="button"
+      onClick={onAddPhoto}
+      aria-label={`Add a photo for ${player?.name || "this player"}`}
+      className="relative flex h-full w-full flex-col items-center justify-center bg-primary text-primary-foreground transition-colors hover:bg-primary/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      {placeholder}
+    </button>
+  ) : (
+    <span className="relative flex h-full w-full flex-col items-center justify-center bg-primary text-primary-foreground">
+      {placeholder}
     </span>
   );
 

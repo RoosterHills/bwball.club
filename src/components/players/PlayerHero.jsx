@@ -15,6 +15,7 @@ export default function PlayerHero({
   isOwner,
   ownership,
   onOwnership,
+  onAddPhoto,
 }) {
   const banner = player.banner_photo || player.favorite_memory_photo;
   const together = seasonsTogether(team);
@@ -39,7 +40,12 @@ export default function PlayerHero({
       />
 
       <div className="shell relative flex flex-col gap-6 py-10 sm:flex-row sm:items-end sm:py-14">
-        <PlayerAvatar player={player} size="xl" />
+        <PlayerAvatar
+          player={player}
+          size="xl"
+          onAddPhoto={onAddPhoto}
+          showPrompt={Boolean(onAddPhoto)}
+        />
 
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-accent">

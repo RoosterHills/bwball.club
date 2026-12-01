@@ -9,6 +9,7 @@ import MemberNotice from "@/components/membership/MemberNotice";
 import { LoadingBlock } from "@/components/site/Loading";
 import NotFoundBlock from "@/components/site/NotFoundBlock";
 import PlayerHero from "@/components/players/PlayerHero";
+import ProfilePhotoDialog from "@/components/players/ProfilePhotoDialog";
 import PlayerStory from "@/components/players/PlayerStory";
 import PlayerCollection from "@/components/players/PlayerCollection";
 import PlayerCards from "@/components/players/PlayerCards";
@@ -47,6 +48,7 @@ export default function PlayerProfile() {
   });
   const [favoriteOpen, setFavoriteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
   const [scope, setScope] = useState(null);
   const [milestoneRules, setMilestoneRules] = useState([]);
@@ -180,6 +182,7 @@ export default function PlayerProfile() {
         photoCount={approvedTags.length}
         cardCount={legacy.cards.length}
         isOwner={isOwner}
+        onAddPhoto={isOwner ? () => setPhotoOpen(true) : undefined}
         ownership={myOwnership}
         onOwnership={() => {
           setTab("story");
@@ -290,6 +293,13 @@ export default function PlayerProfile() {
         player={player}
         stats={legacy.stats}
         onSaved={() => base44.entities.Player.get(playerId).then(setPlayer)}
+      />
+
+      <ProfilePhotoDialog
+        open={photoOpen}
+        onOpenChange={setPhotoOpen}
+        player={player}
+        onSaved={reloadPlayer}
       />
 
       <RecruitingEditDialog
