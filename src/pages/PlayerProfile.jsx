@@ -77,6 +77,13 @@ export default function PlayerProfile() {
     [peerStats, player]
   );
 
+  // The band at the top speaks for the player's current team, never a mix.
+  const currentTeamStats = useMemo(() => {
+    if (!player?.team) return legacy.stats;
+    const mine = legacy.stats.filter((stat) => stat.team === player.team);
+    return mine.length ? mine : legacy.stats;
+  }, [legacy.stats, player?.team]);
+
   if (!isApproved) return <MemberNotice status={status} />;
   if (notFound) {
     return (
@@ -146,7 +153,7 @@ export default function PlayerProfile() {
 
       <FeaturedStats
         player={player}
-        stats={legacy.stats}
+        stats={currentTeamStats}
         canEdit={isOwner}
         onEdit={() => (isAdmin ? setFavoriteOpen(true) : setEditOpen(true))}
       />
