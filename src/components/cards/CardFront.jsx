@@ -1,0 +1,194 @@
+import { Image } from "@/components/ui/image";
+import { useSignedImage } from "@/hooks/useSignedImage";
+import { cropStyle, themeFor } from "@/lib/cardTemplates";
+import { badgeList, statSlotsFor } from "@/lib/cardStats";
+
+// One renderer prints every theme: the zones come from the theme's coordinate
+// map, so nothing here knows about a specific design.
+const Zone = ({ zone, className = "", style, children }) => (
+  <div
+    className={className}
+    style={{
+      position: "absolute",
+      left: `${zone.x}%`,
+      top: `${zone.y}%`,
+      width: `${zone.w}%`,
+      height: `${zone.h}%`,
+      ...style,
+    }}
+  >
+    {children}
+  </div>
+);
+
+export default function CardFront({ card = {}, className = "" }) {
+  const theme = themeFor(card.theme || card.style);
+  const layout = theme.layout;
+  const accent = card.accent_color || theme.accent;
+  const signed = useSignedImage(card.photo_uri);
+  const photo = signed || card.image;
+  const slots = statSlotsFor(card);
+  const badges = badgeList(card.badges);
+  const teamLine = [card.team_name, card.positions].filter(Boolean).join(" · ");
+
+  return (
+    <div
+      className={`relative aspect-[3/4] overflow-hidden ${className}`}
+      style={{
+        containerType: "inline-size",
+        background: theme.surface,
+        color: theme.ink,
+        border: `1px solid ${theme.rule}`,
+      }}
+    >
+      <Zone zone={layout.photo}>
+        <div className="h-full w-full overflow-hidden" style={{ background: theme.photoBase }}>
+          {photo ? (
+            <div
+              className="h-full w-full"
+              style={{ transform: cropStyle(card.crop), transformOrigin: "50% 42%" }}
+            >
+              <Image
+                src={photo}
+                alt={card.player_name || "Player card"}
+                fittingType="fill"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div
+              className="flex h-full w-full items-center justify-center opacity-40"
+              style={{ fontSize: "7cqw", fontFamily: "var(--font-display)" }}
+            >
+              BW
+            </div>
+          )}
+        </div>
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "linear-gradient(to top, rgba(0,0,0,0.6), transparent 62%)" }}
+        />
+      </Zone>
+
+      <Zone zone={layout.eyebrow}>
+        <span
+          className="block truncate"
+          style={{ color: accent, fontSize: "2.6cqw", letterSpacing: "0.22em", fontWeight: 600 }}
+        >
+          {theme.eyebrow}
+        </span>
+      </Zone>
+
+      {card.jersey_number ? (
+        <Zone zone={layout.number} style={{ textAlign: "right" }}>
+          <span
+            style={{
+              color: accent,
+              fontFamily: "var(--font-display)",
+              fontSize: "6cqw",
+              fontWeight: 700,
+              lineHeight: 1,
+            }}
+          >
+            {card.jersey_number}
+          </span>
+        </Zone>
+      ) : null}
+
+      {badges.length ? (
+        <Zone zone={layout.badges} className="flex flex-wrap content-end gap-[1cqw] overflow-hidden">
+          {badges.map((badge) => (
+            <span
+              key={badge}
+              className="truncate"
+              style={{
+                background: "rgba(0,0,0,0.55)",
+                color: accent,
+                border: `1px solid ${accent}`,
+                fontSize: "2.1cqw",
+                padding: "0.5cqw 1.1cqw",
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+                maxWidth: "100%",
+              }}
+            >
+              {badge}
+            </span>
+          ))}
+        </Zone>
+      ) : null}
+
+      <Zone zone={layout.name}>
+        <span
+          className="block truncate"
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "8.4cqw",
+            fontWeight: 700,
+            lineHeight: 1,
+            textTransform: "uppercase",
+            letterSpacing: "0.01em",
+          }}
+        >
+          {card.player_name || "Player"}
+        </span>
+      </Zone>
+
+      <Zone zone={layout.team}>
+        <span
+          className="block truncate"
+          style={{ color: theme.muted, fontSize: "2.7cqw", letterSpacing: "0.14em", textTransform: "uppercase" }}
+        >
+          {teamLine}
+        </span>
+      </Zone>
+
+      <Zone
+        zone={layout.stats}
+        className="grid grid-cols-4 items-start overflow-hidden"
+        style={{ borderTop: `1px solid ${theme.rule}`, paddingTop: "1.4cqw" }}
+      >
+        {slots.length ? (
+          slots.map((slot) => (
+            <div key={slot.key || slot.label} className="min-w-0 text-center">
+              <span
+                className="block truncate"
+                style={{ color: theme.muted, fontSize: "2.1cqw", letterSpacing: "0.1em" }}
+              >
+                {slot.short || slot.label}
+              </span>
+              <span
+                className="block truncate"
+                style={{ fontSize: "3.8cqw", fontWeight: 700, fontFamily: "var(--font-mono)", lineHeight: 1.25 }}
+              >
+                {slot.value}
+              </span>
+            </div>
+          ))
+        ) : (
+          <span style={{ color: theme.muted, fontSize: "2.4cqw" }}>No statistics yet</span>
+        )}
+      </Zone>
+
+      {card.qr_data ? (
+        <Zone zone={layout.qr}>
+          <Image
+            src={card.qr_data}
+            alt="QR code to the player profile"
+            fittingType="fill"
+            className="h-full w-full object-contain"
+          />
+        </Zone>
+      ) : null}
+
+      <Zone zone={layout.edition}>
+        <span
+          className="block truncate"
+          style={{ color: accent, fontSize: "2.2cqw", letterSpacing: "0.2em", textTransform: "uppercase" }}
+        >
+          {card.edition || "BW Ball Club"}
+        </span>
+      </Zone>
+    </div>
+  );
+}

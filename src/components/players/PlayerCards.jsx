@@ -2,9 +2,10 @@ import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Plus, Trash2 } from "lucide-react";
 import { BTN } from "@/lib/styles";
-import { buildCareer } from "@/lib/stats";
+import { cn } from "@/lib/utils";
+import CardFront from "@/components/cards/CardFront";
+import CardBack from "@/components/cards/CardBack";
 import CardStudio from "./CardStudio";
-import TradingCardView from "./TradingCardView";
 
 export default function PlayerCards({
   cards = [],
@@ -12,28 +13,12 @@ export default function PlayerCards({
   teamLabel,
   sport,
   photos,
-  latestStat,
-  liveStats,
   stats = [],
   onReload,
   canDelete,
 }) {
   const [open, setOpen] = useState(false);
-
-  const favoriteKeys = String(player.favorite_stats || "")
-    .split(",")
-    .map((key) => key.trim())
-    .filter(Boolean);
-  const career = buildCareer(stats);
-  const featured = favoriteKeys
-    .map((key) => career.find((entry) => entry.key === key))
-    .filter(Boolean);
-  const featuredLine = featured.length
-    ? featured
-        .slice(0, 5)
-        .map((entry) => `${entry.metric?.short || entry.label} ${entry.formatted}`)
-        .join(" · ")
-    : liveStats;
+  const [backs, setBacks] = useState({});
 
   const remove = async (card) => {
     await base44.entities.TradingCard.delete(card.id);
@@ -44,9 +29,9 @@ export default function PlayerCards({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Cards are built from this player's own record, their featured statistics and a photo
-          already in the club archive. Baseball, basketball, vintage, elite, championship and alumni
-          editions.
+          Build a collectible from this athlete's own record: pick the card type, a photo from the club
+          archive, the four numbers that tell their story, and a theme. The Trading Card Coach helps
+          with every choice, and the back of the card carries their career timeline.
         </p>
         <button type="button" onClick={() => setOpen(true)} className={BTN.primary}>
           <Plus className="h-3.5 w-3.5" /> Create a card
@@ -57,9 +42,19 @@ export default function PlayerCards({
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {cards.map((card) => (
             <div key={card.id} className="group relative">
-              <TradingCardView
-                card={{ ...card, stats_snapshot: card.stats_snapshot || featuredLine }}
-              />
+              {backs[card.id] ? <CardBack card={card} /> : <CardFront card={card} />}
+
+              <button
+                type="button"
+                onClick={() => setBacks((current) => ({ ...current, [card.id]: !current[card.id] }))}
+                className={cn(
+                  "absolute bottom-1.5 left-1.5 bg-black/55 px-2 py-1 text-[9px] uppercase tracking-[0.12em] text-white/85 transition-opacity",
+                  "opacity-0 group-hover:opacity-100 focus:opacity-100"
+                )}
+              >
+                {backs[card.id] ? "Front" : "Back"}
+              </button>
+
               {canDelete?.(card) ? (
                 <button
                   type="button"
@@ -75,7 +70,7 @@ export default function PlayerCards({
         </div>
       ) : (
         <p className="mt-6 border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-          No cards yet. Build the first one from a tagged photo.
+          No cards yet. The coach can build the first one from the best photo already in the archive.
         </p>
       )}
 
@@ -86,8 +81,7 @@ export default function PlayerCards({
         teamLabel={teamLabel}
         sport={sport}
         photos={photos}
-        latestStat={latestStat}
-        featuredLine={featuredLine}
+        stats={stats}
         onCreated={onReload}
       />
     </div>

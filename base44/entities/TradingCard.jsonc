@@ -9,8 +9,55 @@
     "player_name": {
       "type": "string"
     },
+    "card_type": {
+      "type": "string",
+      "description": "What the card celebrates. New types are added to this list without touching the card engine.",
+      "enum": [
+        "career",
+        "season",
+        "recruiting",
+        "milestone",
+        "record_holder",
+        "all_star",
+        "championship",
+        "senior_night"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "pink",
+        "yellow",
+        "green",
+        "red",
+        "blue"
+      ],
+      "default": "career"
+    },
+    "theme": {
+      "type": "string",
+      "description": "Card template key. Every theme is a coordinate map in cardTemplates.js, so new themes need no code.",
+      "enum": [
+        "bw_signature",
+        "classic_baseball",
+        "modern_baseball",
+        "recruiting_showcase",
+        "all_star",
+        "record_holder"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "gray",
+        "purple",
+        "green",
+        "red"
+      ],
+      "default": "bw_signature"
+    },
     "style": {
       "type": "string",
+      "description": "Legacy palette key kept so cards made before the theme engine still render.",
       "enum": [
         "baseball",
         "basketball",
@@ -31,7 +78,7 @@
     },
     "accent_color": {
       "type": "string",
-      "description": "Optional accent color that overrides the style's ink accent"
+      "description": "Optional accent color that overrides the theme's ink accent"
     },
     "media": {
       "type": "string",
@@ -39,7 +86,42 @@
     },
     "image": {
       "type": "string",
-      "description": "Card front image URL"
+      "description": "Public card front image URL (gallery or profile photo)"
+    },
+    "photo_uri": {
+      "type": "string",
+      "description": "Private uploaded photo URI. Signed when the card is shown, so an uploaded photo is never public."
+    },
+    "crop": {
+      "type": "string",
+      "description": "How the photo is framed on the front.",
+      "enum": [
+        "headshot",
+        "action",
+        "full"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "action"
+    },
+    "badges": {
+      "type": "string",
+      "description": "Comma-separated achievement badges printed on the card, e.g. Team Captain,100 Hits Club"
+    },
+    "stat_slots": {
+      "type": "string",
+      "description": "JSON list of the four printed stat slots: key, short, label, value"
+    },
+    "timeline": {
+      "type": "string",
+      "description": "JSON career timeline read from the Stats Vault, printed on the back"
+    },
+    "recruiting": {
+      "type": "string",
+      "description": "JSON recruiting snapshot printed on the back: height, weight, bats, throws, positions, graduation year, school"
     },
     "team": {
       "type": "string"
@@ -62,7 +144,7 @@
     },
     "stats_snapshot": {
       "type": "string",
-      "description": "The player's selected statistics, printed on the card"
+      "description": "Plain-text stat line, kept for cards made before the dynamic stat slots"
     },
     "honors": {
       "type": "string",
@@ -71,6 +153,30 @@
     "edition": {
       "type": "string",
       "description": "e.g. 2026 Club Edition"
+    },
+    "qr_target": {
+      "type": "string",
+      "description": "Where the card's QR code points, e.g. the player profile on BWBall.club"
+    },
+    "qr_data": {
+      "type": "string",
+      "description": "QR code image (small PNG data URL) so a saved card is self-contained"
+    },
+    "front_uri": {
+      "type": "string",
+      "description": "Private archive of the generated front PNG"
+    },
+    "back_uri": {
+      "type": "string",
+      "description": "Private archive of the generated back PNG"
+    },
+    "card_score": {
+      "type": "number",
+      "description": "The card coach's overall score at generation time"
+    },
+    "generated_by_email": {
+      "type": "string",
+      "description": "Family member or coach who generated the card"
     }
   },
   "required": [

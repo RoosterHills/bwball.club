@@ -1,167 +1,489 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Image } from "@/components/ui/image";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BTN, LABEL } from "@/lib/styles";
-import { CARD_STYLE_LIST, defaultStyleFor } from "@/lib/cardStyles";
-import { splitLines, statLine } from "@/lib/legacy";
+import { buildCareer } from "@/lib/stats";
+import { careerTimeline } from "@/lib/career";
+import { splitLines } from "@/lib/legacy";
+import { recommendStatKeys, slotsFromKeys } from "@/lib/cardStats";
+import { APP_ORIGIN, CARD_TYPES, cardTypeFor, legacyStyleFor, themeFor } from "@/lib/cardTemplates";
+import { captureCard, downloadCanvas, fileFromCanvas } from "@/lib/cardExport";
+import CardFront from "@/components/cards/CardFront";
+import CardBack from "@/components/cards/CardBack";
+import PhotoStep from "@/components/cards/PhotoStep";
+import StatsStep from "@/components/cards/StatsStep";
+import LookStep from "@/components/cards/LookStep";
+import ReviewStep from "@/components/cards/ReviewStep";
+import CoachPanel from "@/components/cards/CoachPanel";
 import { cn } from "@/lib/utils";
-import TradingCardView from "./TradingCardView";
 
-const ACCENTS = [
-  { label: "Style default", value: "" },
-  { label: "Athletic gold", value: "#c2932f" },
-  { label: "Eagle red", value: "#b23a2f" },
-  { label: "Field blue", value: "#2f6f9f" },
-  { label: "Turf green", value: "#3f7d4f" },
-  { label: "Silver", value: "#b9c2ca" },
-];
+const STEPS = ["Type", "Photo", "Stats", "Look", "Review"];
+
+function TypeStep({ draft, update }) {
+  return (
+    <div>
+      <p className={LABEL}>What is this card celebrating?</p>
+      <div className="grid grid-cols-2 gap-2">
+        {CARD_TYPES.map((type) => (
+          <button
+            key={type.key}
+            type="button"
+            onClick={() => update({ card_type: type.key })}
+            className={cn(
+              "border px-2.5 py-2 text-left transition-colors",
+              draft.card_type === type.key ? "border-accent bg-accent/10" : "border-border hover:border-accent/60"
+            )}
+          >
+            <span className="block text-[11px] font-semibold leading-tight">{type.label}</span>
+            <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">{type.note}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function CardStudio({
   open,
   onOpenChange,
   player,
   teamLabel,
-  sport,
   photos = [],
-  latestStat,
-  featuredLine = "",
+  stats = [],
   onCreated,
 }) {
+  const { user } = useAuth();
   const { toast } = useToast();
-  const [style, setStyle] = useState(defaultStyleFor(sport?.slug));
-  const [accent, setAccent] = useState("");
-  const [photoId, setPhotoId] = useState(player.card_photo || photos[0]?.image || player.photo || "");
+  const [step, setStep] = useState(0);
+  const [draft, setDraft] = useState(null);
+  const [gallery, setGallery] = useState([]);
+  const [photoReview, setPhotoReview] = useState(null);
+  const [reviewingPhoto, setReviewingPhoto] = useState(false);
+  const [cardReview, setCardReview] = useState(null);
+  const [reviewingCard, setReviewingCard] = useState(false);
+  const [coachNote, setCoachNote] = useState("");
+  const [askingCoach, setAskingCoach] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [generated, setGenerated] = useState(null);
+  const [qr, setQr] = useState("");
+  const frontRef = useRef(null);
+  const backRef = useRef(null);
 
-  const photo = photos.find((p) => p.image === photoId) || null;
-  const honors =
-    splitLines(player.awards)[0] || splitLines(player.achievements)[0] || player.positions || "";
+  const career = useMemo(() => buildCareer(stats), [stats]);
+  const favorites = useMemo(
+    () =>
+      String(player?.favorite_stats || "")
+        .split(",")
+        .map((key) => key.trim())
+        .filter(Boolean),
+    [player?.favorite_stats]
+  );
+  const timeline = useMemo(() => careerTimeline(stats, () => teamLabel || ""), [stats, teamLabel]);
+  const recruiting = useMemo(
+    () => ({
+      height: player?.height || "",
+      weight: player?.weight || "",
+      bats: player?.bats || "",
+      throws: player?.throws || "",
+      primary: player?.primary_position || player?.positions || "",
+      secondary: player?.secondary_position || "",
+      grad: player?.graduation_year || "",
+      school: player?.school || "",
+    }),
+    [player]
+  );
+  const qrTarget = player ? `${APP_ORIGIN}/players/${player.id}` : "";
 
-  const draft = {
-    player_name: player.name,
-    style,
-    image: photoId,
-    team_name: teamLabel,
-    positions: player.positions,
-    jersey_number: player.jersey_number,
-    accent_color: accent,
-    stats_snapshot: featuredLine || (latestStat ? statLine(latestStat.metrics) : ""),
-    honors,
-    edition: `${new Date().getFullYear()} Club Edition`,
+  const update = useCallback((patch) => setDraft((current) => (current ? { ...current, ...patch } : current)), []);
+
+  useEffect(() => {
+    if (!open || !player) return;
+    setDraft({
+      card_type: "career",
+      theme: "bw_signature",
+      image: player.card_photo || photos[0]?.image || player.photo || "",
+      media: player.card_photo ? "" : photos[0]?.media || "",
+      photo_uri: "",
+      crop: "action",
+      badges: [],
+      accent_color: "",
+      stat_slots: slotsFromKeys(
+        career,
+        recommendStatKeys(career, { positions: player.positions, cardType: "career", favorites })
+      ),
+    });
+    setStep(0);
+    setPhotoReview(null);
+    setCardReview(null);
+    setGenerated(null);
+    setCoachNote("");
+    setQr("");
+  }, [open, player?.id]);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    base44.entities.MediaAsset.filter({ archived: false }, { sort: "-created_date", limit: 40 })
+      .then((result) => {
+        const rows = Array.isArray(result) ? result : result.items || [];
+        if (alive) {
+          setGallery(
+            rows
+              .filter((row) => row.image)
+              .map((row) => ({ id: row.id, media: row.id, image: row.image, title: row.title }))
+          );
+        }
+      })
+      .catch(() => alive && setGallery([]));
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !qrTarget || qr) return;
+    base44.functions
+      .invoke("cardQr", { target: qrTarget })
+      .then((response) => response.data?.dataUrl && setQr(response.data.dataUrl))
+      .catch(() => {});
+  }, [open, qrTarget, qr]);
+
+  // The coach looks at the chosen photo as soon as it changes.
+  const photoKey = draft ? draft.photo_uri || draft.image : "";
+  useEffect(() => {
+    if (!open || !photoKey) return;
+    let alive = true;
+    setReviewingPhoto(true);
+    setPhotoReview(null);
+    base44.functions
+      .invoke("cardCoach", {
+        action: "reviewPhoto",
+        imageUrl: photoKey,
+        name: player?.name || "",
+        positions: player?.positions || "",
+        cardType: draft?.card_type || "career",
+      })
+      .then((response) => alive && setPhotoReview(response.data || null))
+      .catch(() => alive && setPhotoReview(null))
+      .finally(() => alive && setReviewingPhoto(false));
+    return () => {
+      alive = false;
+    };
+  }, [open, photoKey]);
+
+  const runCardReview = async () => {
+    if (!draft) return;
+    setReviewingCard(true);
+    try {
+      const response = await base44.functions.invoke("cardCoach", {
+        action: "reviewCard",
+        name: player?.name || "",
+        cardType: draft.card_type,
+        theme: themeFor(draft.theme).label,
+        positions: player?.positions || "",
+        photoVerdict: photoReview?.verdict || "",
+        stats: (draft.stat_slots || []).map((slot) => `${slot.short} ${slot.value}`),
+        badges: draft.badges || [],
+        seasonCount: timeline.length,
+        recruitingReady: Boolean(player?.height && player?.graduation_year),
+      });
+      setCardReview(response.data || null);
+    } catch {
+      toast({ title: "The coach couldn't review the card", variant: "destructive" });
+    } finally {
+      setReviewingCard(false);
+    }
   };
 
-  const create = async () => {
+  useEffect(() => {
+    if (open && step === 4 && !cardReview && !reviewingCard) runCardReview();
+  }, [open, step]);
+
+  const askCoachStats = async () => {
+    setAskingCoach(true);
+    try {
+      const response = await base44.functions.invoke("cardCoach", {
+        action: "recommendStats",
+        name: player?.name || "",
+        positions: player?.positions || "",
+        cardType: draft.card_type,
+        favorites,
+        stats: career.map((entry) => ({ key: entry.key, label: entry.label, value: entry.formatted })),
+      });
+      const keys = (response.data?.picks || [])
+        .map((pick) => pick.key)
+        .filter((key) => career.some((entry) => entry.key === key));
+      if (keys.length) update({ stat_slots: slotsFromKeys(career, keys) });
+      setCoachNote(response.data?.note || "");
+    } catch {
+      toast({ title: "The coach couldn't pick the numbers", variant: "destructive" });
+    } finally {
+      setAskingCoach(false);
+    }
+  };
+
+  const uploadPhoto = async (file) => {
+    setUploading(true);
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri });
+      update({ photo_uri: file_uri, image: signed_url, media: "" });
+    } catch {
+      toast({ title: "That photo couldn't be uploaded", variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // "Generate from the best available photo": the coach compares the first few
+  // photos already on file and picks the strongest for a card front.
+  const pickBestPhoto = async () => {
+    const pool = [...photos, ...gallery].slice(0, 4);
+    if (!pool.length) return;
+    setPickingPhoto(true);
+    try {
+      const response = await base44.functions.invoke("cardCoach", {
+        action: "bestPhoto",
+        name: player?.name || "",
+        positions: player?.positions || "",
+        cardType: draft.card_type,
+        candidates: pool.map((photo) => ({ image: photo.image, title: photo.title })),
+      });
+      const index = Number(response.data?.index) || 1;
+      const chosen = pool[index - 1] || pool[0];
+      update({ image: chosen.image, media: chosen.media || "", photo_uri: "" });
+      if (response.data?.reason) toast({ title: "Coach's pick", description: response.data.reason });
+    } catch {
+      toast({ title: "The coach couldn't compare the photos", variant: "destructive" });
+    } finally {
+      setPickingPhoto(false);
+    }
+  };
+
+  const generate = async () => {
+    if (!draft || !player) return;
     setSaving(true);
     try {
-      await base44.entities.TradingCard.create({
-        ...draft,
+      let front_uri = "";
+      let back_uri = "";
+      try {
+        const [frontCanvas, backCanvas] = await Promise.all([
+          captureCard(frontRef.current, 3),
+          captureCard(backRef.current, 3),
+        ]);
+        const [frontFile, backFile] = await Promise.all([
+          fileFromCanvas(frontCanvas, "front.png"),
+          fileFromCanvas(backCanvas, "back.png"),
+        ]);
+        if (frontFile) {
+          front_uri = (await base44.integrations.Core.UploadPrivateFile({ file: frontFile })).file_uri;
+        }
+        if (backFile) {
+          back_uri = (await base44.integrations.Core.UploadPrivateFile({ file: backFile })).file_uri;
+        }
+      } catch {
+        // The card still saves without the archived print files.
+      }
+
+      const type = cardTypeFor(draft.card_type);
+      const slots = draft.stat_slots || [];
+      const record = await base44.entities.TradingCard.create({
         player: player.id,
-        media: photo?.media || "",
+        player_name: player.name,
+        card_type: draft.card_type,
+        theme: draft.theme,
+        style: legacyStyleFor(draft.theme),
+        accent_color: draft.accent_color,
+        media: draft.media || "",
+        image: draft.photo_uri ? "" : draft.image,
+        photo_uri: draft.photo_uri || "",
+        crop: draft.crop,
+        badges: (draft.badges || []).join(","),
+        stat_slots: JSON.stringify(slots),
+        timeline: JSON.stringify(timeline),
+        recruiting: JSON.stringify(recruiting),
         team: player.team || "",
+        team_name: teamLabel || "",
         sport: player.sport || "",
-        season: latestStat?.season || player.season || "",
+        season: timeline[timeline.length - 1]?.season || player.season || "",
+        jersey_number: player.jersey_number || "",
+        positions: player.positions || "",
+        stats_snapshot: slots.map((slot) => `${slot.short}: ${slot.value}`).join("\n"),
+        honors: splitLines(player.awards)[0] || splitLines(player.achievements)[0] || "",
+        edition: type.edition,
+        qr_target: qrTarget,
+        qr_data: qr,
+        front_uri,
+        back_uri,
+        card_score: cardReview?.overall || 0,
+        generated_by_email: user?.email || "",
       });
-      toast({ title: "Card created", description: `${player.name} · ${draft.edition}` });
-      onOpenChange(false);
+
+      setGenerated(record);
       onCreated?.();
+      toast({ title: "Card generated", description: `${player.name} · ${type.edition}` });
     } catch {
-      toast({ title: "Could not create the card", variant: "destructive" });
+      toast({ title: "The card couldn't be saved", variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
+  const download = async (kind, scale) => {
+    const slug = String(player?.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    try {
+      if (kind === "back") {
+        downloadCanvas(await captureCard(backRef.current, scale), `${slug}-back.png`);
+        return;
+      }
+      downloadCanvas(await captureCard(frontRef.current, scale), `${slug}-${kind}.png`);
+    } catch {
+      toast({
+        title: "That export didn't work",
+        description: "Try again in a moment.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (!draft || !player) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Card studio</DialogTitle>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  const previewCard = {
+    ...draft,
+    player_name: player.name || "",
+    team_name: teamLabel || "",
+    positions: player.positions || "",
+    jersey_number: player.jersey_number || "",
+    edition: cardTypeFor(draft.card_type).edition,
+    stat_slots: JSON.stringify(draft.stat_slots || []),
+    timeline: JSON.stringify(timeline),
+    recruiting: JSON.stringify(recruiting),
+    badges: (draft.badges || []).join(","),
+    qr_data: qr,
+  };
+
+  const coachContext = {
+    name: player.name || "",
+    positions: player.positions || "",
+    cardType: draft.card_type,
+    availableStats: career.slice(0, 20).map((entry) => `${entry.metric?.short || entry.label} ${entry.formatted}`),
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[94vh] max-w-6xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Card studio</DialogTitle>
+          <DialogTitle className="font-display text-2xl">Trading card studio</DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-6 sm:grid-cols-[220px_1fr]">
-          <div>
-            <TradingCardView card={draft} />
-          </div>
+        <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {STEPS.map((label, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setStep(index)}
+                  className={cn(
+                    "border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors",
+                    step === index
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border text-foreground/65 hover:border-accent hover:text-accent"
+                  )}
+                >
+                  {index + 1}. {label}
+                </button>
+              ))}
+            </div>
 
-          <div className="space-y-5">
-            <div>
-              <p className={LABEL}>Card front</p>
-              {photos.length ? (
-                <div className="grid grid-cols-4 gap-2">
-                  {photos.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setPhotoId(p.image)}
-                      className={cn(
-                        "overflow-hidden border transition-colors",
-                        photoId === p.image ? "border-accent" : "border-border hover:border-accent/60"
-                      )}
-                      title={p.title}
-                    >
-                      <span className="block aspect-square overflow-hidden bg-secondary">
-                        <Image src={p.image} alt={p.title} fittingType="fill" className="h-full w-full object-cover" />
-                      </span>
-                    </button>
-                  ))}
+            <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+              <div className="space-y-3">
+                <div ref={frontRef}>
+                  <CardFront card={previewCard} />
                 </div>
-              ) : (
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  No tagged photos yet. Photos connected to this player appear here as card options.
-                </p>
-              )}
-            </div>
-
-            <div>
-              <p className={LABEL}>Card style</p>
-              <div className="grid grid-cols-2 gap-2">
-                {CARD_STYLE_LIST.map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => setStyle(option.key)}
-                    className={cn(
-                      "border px-3 py-2 text-left transition-colors",
-                      style === option.key
-                        ? "border-accent bg-accent/10"
-                        : "border-border hover:border-accent/60"
-                    )}
-                  >
-                    <span className="block text-xs font-semibold">{option.label}</span>
-                    <span className="mt-0.5 block text-[10px] text-muted-foreground">{option.note}</span>
-                  </button>
-                ))}
+                <div ref={backRef}>
+                  <CardBack card={previewCard} />
+                </div>
               </div>
-            </div>
 
-            <div>
-              <p className={LABEL}>Accent color</p>
-              <div className="flex flex-wrap gap-2">
-                {ACCENTS.map((option) => (
-                  <button
-                    key={option.label}
-                    type="button"
-                    onClick={() => setAccent(option.value)}
-                    title={option.label}
-                    aria-label={option.label}
-                    className={cn(
-                      "h-7 w-7 border-2 transition-colors",
-                      accent === option.value ? "border-accent" : "border-border hover:border-accent/60"
-                    )}
-                    style={{
-                      background: option.value || "linear-gradient(135deg, #1c1c1c, #4a4a4a)",
-                    }}
+              <div className="min-w-0">
+                {step === 0 ? <TypeStep draft={draft} update={update} /> : null}
+                {step === 1 ? (
+                  <PhotoStep
+                    draft={draft}
+                    update={update}
+                    photos={photos}
+                    gallery={gallery}
+                    review={photoReview}
+                    reviewing={reviewingPhoto}
+                    onUpload={uploadPhoto}
+                    uploading={uploading}
+                    onPickBest={pickBestPhoto}
+                    picking={pickingPhoto}
                   />
-                ))}
+                ) : null}
+                {step === 2 ? (
+                  <StatsStep
+                    draft={draft}
+                    update={update}
+                    career={career}
+                    favorites={favorites}
+                    onAskCoach={askCoachStats}
+                    asking={askingCoach}
+                    coachNote={coachNote}
+                  />
+                ) : null}
+                {step === 3 ? <LookStep draft={draft} update={update} /> : null}
+                {step === 4 ? (
+                  <ReviewStep
+                    review={cardReview}
+                    reviewing={reviewingCard}
+                    onReview={runCardReview}
+                    onGenerate={generate}
+                    saving={saving}
+                    generated={generated}
+                    onDownload={download}
+                  />
+                ) : null}
               </div>
             </div>
 
-            <button type="button" onClick={create} disabled={saving} className={BTN.primary}>
-              {saving ? "Creating card" : "Create this card"}
-            </button>
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setStep((current) => Math.max(0, current - 1))}
+                disabled={step === 0}
+                className={cn(BTN.ghost, "px-3 py-2 text-[10px]")}
+              >
+                <ChevronLeft className="h-3 w-3" /> Back
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep((current) => Math.min(STEPS.length - 1, current + 1))}
+                disabled={step === STEPS.length - 1}
+                className={cn(BTN.primary, "px-4 py-2 text-[10px]")}
+              >
+                Next <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
           </div>
+
+          <CoachPanel context={coachContext} />
         </div>
       </DialogContent>
     </Dialog>

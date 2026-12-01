@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
-import TradingCardView from "@/components/players/TradingCardView";
+import CardFront from "@/components/cards/CardFront";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import { BTN } from "@/lib/styles";
 
@@ -39,7 +39,7 @@ export default function TradingCards() {
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {live.map((card) => (
             <Link key={card.id} to={`/players/${card.player}`} className="lift block">
-              <TradingCardView card={card} />
+              <CardFront card={card} />
             </Link>
           ))}
         </div>

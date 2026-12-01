@@ -1,0 +1,181 @@
+import { useRef, useState } from "react";
+import { Image } from "@/components/ui/image";
+import { Loader2, Sparkles, Upload } from "lucide-react";
+import { BTN, LABEL } from "@/lib/styles";
+import { CROPS } from "@/lib/cardTemplates";
+import { cn } from "@/lib/utils";
+
+const SOURCES = [
+  { key: "player", label: "Profile & tagged" },
+  { key: "gallery", label: "Gallery" },
+];
+
+const scoreTone = (score) => {
+  if (score >= 80) return "text-emerald-600";
+  if (score >= 60) return "text-accent";
+  return "text-destructive";
+};
+
+export default function PhotoStep({
+  draft,
+  update,
+  photos = [],
+  gallery = [],
+  review,
+  reviewing,
+  onUpload,
+  uploading,
+  onPickBest,
+  picking,
+}) {
+  const [source, setSource] = useState("player");
+  const fileInput = useRef(null);
+  const pool = source === "gallery" ? gallery : photos;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className={LABEL}>Where the photo comes from</p>
+        <div className="flex flex-wrap gap-1.5">
+          {SOURCES.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => setSource(option.key)}
+              className={cn(
+                "border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors",
+                source === option.key
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-border text-foreground/65 hover:border-accent"
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading}
+            className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}
+          >
+            {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+            Upload
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) onUpload(file);
+            }}
+          />
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className={LABEL}>Pick a photo</p>
+          <button
+            type="button"
+            onClick={onPickBest}
+            disabled={picking || ![...photos, ...gallery].length}
+            className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}
+          >
+            {picking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+            Coach, choose
+          </button>
+        </div>
+        {pool.length ? (
+          <div className="grid grid-cols-4 gap-2">
+            {pool.map((photo) => {
+              const selected = !draft.photo_uri && draft.image === photo.image;
+              return (
+                <button
+                  key={photo.id || photo.image}
+                  type="button"
+                  onClick={() => update({ image: photo.image, media: photo.media || "", photo_uri: "" })}
+                  title={photo.title}
+                  className={cn(
+                    "overflow-hidden border transition-colors",
+                    selected ? "border-accent" : "border-border hover:border-accent/60"
+                  )}
+                >
+                  <span className="block aspect-square overflow-hidden bg-secondary">
+                    <Image
+                      src={photo.image}
+                      alt={photo.title || "Club photo"}
+                      fittingType="fill"
+                      className="h-full w-full object-cover"
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            No photos here yet. Upload one, or tag this athlete in the club gallery.
+          </p>
+        )}
+      </div>
+
+      <div>
+        <p className={LABEL}>Crop</p>
+        <div className="grid grid-cols-3 gap-2">
+          {Object.entries(CROPS).map(([key, option]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => update({ crop: key })}
+              className={cn(
+                "border px-2 py-2 text-left transition-colors",
+                draft.crop === key ? "border-accent bg-accent/10" : "border-border hover:border-accent/60"
+              )}
+            >
+              <span className="block text-[11px] font-semibold">{option.label}</span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">{option.note}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="border border-border bg-secondary/40 p-3">
+        <p className={LABEL}>Coach's photo review</p>
+        {reviewing ? (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Looking at this photo
+          </p>
+        ) : review ? (
+          <div className="space-y-2">
+            <div className="flex items-baseline gap-2">
+              <span className={cn("num text-2xl font-semibold", scoreTone(review.score))}>{review.score}</span>
+              <span className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">out of 100</span>
+            </div>
+            <p className="text-[13px] font-medium">{review.verdict}</p>
+            {Array.isArray(review.notes) && review.notes.length ? (
+              <ul className="space-y-1 text-[12px] leading-relaxed text-muted-foreground">
+                {review.notes.map((note, index) => (
+                  <li key={index}>· {note}</li>
+                ))}
+              </ul>
+            ) : null}
+            {review.crop && review.crop !== draft.crop ? (
+              <button
+                type="button"
+                onClick={() => update({ crop: review.crop })}
+                className={cn(BTN.ghost, "px-3 py-1.5 text-[10px]")}
+              >
+                Use the {CROPS[review.crop]?.label.toLowerCase()} crop
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Choose a photo and the coach will review it.</p>
+        )}
+      </div>
+    </div>
+  );
+}
