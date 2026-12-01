@@ -30,7 +30,7 @@ const TABS = [
   { key: "story", label: "The story" },
   { key: "recruiting", label: "Recruiting" },
   { key: "photos", label: "Photo collection" },
-  { key: "cards", label: "Trading cards" },
+  { key: "cards", label: "Trophy case" },
 ];
 
 export default function PlayerProfile() {
@@ -127,7 +127,7 @@ export default function PlayerProfile() {
   const isOwner = isAdmin || isPlayerOwner(player, email) || myOwnership?.status === "approved";
 
   const activity = playerActivity(
-    { tags: legacy.tags, milestones: legacy.milestones, cards: legacy.cards, player },
+    { tags: legacy.tags, milestones: legacy.milestones, cards: legacy.cards, player, stats: legacy.stats },
     10
   );
 
@@ -250,6 +250,7 @@ export default function PlayerProfile() {
               latestStat={latestStat}
               liveStats={latestStat ? statLine(latestStat.metrics) : ""}
               stats={legacy.stats}
+              milestones={legacy.milestones}
               onReload={legacy.reload}
               canDelete={(card) => isAdmin || isOwner || card.created_by_id === user?.id}
             />

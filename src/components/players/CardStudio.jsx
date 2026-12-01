@@ -53,6 +53,7 @@ export default function CardStudio({
   teamLabel,
   photos = [],
   stats = [],
+  prefill = null,
   onCreated,
 }) {
   const { user } = useAuth();
@@ -103,21 +104,22 @@ export default function CardStudio({
 
   useEffect(() => {
     if (!open || !player) return;
+    const cardType = prefill?.card_type || "career";
     setDraft({
-      card_type: "career",
+      card_type: cardType,
       theme: "bw_signature",
       image: player.card_photo || photos[0]?.image || player.photo || "",
       media: player.card_photo ? "" : photos[0]?.media || "",
       photo_uri: "",
       crop: "action",
-      badges: [],
+      badges: Array.isArray(prefill?.badges) ? prefill.badges : [],
       accent_color: "",
       stat_slots: slotsFromKeys(
         career,
-        recommendStatKeys(career, { positions: player.positions, cardType: "career", favorites })
+        recommendStatKeys(career, { positions: player.positions, cardType, favorites })
       ),
     });
-    setStep(0);
+    setStep(prefill ? 1 : 0);
     setPhotoReview(null);
     setCardReview(null);
     setGenerated(null);

@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { BTN } from "@/lib/styles";
-import { cn } from "@/lib/utils";
-import CardFront from "@/components/cards/CardFront";
-import CardBack from "@/components/cards/CardBack";
+import { fmtDate } from "@/lib/format";
+import { achievementsFor, cardOpportunities, nextAchievement } from "@/lib/achievements";
+import { collectionSummary, filterCards, inCareerOrder } from "@/lib/cardCollection";
+import CardTile from "@/components/cards/CardTile";
+import CardFilters, { EMPTY_FILTERS } from "@/components/players/CardFilters";
+import AchievementStrip from "@/components/players/AchievementStrip";
 import CardStudio from "./CardStudio";
 
+// The player's trophy case: every card ever generated, in career order, with the
+// achievements the vault has unlocked and the cards still waiting to be made.
 export default function PlayerCards({
   cards = [],
   player,
@@ -14,74 +19,148 @@ export default function PlayerCards({
   sport,
   photos,
   stats = [],
+  milestones = [],
   onReload,
   canDelete,
 }) {
   const [open, setOpen] = useState(false);
-  const [backs, setBacks] = useState({});
+  const [prefill, setPrefill] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+
+  const achievements = useMemo(() => achievementsFor(stats), [stats]);
+  const opportunities = useMemo(() => cardOpportunities(cards, achievements), [cards, achievements]);
+  const next = useMemo(() => nextAchievement(achievements), [achievements]);
+  const summary = useMemo(() => collectionSummary(cards), [cards]);
+  const visible = useMemo(() => inCareerOrder(filterCards(cards, filters)), [cards, filters]);
+
+  const create = (opportunity = null) => {
+    setPrefill(
+      opportunity ? { card_type: opportunity.cardType, badges: [opportunity.badge] } : null
+    );
+    setOpen(true);
+  };
 
   const remove = async (card) => {
     await base44.entities.TradingCard.delete(card.id);
     onReload?.();
   };
 
+  const span = summary.firstYear
+    ? summary.firstYear === summary.latestYear
+      ? summary.firstYear
+      : `${summary.firstYear}–${summary.latestYear}`
+    : "—";
+
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Build a collectible from this athlete's own record: pick the card type, a photo from the club
-          archive, the four numbers that tell their story, and a theme. The Trading Card Coach helps
-          with every choice, and the back of the card carries their career timeline.
-        </p>
-        <button type="button" onClick={() => setOpen(true)} className={BTN.primary}>
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow text-accent">Card collection</p>
+          <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-muted-foreground">
+            Every card ever generated for this athlete, kept forever in career order. Cards are never
+            overwritten: each one is a moment in the record.
+          </p>
+        </div>
+        <button type="button" onClick={() => create()} className={BTN.primary}>
           <Plus className="h-3.5 w-3.5" /> Create a card
         </button>
       </div>
 
+      <div className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
+        {[
+          ["Cards", summary.total],
+          ["Seasons", summary.seasons],
+          ["Badges", summary.badges],
+          ["Years", span],
+        ].map(([label, value]) => (
+          <div key={label} className="bg-card px-3 py-3">
+            <p className="eyebrow text-muted-foreground/70">{label}</p>
+            <p className="num mt-1 text-xl font-semibold">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <AchievementStrip
+        achievements={achievements}
+        opportunities={opportunities}
+        next={next}
+        playerName={player?.name || "This athlete"}
+        onGenerate={create}
+      />
+
       {cards.length ? (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {cards.map((card) => (
-            <div key={card.id} className="group relative">
-              {backs[card.id] ? <CardBack card={card} /> : <CardFront card={card} />}
+        <section>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="display text-xl tracking-tight">The shelf</h3>
+            <span className="eyebrow text-muted-foreground/70">
+              {visible.length} of {cards.length}
+            </span>
+          </div>
+          <div className="mt-3">
+            <CardFilters cards={cards} value={filters} onChange={setFilters} />
+          </div>
 
-              <button
-                type="button"
-                onClick={() => setBacks((current) => ({ ...current, [card.id]: !current[card.id] }))}
-                className={cn(
-                  "absolute bottom-1.5 left-1.5 bg-black/55 px-2 py-1 text-[9px] uppercase tracking-[0.12em] text-white/85 transition-opacity",
-                  "opacity-0 group-hover:opacity-100 focus:opacity-100"
-                )}
-              >
-                {backs[card.id] ? "Front" : "Back"}
-              </button>
-
-              {canDelete?.(card) ? (
-                <button
-                  type="button"
-                  onClick={() => remove(card)}
-                  aria-label="Delete card"
-                  className="absolute right-1.5 top-1.5 bg-black/50 p-1.5 text-white/80 opacity-0 transition-opacity hover:text-white group-hover:opacity-100"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
+          {visible.length ? (
+            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {visible.map((card) => (
+                <CardTile
+                  key={card.id}
+                  card={card}
+                  canDelete={Boolean(canDelete?.(card))}
+                  onDelete={() => remove(card)}
+                />
+              ))}
             </div>
-          ))}
-        </div>
+          ) : (
+            <p className="mt-5 border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
+              No cards match these filters yet.
+            </p>
+          )}
+        </section>
       ) : (
-        <p className="mt-6 border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-          No cards yet. The coach can build the first one from the best photo already in the archive.
+        <p className="border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
+          The shelf is empty. Build the first card from a photo already in the club archive.
         </p>
       )}
 
+      {milestones.length ? (
+        <section>
+          <h3 className="display text-xl tracking-tight">Milestones on the record</h3>
+          <ul className="mt-3 border border-border bg-card">
+            {milestones.slice(0, 6).map((milestone) => (
+              <li
+                key={milestone.id}
+                className="flex items-baseline justify-between gap-3 border-b border-border/60 px-4 py-2.5 last:border-0"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{milestone.title}</span>
+                  {milestone.description ? (
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                      {milestone.description}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/70">
+                  {milestone.milestone_date ? fmtDate(milestone.milestone_date) : milestone.season || ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <CardStudio
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(value) => {
+          setOpen(value);
+          if (!value) setPrefill(null);
+        }}
         player={player}
         teamLabel={teamLabel}
         sport={sport}
         photos={photos}
         stats={stats}
+        prefill={prefill}
         onCreated={onReload}
       />
     </div>

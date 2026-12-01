@@ -24,12 +24,21 @@ export const cardTypeFor = (key) =>
 
 export const CARD_BADGES = [
   "Team Captain",
+  "50 Hits Club",
   "100 Hits Club",
+  "200 Hits Club",
+  "25 RBI Club",
   "50 RBI Club",
+  "25 Steals Club",
+  "50 Steals Club",
   "100 Strikeouts Club",
+  "10 Home Run Club",
+  "500 Outs Club",
   "Record Holder",
   "All Tournament",
   "State Qualifier",
+  "Championship Team",
+  "All-Star",
 ];
 
 const zones = (overrides = {}) => ({

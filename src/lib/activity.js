@@ -1,6 +1,8 @@
 // The club activity feed. Events are derived from records the club already
 // keeps, so the feed can never drift out of sync with the vault.
 import { fmtDate } from "./format";
+import { cardTypeFor } from "./cardTemplates";
+import { achievementsFor } from "./achievements";
 
 const timeOf = (value) => new Date(value || 0).getTime();
 
@@ -61,8 +63,8 @@ export function buildActivity(
     events.push({
       id: `card-${card.id}`,
       kind: "card",
-      title: `Trading card updated for ${card.player_name || "an athlete"}`,
-      detail: card.style ? `${card.style} edition` : "",
+      title: `${card.player_name || "An athlete"} generated a new ${cardTypeFor(card.card_type).label}`,
+      detail: clean([card.team_name, card.season]),
       player: card.player,
       player_name: card.player_name,
       date: card.updated_date || card.created_date,
@@ -91,7 +93,7 @@ export function buildActivity(
 }
 
 // One athlete's own activity, from the records already loaded for the profile.
-export function playerActivity({ tags = [], milestones = [], cards = [], player = null } = {}, limit = 12) {
+export function playerActivity({ tags = [], milestones = [], cards = [], player = null, stats = [] } = {}, limit = 12) {
   const events = [];
 
   milestones.forEach((item) => {
@@ -120,11 +122,30 @@ export function playerActivity({ tags = [], milestones = [], cards = [], player 
     events.push({
       id: `card-${card.id}`,
       kind: "card",
-      title: "Trading card updated",
-      detail: card.style ? `${card.style} edition` : "",
-      date: card.updated_date || card.created_date,
+      title: `${cardTypeFor(card.card_type).label} generated`,
+      detail: [card.team_name, card.season].filter(Boolean).join(" · "),
+      date: card.created_date,
     });
   });
+
+  // The biggest club this athlete has entered, dated by the latest vault update.
+  const newestStat = stats
+    .map((stat) => stat.updated_date || stat.created_date)
+    .filter(Boolean)
+    .sort()
+    .pop();
+  const biggest = achievementsFor(stats)
+    .filter((achievement) => achievement.unlocked)
+    .sort((a, b) => b.threshold - a.threshold)[0];
+  if (newestStat && biggest) {
+    events.push({
+      id: `achievement-${biggest.key}`,
+      kind: "achievement",
+      title: `${player?.name || "This athlete"} entered the ${biggest.label}`,
+      detail: `${Math.round(biggest.value)} ${biggest.metricLabel}`,
+      date: newestStat,
+    });
+  }
 
   if (player?.bio) {
     events.push({
