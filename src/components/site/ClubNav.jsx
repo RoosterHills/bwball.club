@@ -3,14 +3,15 @@ import { cn } from "@/lib/utils";
 import { useMembership } from "@/hooks/useMembership";
 
 const MEMBER_LINKS = [
-  { to: "/dashboard", label: "My club" },
-  { to: "/teams", label: "Teams" },
+  { to: "/my-players", label: "My players" },
   { to: "/players", label: "Players" },
-  { to: "/records", label: "Records" },
-  { to: "/activity", label: "Activity" },
+  { to: "/records", label: "Stats & records" },
   { to: "/cards", label: "Trading cards" },
+  { to: "/teams", label: "Teams" },
+  { to: "/activity", label: "Activity" },
   { to: "/gallery", label: "Gallery" },
   { to: "/schedule", label: "Schedule" },
+  { to: "/dashboard", label: "My club" },
 ];
 
 const ADMIN_LINKS = [
@@ -26,11 +27,11 @@ export default function ClubNav() {
   if (!isAuthenticated) return null;
 
   const links = isAdmin
-    ? [MEMBER_LINKS[0], MEMBER_LINKS[1], MEMBER_LINKS[2], ...ADMIN_LINKS, ...MEMBER_LINKS.slice(3)]
+    ? [MEMBER_LINKS[0], MEMBER_LINKS[1], ...ADMIN_LINKS, ...MEMBER_LINKS.slice(2)]
     : MEMBER_LINKS;
 
   return (
-    <div className="border-t border-border/70">
+    <div className="hidden border-t border-border/70 sm:block">
       <div className="shell no-scrollbar flex h-9 items-center gap-4 overflow-x-auto">
         {links.map((item) => (
           <NavLink

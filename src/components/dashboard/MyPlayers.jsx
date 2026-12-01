@@ -66,12 +66,20 @@ export default function MyPlayers({
                   <span className="min-w-0 truncate text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                     {nextEvent ? `${nextEvent.title} · ${fmtDate(nextEvent.start)}` : "No events scheduled"}
                   </span>
-                  <FollowButton
-                    targetId={player.id}
-                    targetName={player.name}
-                    extra={{ team: player.team || "" }}
-                    className="shrink-0"
-                  />
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Link
+                      to={`/players/${player.id}?tab=cards`}
+                      className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground hover:text-accent"
+                    >
+                      Cards
+                    </Link>
+                    <FollowButton
+                      targetId={player.id}
+                      targetName={player.name}
+                      extra={{ team: player.team || "" }}
+                      className="shrink-0"
+                    />
+                  </div>
                 </div>
               </article>
             );

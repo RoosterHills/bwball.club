@@ -26,6 +26,8 @@ export default function PlayerOwners({ player, ownerships = [], isAdmin, onChang
   const [relationship, setRelationship] = useState("parent");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [assignEmail, setAssignEmail] = useState("");
+  const [assignRelation, setAssignRelation] = useState("parent");
 
   const email = String(user?.email || "").toLowerCase();
   const approvedRows = ownerships.filter((row) => row.status === "approved");
@@ -85,6 +87,63 @@ export default function PlayerOwners({ player, ownerships = [], isAdmin, onChang
     }
   };
 
+  // Admins assign ownership outright: no request, no waiting for the family to
+  // find the form.
+  const assign = async () => {
+    const value = assignEmail.trim().toLowerCase();
+    if (!value) return;
+    setBusy(true);
+    try {
+      const rows = await base44.entities.User.filter({ email: value });
+      const member = rows[0];
+      await base44.entities.PlayerOwnership.create({
+        player: player.id,
+        player_name: player.name,
+        owner_name: member?.full_name || value,
+        owner_email: value,
+        relationship: assignRelation,
+        status: "approved",
+      });
+      await base44.entities.Player.update(player.id, {
+        owner_emails: nextOwnerEmails(player, value),
+      });
+      setAssignEmail("");
+      toast({
+        title: "Owner assigned",
+        description: `${member?.full_name || value} can manage this profile now.`,
+      });
+      onChanged?.();
+    } catch {
+      toast({ title: "Could not assign the owner", variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeOwner = async (ownerEmail) => {
+    const value = String(ownerEmail || "").toLowerCase();
+    setBusy(true);
+    try {
+      await base44.entities.Player.update(player.id, {
+        owner_emails: ownerEmails(player)
+          .filter((item) => item !== value)
+          .join(","),
+      });
+      const rows = approvedRows.filter(
+        (row) => String(row.owner_email || "").toLowerCase() === value
+      );
+      await Promise.all(
+        rows.map((row) => base44.entities.PlayerOwnership.update(row.id, { status: "denied" }))
+      );
+      toast({ title: "Ownership removed" });
+      onChanged?.();
+    } catch {
+      toast({ title: "Could not remove the owner", variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className={CARD}>
       <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5">
@@ -110,6 +169,17 @@ export default function PlayerOwners({ player, ownerships = [], isAdmin, onChang
                 <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   {row.relationship}
                 </span>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => removeOwner(row.owner_email)}
+                    disabled={busy}
+                    aria-label="Remove ownership"
+                    className="ml-auto p-1 text-muted-foreground hover:text-destructive disabled:opacity-60"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -148,6 +218,36 @@ export default function PlayerOwners({ player, ownerships = [], isAdmin, onChang
                 </li>
               ))}
             </ul>
+          </div>
+        ) : null}
+
+        {isAdmin ? (
+          <div className="border-t border-border/70 pt-3">
+            <p className={LABEL}>Assign an owner</p>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto] sm:items-end">
+              <input
+                value={assignEmail}
+                onChange={(event) => setAssignEmail(event.target.value)}
+                placeholder="parent@email.com"
+                type="email"
+                className={INPUT}
+              />
+              <select
+                value={assignRelation}
+                onChange={(event) => setAssignRelation(event.target.value)}
+                className={INPUT}
+                aria-label="Relationship"
+              >
+                {RELATIONSHIPS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={assign} disabled={busy} className={BTN.ghost}>
+                <UserPlus className="h-3.5 w-3.5" /> Assign
+              </button>
+            </div>
           </div>
         ) : null}
 

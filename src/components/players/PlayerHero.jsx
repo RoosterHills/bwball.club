@@ -85,6 +85,9 @@ export default function PlayerHero({
             tone="dark"
             className="mt-2 w-full"
           />
+          <p className="mt-1.5 text-center text-[10px] leading-relaxed text-primary-foreground/45">
+            Following adds {String(player.name || "them").split(" ")[0]} to My Players
+          </p>
 
           <Link
             to="/players"

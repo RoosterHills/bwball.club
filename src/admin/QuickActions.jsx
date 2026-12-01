@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
-import { Database, GitMerge, IdCard, ImagePlus, UserPlus, Users } from "lucide-react";
+import { Database, GitMerge, IdCard, ImagePlus, UserCog, UserPlus, Users } from "lucide-react";
 
 const ACTIONS = [
+  { label: "Card sandbox", icon: IdCard, section: "sandbox" },
   { label: "Import GameChanger stats", icon: Database, to: "/vault" },
   { label: "Merge athletes", icon: GitMerge, to: "/vault?tab=identity" },
+  { label: "Assign coaches", icon: UserCog, section: "coaches" },
   { label: "Manage teams", icon: Users, section: "teams" },
   { label: "Generate trading cards", icon: IdCard, to: "/cards" },
   { label: "Review unclaimed players", icon: UserPlus, section: "claims" },

@@ -16,6 +16,7 @@ import AccessPanel from "@/admin/AccessPanel";
 import ImportPanel from "@/admin/ImportPanel";
 import CommandCenter from "@/admin/CommandCenter";
 import CardSandbox from "@/admin/CardSandbox";
+import CoachRolesPanel from "@/admin/CoachRolesPanel";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
@@ -29,6 +30,7 @@ const PANEL_SECTIONS = [
   { key: "sandbox", label: "Card sandbox", group: "Player legacy" },
   { key: "access", label: "Access requests", group: "People" },
   { key: "users", label: "Users & roles", group: "People" },
+  { key: "coaches", label: "Coaching staff", group: "People" },
   { key: "integrations", label: "Integrations", group: "System" },
   { key: "archive", label: "Archived content", group: "System" },
   { key: "audit", label: "Audit log", group: "System" },
@@ -287,6 +289,8 @@ export default function Admin() {
                 <AccessPanel />
               ) : section.key === "users" ? (
                 <UsersPanel />
+              ) : section.key === "coaches" ? (
+                <CoachRolesPanel />
               ) : section.key === "audit" ? (
                 <AuditPanel />
               ) : section.key === "archive" ? (

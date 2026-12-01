@@ -11,6 +11,14 @@ import ClubNav from "@/components/site/ClubNav";
 
 const isInternal = (to) => String(to || "").startsWith("/");
 
+const MEMBER_MOBILE = [
+  { to: "/my-players", label: "My players" },
+  { to: "/players", label: "Players" },
+  { to: "/records", label: "Stats & records" },
+  { to: "/cards", label: "Trading cards" },
+  { to: "/dashboard", label: "My club" },
+];
+
 export default function Header() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
@@ -148,6 +156,23 @@ export default function Header() {
                 </a>
               )
             )}
+            {isAuthenticated ? (
+              <div className="col-span-2 grid grid-cols-2 gap-x-4 border-t border-border/60 pt-1">
+                {MEMBER_MOBILE.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      "border-b border-border/60 py-2.5 text-sm font-medium",
+                      pathname === item.to ? "text-accent" : "text-foreground/75"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
             {isAdmin ? (
               <Link
                 to="/admin"

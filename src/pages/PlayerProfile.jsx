@@ -41,7 +41,10 @@ export default function PlayerProfile() {
   const legacy = usePlayerLegacy(playerId);
   const [player, setPlayer] = useState(null);
   const [notFound, setNotFound] = useState(false);
-  const [tab, setTab] = useState("story");
+  const [tab, setTab] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    return TABS.some((item) => item.key === requested) ? requested : "story";
+  });
   const [favoriteOpen, setFavoriteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
@@ -178,7 +181,10 @@ export default function PlayerProfile() {
         cardCount={legacy.cards.length}
         isOwner={isOwner}
         ownership={myOwnership}
-        onOwnership={() => setTab("recruiting")}
+        onOwnership={() => {
+          setTab("story");
+          document.getElementById("ownership")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
       />
 
       <FeaturedStats
@@ -205,6 +211,15 @@ export default function PlayerProfile() {
               {item.label}
             </button>
           ))}
+        </div>
+
+        <div id="ownership" className="mt-6 scroll-mt-28">
+          <PlayerOwners
+            player={player}
+            ownerships={legacy.ownerships}
+            isAdmin={isAdmin}
+            onChanged={reloadPlayer}
+          />
         </div>
 
         <div className="mt-6">
@@ -238,12 +253,6 @@ export default function PlayerProfile() {
                 team={team}
                 canEdit={isOwner}
                 onEdit={() => setEditOpen(true)}
-              />
-              <PlayerOwners
-                player={player}
-                ownerships={legacy.ownerships}
-                isAdmin={isAdmin}
-                onChanged={reloadPlayer}
               />
             </div>
           ) : null}

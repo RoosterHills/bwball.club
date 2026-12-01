@@ -23,6 +23,7 @@ import Admin from '@/pages/Admin';
 import StatsVault from '@/pages/StatsVault';
 import Gallery from '@/pages/Gallery';
 import Players from '@/pages/Players';
+import MyPlayersPage from '@/pages/MyPlayersPage';
 import TradingCards from '@/pages/TradingCards';
 import Teams from '@/pages/Teams';
 import Records from '@/pages/Records';
@@ -93,6 +94,7 @@ const AuthenticatedApp = () => {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/membership" element={<Membership />} />
           <Route path="/members" element={<Members />} />
+          <Route path="/my-players" element={<MyPlayersPage />} />
           <Route path="/players" element={<Players />} />
           <Route path="/players/:playerId" element={<PlayerProfile />} />
           <Route path="/cards" element={<TradingCards />} />
