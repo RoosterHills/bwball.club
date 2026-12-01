@@ -52,26 +52,31 @@ export default function PhotoStep({
               {option.label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={uploading}
-            className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}
+          {/* A real file input sits over the control: tapping it opens the phone's
+              photo picker directly, which a programmatic click on a hidden input
+              cannot do on mobile Safari. */}
+          <label
+            className={cn(
+              BTN.ghost,
+              "relative cursor-pointer px-2.5 py-1.5 text-[10px]",
+              uploading && "pointer-events-none opacity-60"
+            )}
           >
             {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
             Upload
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) onUpload(file);
-            }}
-          />
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              disabled={uploading}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) onUpload(file);
+              }}
+            />
+          </label>
         </div>
       </div>
 

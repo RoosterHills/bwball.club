@@ -57,11 +57,12 @@ export default function ProfilePhotoDialog({ open, onOpenChange, player, onSaved
           </DialogDescription>
         </DialogHeader>
 
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          disabled={busy}
-          className="flex w-full flex-col items-center justify-center gap-2 border border-dashed border-border bg-secondary/40 px-5 py-10 text-center transition-colors hover:border-accent disabled:opacity-60"
+        {/* The input itself covers the panel, so a tap on a phone opens the
+            device's photo picker natively instead of relying on a scripted click. */}
+        <label
+          className={`relative flex w-full cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-border bg-secondary/40 px-5 py-10 text-center transition-colors hover:border-accent ${
+            busy ? "pointer-events-none opacity-60" : ""
+          }`}
         >
           {busy ? (
             <Loader2 className="h-5 w-5 animate-spin text-accent" />
@@ -74,19 +75,19 @@ export default function ProfilePhotoDialog({ open, onOpenChange, player, onSaved
           <span className="text-[11px] text-muted-foreground">
             A portrait or an action shot both work.
           </span>
-        </button>
-
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) upload(file);
-          }}
-        />
+          <input
+            ref={input}
+            type="file"
+            accept="image/*"
+            disabled={busy}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) upload(file);
+            }}
+          />
+        </label>
 
         <p className="text-[11px] leading-relaxed text-muted-foreground">
           Photos are stored publicly — anyone with the link can open them. You can swap the photo any
