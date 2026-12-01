@@ -25,6 +25,7 @@ export function collectionOptions(cards = []) {
     seasons: unique(cards.map((card) => card.season)).sort((a, b) => b.localeCompare(a)),
     teams: unique(cards.map((card) => card.team_name)).sort(),
     types: unique(cards.map((card) => card.card_type || "career")),
+    themes: unique(cards.map((card) => card.theme || card.style || "bw_signature")),
     years: unique(cards.map(cardYear)).sort((a, b) => Number(b) - Number(a)),
     badges: unique(cards.flatMap(cardBadges)).sort(),
   };
@@ -35,6 +36,7 @@ export function filterCards(cards = [], filters = {}) {
     if (filters.season && card.season !== filters.season) return false;
     if (filters.team && card.team_name !== filters.team) return false;
     if (filters.type && (card.card_type || "career") !== filters.type) return false;
+    if (filters.theme && (card.theme || card.style || "bw_signature") !== filters.theme) return false;
     if (filters.year && cardYear(card) !== filters.year) return false;
     if (filters.badge && !cardBadges(card).includes(filters.badge)) return false;
     return true;

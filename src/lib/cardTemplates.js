@@ -1,10 +1,10 @@
-// Card template architecture.
+// Card template architecture, built on the Nano specification.
 //
-// Every theme is data: a palette plus a coordinate map for the zones printed on
-// the front (photo, name, team, four stat slots, badges, jersey number, QR).
-// Coordinates are percentages of the card, so one renderer prints every theme at
-// any size, from a phone thumbnail to a print file. A new theme is a new row
-// here, never a new component.
+// Every theme is data: a palette plus a coordinate map, expressed in Nano units
+// (750 × 1050) and converted to percentages so one renderer prints every theme
+// at any size, from a phone thumbnail to a print file. A new theme is a new row
+// here, never a new component, and never a second coordinate system.
+import { NANO, boxPct, cropTransform, CROPS as NANO_CROPS } from "./nano";
 
 export const APP_ORIGIN = "https://big-walnut-hq.base44.app";
 
@@ -41,19 +41,25 @@ export const CARD_BADGES = [
   "All-Star",
 ];
 
+// Nano boxes in, percentages out.
+const zone = (x, y, w, h) => boxPct({ x, y, w, h });
+
 const zones = (overrides = {}) => ({
-  photo: { x: 0, y: 0, w: 100, h: 62 },
-  eyebrow: { x: 5, y: 3, w: 68, h: 4 },
-  number: { x: 84, y: 2, w: 11, h: 6 },
-  badges: { x: 5, y: 55, w: 62, h: 4 },
-  name: { x: 5, y: 64, w: 90, h: 7 },
-  team: { x: 5, y: 71, w: 70, h: 4 },
-  stats: { x: 5, y: 77, w: 70, h: 12 },
-  qr: { x: 83, y: 82, w: 11, h: 8.25 },
-  edition: { x: 5, y: 92, w: 70, h: 4 },
+  photo: zone(0, 0, 750, 650),
+  eyebrow: zone(38, 32, 510, 42),
+  number: zone(630, 21, 82, 63),
+  badges: zone(38, 578, 465, 42),
+  name: zone(38, 672, 675, 74),
+  team: zone(38, 746, 525, 42),
+  stats: zone(38, 808, 525, 126),
+  qr: zone(623, 861, 82, 87),
+  edition: zone(38, 966, 525, 42),
   ...overrides,
 });
 
+// overlay.front / overlay.back hold the Nano frame PNGs (Z3). While they are
+// empty the renderer simply skips that layer, so a theme works with or without
+// the artwork. frameBreak is the optional Z5 layer.
 export const CARD_THEMES = {
   bw_signature: {
     label: "BW Ball Club signature",
@@ -65,6 +71,9 @@ export const CARD_THEMES = {
     accent: "#b4841d",
     rule: "rgba(180, 132, 29, 0.42)",
     photoBase: "#101014",
+    background: "",
+    overlay: { front: "", back: "" },
+    frameBreak: "",
     layout: zones(),
   },
   classic_baseball: {
@@ -77,7 +86,15 @@ export const CARD_THEMES = {
     accent: "#c2932f",
     rule: "rgba(194, 147, 47, 0.45)",
     photoBase: "#08131f",
-    layout: zones({ photo: { x: 0, y: 0, w: 100, h: 64 }, name: { x: 5, y: 66, w: 90, h: 7 }, team: { x: 5, y: 73, w: 70, h: 4 }, stats: { x: 5, y: 78, w: 70, h: 12 } }),
+    background: "",
+    overlay: { front: "", back: "" },
+    frameBreak: "",
+    layout: zones({
+      photo: zone(0, 0, 750, 672),
+      name: zone(38, 693, 675, 74),
+      team: zone(38, 766, 525, 42),
+      stats: zone(38, 819, 525, 126),
+    }),
   },
   modern_baseball: {
     label: "Modern baseball",
@@ -89,7 +106,13 @@ export const CARD_THEMES = {
     accent: "#b4841d",
     rule: "rgba(180, 132, 29, 0.4)",
     photoBase: "#0d0d10",
-    layout: zones({ photo: { x: 0, y: 0, w: 100, h: 58 }, badges: { x: 5, y: 51, w: 62, h: 4 } }),
+    background: "",
+    overlay: { front: "", back: "" },
+    frameBreak: "",
+    layout: zones({
+      photo: zone(0, 0, 750, 609),
+      badges: zone(38, 536, 465, 42),
+    }),
   },
   recruiting_showcase: {
     label: "Recruiting showcase",
@@ -101,7 +124,15 @@ export const CARD_THEMES = {
     accent: "#b4841d",
     rule: "rgba(20, 20, 20, 0.16)",
     photoBase: "#e6e1d6",
-    layout: zones({ photo: { x: 0, y: 0, w: 100, h: 56 }, eyebrow: { x: 5, y: 3, w: 68, h: 4 }, name: { x: 5, y: 58, w: 90, h: 7 }, team: { x: 5, y: 65, w: 70, h: 4 }, stats: { x: 5, y: 71, w: 70, h: 16 } }),
+    background: "",
+    overlay: { front: "", back: "" },
+    frameBreak: "",
+    layout: zones({
+      photo: zone(0, 0, 750, 588),
+      name: zone(38, 609, 675, 74),
+      team: zone(38, 683, 525, 42),
+      stats: zone(38, 746, 525, 168),
+    }),
   },
   all_star: {
     label: "All-Star",
@@ -113,7 +144,13 @@ export const CARD_THEMES = {
     accent: "#e0b13c",
     rule: "rgba(224, 177, 60, 0.45)",
     photoBase: "#0a2013",
-    layout: zones({ photo: { x: 0, y: 0, w: 100, h: 60 }, badges: { x: 5, y: 53, w: 62, h: 4 } }),
+    background: "",
+    overlay: { front: "", back: "" },
+    frameBreak: "",
+    layout: zones({
+      photo: zone(0, 0, 750, 630),
+      badges: zone(38, 557, 465, 42),
+    }),
   },
   record_holder: {
     label: "Record holder",
@@ -125,7 +162,16 @@ export const CARD_THEMES = {
     accent: "#d9a441",
     rule: "rgba(217, 164, 65, 0.5)",
     photoBase: "#2a0a10",
-    layout: zones({ photo: { x: 0, y: 0, w: 100, h: 54 }, name: { x: 5, y: 57, w: 90, h: 8 }, team: { x: 5, y: 65, w: 70, h: 4 }, stats: { x: 5, y: 71, w: 70, h: 16 }, badges: { x: 5, y: 47, w: 62, h: 4 } }),
+    background: "",
+    overlay: { front: "", back: "" },
+    frameBreak: "",
+    layout: zones({
+      photo: zone(0, 0, 750, 567),
+      name: zone(38, 599, 675, 84),
+      team: zone(38, 683, 525, 42),
+      stats: zone(38, 746, 525, 168),
+      badges: zone(38, 494, 465, 42),
+    }),
   },
 };
 
@@ -155,10 +201,9 @@ export const themeFor = (key) =>
 
 export const layoutFor = (key) => themeFor(key).layout;
 
-export const CROPS = {
-  headshot: { label: "Headshot", note: "Face and shoulders", transform: "scale(1.55) translateY(7%)" },
-  action: { label: "Action", note: "Player mid-play", transform: "scale(1.12) translateY(2%)" },
-  full: { label: "Full body", note: "Head to toe", transform: "scale(1)" },
-};
+// Crop rules come from the Nano safe areas, not from a second set of numbers.
+export const CROPS = NANO_CROPS;
 
-export const cropStyle = (key) => (CROPS[key] || CROPS.action).transform;
+export const cropStyle = (key) => cropTransform(key);
+
+export const nanoSummary = NANO;

@@ -3,8 +3,9 @@ import { useSignedImage } from "@/hooks/useSignedImage";
 import { cropStyle, themeFor } from "@/lib/cardTemplates";
 import { badgeList, statSlotsFor } from "@/lib/cardStats";
 
-// One renderer prints every theme: the zones come from the theme's coordinate
-// map, so nothing here knows about a specific design.
+// One renderer prints every theme on the Nano canvas (750 × 1050, 5:7). The
+// zones come from the theme's coordinate map, and the five Nano layers are
+// painted in order: Z1 background, Z2 photo, Z3 overlay frame, Z4 data, Z5 break.
 const Zone = ({ zone, className = "", style, children }) => (
   <div
     className={className}
@@ -33,7 +34,7 @@ export default function CardFront({ card = {}, className = "" }) {
 
   return (
     <div
-      className={`relative aspect-[3/4] overflow-hidden ${className}`}
+      className={`relative aspect-[5/7] overflow-hidden ${className}`}
       style={{
         containerType: "inline-size",
         background: theme.surface,
@@ -41,7 +42,19 @@ export default function CardFront({ card = {}, className = "" }) {
         border: `1px solid ${theme.rule}`,
       }}
     >
-      <Zone zone={layout.photo}>
+      {/* Z1 — background image, when the theme carries one */}
+      {theme.background ? (
+        <Image
+          src={theme.background}
+          alt=""
+          fittingType="fill"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ zIndex: 1 }}
+        />
+      ) : null}
+
+      {/* Z2 — player photo */}
+      <Zone zone={layout.photo} style={{ zIndex: 2 }}>
         <div className="h-full w-full overflow-hidden" style={{ background: theme.photoBase }}>
           {photo ? (
             <div
@@ -70,7 +83,19 @@ export default function CardFront({ card = {}, className = "" }) {
         />
       </Zone>
 
-      <Zone zone={layout.eyebrow}>
+      {/* Z3 — overlay frame PNG from the Nano package */}
+      {theme.overlay?.front ? (
+        <Image
+          src={theme.overlay.front}
+          alt=""
+          fittingType="fill"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ zIndex: 3 }}
+        />
+      ) : null}
+
+      {/* Z4 — dynamic data */}
+      <Zone zone={layout.eyebrow} style={{ zIndex: 4 }}>
         <span
           className="block truncate"
           style={{ color: accent, fontSize: "2.6cqw", letterSpacing: "0.22em", fontWeight: 600 }}
@@ -80,7 +105,7 @@ export default function CardFront({ card = {}, className = "" }) {
       </Zone>
 
       {card.jersey_number ? (
-        <Zone zone={layout.number} style={{ textAlign: "right" }}>
+        <Zone zone={layout.number} style={{ zIndex: 4, textAlign: "right" }}>
           <span
             style={{
               color: accent,
@@ -96,7 +121,11 @@ export default function CardFront({ card = {}, className = "" }) {
       ) : null}
 
       {badges.length ? (
-        <Zone zone={layout.badges} className="flex flex-wrap content-end gap-[1cqw] overflow-hidden">
+        <Zone
+          zone={layout.badges}
+          className="flex flex-wrap content-end gap-[1cqw] overflow-hidden"
+          style={{ zIndex: 4 }}
+        >
           {badges.map((badge) => (
             <span
               key={badge}
@@ -118,7 +147,7 @@ export default function CardFront({ card = {}, className = "" }) {
         </Zone>
       ) : null}
 
-      <Zone zone={layout.name}>
+      <Zone zone={layout.name} style={{ zIndex: 4 }}>
         <span
           className="block truncate"
           style={{
@@ -134,7 +163,7 @@ export default function CardFront({ card = {}, className = "" }) {
         </span>
       </Zone>
 
-      <Zone zone={layout.team}>
+      <Zone zone={layout.team} style={{ zIndex: 4 }}>
         <span
           className="block truncate"
           style={{ color: theme.muted, fontSize: "2.7cqw", letterSpacing: "0.14em", textTransform: "uppercase" }}
@@ -146,7 +175,7 @@ export default function CardFront({ card = {}, className = "" }) {
       <Zone
         zone={layout.stats}
         className="grid grid-cols-4 items-start overflow-hidden"
-        style={{ borderTop: `1px solid ${theme.rule}`, paddingTop: "1.4cqw" }}
+        style={{ zIndex: 4, borderTop: `1px solid ${theme.rule}`, paddingTop: "1.4cqw" }}
       >
         {slots.length ? (
           slots.map((slot) => (
@@ -171,7 +200,7 @@ export default function CardFront({ card = {}, className = "" }) {
       </Zone>
 
       {card.qr_data ? (
-        <Zone zone={layout.qr}>
+        <Zone zone={layout.qr} style={{ zIndex: 4 }}>
           <Image
             src={card.qr_data}
             alt="QR code to the player profile"
@@ -181,7 +210,7 @@ export default function CardFront({ card = {}, className = "" }) {
         </Zone>
       ) : null}
 
-      <Zone zone={layout.edition}>
+      <Zone zone={layout.edition} style={{ zIndex: 4 }}>
         <span
           className="block truncate"
           style={{ color: accent, fontSize: "2.2cqw", letterSpacing: "0.2em", textTransform: "uppercase" }}
@@ -189,6 +218,17 @@ export default function CardFront({ card = {}, className = "" }) {
           {card.edition || "BW Ball Club"}
         </span>
       </Zone>
+
+      {/* Z5 — optional frame break */}
+      {theme.frameBreak ? (
+        <Image
+          src={theme.frameBreak}
+          alt=""
+          fittingType="fill"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ zIndex: 5 }}
+        />
+      ) : null}
     </div>
   );
 }

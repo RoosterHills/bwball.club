@@ -1,0 +1,147 @@
+{
+  "name": "TeamMilestone",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "What this team celebrates, e.g. 100 Hit Club, Gold Glove, Practice Leader"
+    },
+    "team": {
+      "type": "string",
+      "description": "Team record id. Leave empty for a milestone that applies to every team in the club."
+    },
+    "team_name": {
+      "type": "string",
+      "description": "Team name at the time the rule was written, so the history reads correctly after a rebrand."
+    },
+    "category": {
+      "type": "string",
+      "description": "Statistic milestones count from the Stats Vault. Awards, coach recognition, program and custom milestones are recorded by hand on the athlete.",
+      "enum": [
+        "statistic",
+        "award",
+        "coach_recognition",
+        "program",
+        "custom"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "green",
+        "purple",
+        "gray"
+      ],
+      "default": "statistic"
+    },
+    "stat_key": {
+      "type": "string",
+      "description": "Stats Vault metric this milestone counts, e.g. h, rbi, sb, k, hr, po. Leave empty for an award a coach records by hand."
+    },
+    "threshold": {
+      "type": "number",
+      "description": "The number that unlocks it, e.g. 10 hits for a middle school team, 100 for a high school team.",
+      "default": 0
+    },
+    "scope": {
+      "type": "string",
+      "description": "career counts every season together, season counts the best single season.",
+      "enum": [
+        "career",
+        "season"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "career"
+    },
+    "badge": {
+      "type": "string",
+      "description": "Badge printed on the card and shown in the trophy case"
+    },
+    "card_type": {
+      "type": "string",
+      "description": "Which card this milestone offers when it unlocks",
+      "enum": [
+        "career",
+        "season",
+        "recruiting",
+        "milestone",
+        "record_holder",
+        "all_star",
+        "championship",
+        "senior_night"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "pink",
+        "yellow",
+        "green",
+        "red",
+        "blue"
+      ],
+      "default": "milestone"
+    },
+    "card_rule": {
+      "type": "string",
+      "description": "Whether the card is offered for approval or flagged for automatic generation when the milestone unlocks.",
+      "enum": [
+        "approval",
+        "auto"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "approval"
+    },
+    "note": {
+      "type": "string",
+      "description": "Why this team celebrates this number, optional"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

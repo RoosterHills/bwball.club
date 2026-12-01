@@ -45,7 +45,7 @@ export default function CardBack({ card = {}, className = "" }) {
 
   return (
     <div
-      className={`relative aspect-[3/4] overflow-hidden ${className}`}
+      className={`relative aspect-[5/7] overflow-hidden ${className}`}
       style={{
         containerType: "inline-size",
         background: theme.surface,
@@ -159,6 +159,16 @@ export default function CardBack({ card = {}, className = "" }) {
           </span>
         </div>
       </div>
+
+      {/* Z3 — Nano overlay frame for the back, when the theme carries one */}
+      {theme.overlay?.back ? (
+        <Image
+          src={theme.overlay.back}
+          alt=""
+          fittingType="fill"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+      ) : null}
     </div>
   );
 }

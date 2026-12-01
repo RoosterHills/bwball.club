@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { INPUT, LABEL } from "@/lib/styles";
-import { cardTypeFor } from "@/lib/cardTemplates";
+import { cardTypeFor, themeFor } from "@/lib/cardTemplates";
 import { collectionOptions } from "@/lib/cardCollection";
 
-export const EMPTY_FILTERS = { season: "", team: "", type: "", year: "", badge: "" };
+export const EMPTY_FILTERS = { season: "", team: "", type: "", theme: "", year: "", badge: "" };
 
 function Field({ label, value, onChange, children }) {
   return (
@@ -55,6 +55,15 @@ export default function CardFilters({ cards = [], value = EMPTY_FILTERS, onChang
         {options.types.map((type) => (
           <option key={type} value={type}>
             {cardTypeFor(type).label}
+          </option>
+        ))}
+      </Field>
+
+      <Field label="Theme" value={value.theme} onChange={set("theme")}>
+        <option value="">Every theme</option>
+        {options.themes.map((theme) => (
+          <option key={theme} value={theme}>
+            {themeFor(theme).label}
           </option>
         ))}
       </Field>

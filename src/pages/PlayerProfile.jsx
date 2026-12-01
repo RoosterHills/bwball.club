@@ -46,6 +46,22 @@ export default function PlayerProfile() {
   const [editOpen, setEditOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
   const [scope, setScope] = useState(null);
+  const [milestoneRules, setMilestoneRules] = useState([]);
+
+  // Coach-defined milestone rules, so the trophy case celebrates what this
+  // team actually celebrates rather than a club-wide default.
+  useEffect(() => {
+    let alive = true;
+    base44.entities.TeamMilestone.filter({ active: true }, { sort: "sort_order", limit: 200 })
+      .then((result) => {
+        if (!alive) return;
+        setMilestoneRules(Array.isArray(result) ? result : result.items || []);
+      })
+      .catch(() => alive && setMilestoneRules([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -251,6 +267,7 @@ export default function PlayerProfile() {
               liveStats={latestStat ? statLine(latestStat.metrics) : ""}
               stats={legacy.stats}
               milestones={legacy.milestones}
+              milestoneRules={milestoneRules}
               onReload={legacy.reload}
               canDelete={(card) => isAdmin || isOwner || card.created_by_id === user?.id}
             />

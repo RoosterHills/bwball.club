@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Plus } from "lucide-react";
 import { BTN } from "@/lib/styles";
 import { fmtDate } from "@/lib/format";
-import { achievementsFor, cardOpportunities, nextAchievement } from "@/lib/achievements";
+import { achievementsFor, cardOpportunities, nextAchievement, resolveRules } from "@/lib/achievements";
 import { collectionSummary, filterCards, inCareerOrder } from "@/lib/cardCollection";
 import CardTile from "@/components/cards/CardTile";
 import CardFilters, { EMPTY_FILTERS } from "@/components/players/CardFilters";
@@ -20,6 +20,7 @@ export default function PlayerCards({
   photos,
   stats = [],
   milestones = [],
+  milestoneRules = [],
   onReload,
   canDelete,
 }) {
@@ -27,7 +28,17 @@ export default function PlayerCards({
   const [prefill, setPrefill] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
 
-  const achievements = useMemo(() => achievementsFor(stats), [stats]);
+  // Which numbers this athlete's team celebrates is a coach's decision, so the
+  // rules come from the team's milestone list rather than from the club defaults.
+  const rules = useMemo(
+    () => resolveRules(milestoneRules, player?.team || ""),
+    [milestoneRules, player?.team]
+  );
+  const awarded = useMemo(() => milestones.map((item) => item.title), [milestones]);
+  const achievements = useMemo(
+    () => achievementsFor(stats, { rules, awarded }),
+    [stats, rules, awarded]
+  );
   const opportunities = useMemo(() => cardOpportunities(cards, achievements), [cards, achievements]);
   const next = useMemo(() => nextAchievement(achievements), [achievements]);
   const summary = useMemo(() => collectionSummary(cards), [cards]);

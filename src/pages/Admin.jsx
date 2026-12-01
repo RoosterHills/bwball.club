@@ -15,6 +15,7 @@ import IntegrationsPanel from "@/admin/IntegrationsPanel";
 import AccessPanel from "@/admin/AccessPanel";
 import ImportPanel from "@/admin/ImportPanel";
 import CommandCenter from "@/admin/CommandCenter";
+import CardSandbox from "@/admin/CardSandbox";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
@@ -25,6 +26,7 @@ const PANEL_SECTIONS = [
   { key: "org", label: "Organization settings", group: "Website" },
   { key: "website", label: "Website & homepage", group: "Website" },
   { key: "import", label: "Stats Vault", group: "Player legacy" },
+  { key: "sandbox", label: "Card sandbox", group: "Player legacy" },
   { key: "access", label: "Access requests", group: "People" },
   { key: "users", label: "Users & roles", group: "People" },
   { key: "integrations", label: "Integrations", group: "System" },
@@ -45,6 +47,7 @@ const GROUP_OF = {
   tags: "Player legacy",
   claims: "Player legacy",
   cards: "Player legacy",
+  milestoneRules: "Player legacy",
   imports: "Player legacy",
   prospects: "Recruiting",
   evaluations: "Recruiting",
@@ -278,6 +281,8 @@ export default function Admin() {
                   intro="Homepage title and intro, buttons, section headings, footer copy, contact details, and organization-wide GameChanger and livestream links."
                   savedMessage="Website content updated"
                 />
+              ) : section.key === "sandbox" ? (
+                <CardSandbox />
               ) : section.key === "access" ? (
                 <AccessPanel />
               ) : section.key === "users" ? (
