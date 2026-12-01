@@ -8,19 +8,19 @@ export const METRICS = [
   { key: "ops", label: "OPS", short: "OPS", sport: "baseball", aggregate: "avg", decimals: 3, aliases: ["ops"] },
   { key: "ab", label: "At Bats", short: "AB", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["ab", "at bats", "at-bats", "plate appearances"] },
   { key: "h", label: "Hits", short: "H", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["h", "hits", "hit"] },
-  { key: "r", label: "Runs", short: "R", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["r", "runs", "runs scored"] },
+  { key: "r", label: "Runs Scored", short: "R", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["r", "runs", "runs scored"] },
   { key: "rbi", label: "Runs Batted In", short: "RBI", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["rbi", "rbis", "runs batted in", "runs driven in"] },
   { key: "hr", label: "Home Runs", short: "HR", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["hr", "hrs", "home runs", "home run"] },
   { key: "sb", label: "Stolen Bases", short: "SB", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["sb", "sbs", "stolen bases", "steals"] },
-  { key: "bb", label: "Walks", short: "BB", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["bb", "walks", "base on balls"] },
-  { key: "so", label: "Strikeouts (Batting)", short: "SO", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["so", "k batting", "strikeouts batting", "batter strikeouts"] },
+  { key: "bb", label: "Base On Balls", short: "BB", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["bb", "walks", "base on balls"] },
+  { key: "so", label: "Strikeouts", short: "SO", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["so", "k batting", "strikeouts batting", "batter strikeouts"] },
   // Baseball — pitching
   { key: "era", label: "Earned Run Average", short: "ERA", sport: "baseball", aggregate: "avg", decimals: 2, higherBetter: false, aliases: ["era", "earned run average"] },
-  { key: "w", label: "Pitching Wins", short: "W", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["w", "wins", "pitching wins"] },
-  { key: "l", label: "Pitching Losses", short: "L", sport: "baseball", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["l", "losses", "pitching losses"] },
+  { key: "w", label: "Wins", short: "W", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["w", "wins", "pitching wins"] },
+  { key: "l", label: "Losses", short: "L", sport: "baseball", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["l", "losses", "pitching losses"] },
   { key: "sv", label: "Saves", short: "SV", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["sv", "saves"] },
   { key: "ip", label: "Innings Pitched", short: "IP", sport: "baseball", aggregate: "sum", decimals: 1, aliases: ["ip", "innings pitched", "innings"] },
-  { key: "k", label: "Pitching Strikeouts", short: "K", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["k", "so pitching", "strikeouts", "pitching strikeouts", "ks"] },
+  { key: "k", label: "Strikeouts", short: "K", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["k", "so pitching", "strikeouts", "pitching strikeouts", "ks"] },
   { key: "whip", label: "WHIP", short: "WHIP", sport: "baseball", aggregate: "avg", decimals: 2, higherBetter: false, aliases: ["whip"] },
   // Baseball — fielding
   { key: "fpct", label: "Fielding Percentage", short: "FPCT", sport: "baseball", aggregate: "avg", decimals: 3, aliases: ["fpct", "fielding percentage", "fielding pct", "fld"] },
@@ -51,23 +51,27 @@ export const METRICS = [
   { key: "3b", label: "Triples", short: "3B", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["3b", "triples", "triple"] },
   { key: "hbp", label: "Hit By Pitch", short: "HBP", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["hbp", "hit by pitch"] },
   { key: "sf", label: "Sacrifice Flies", short: "SF", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["sf", "sac flies", "sacrifice flies"] },
-  { key: "sac", label: "Sacrifice Bunts", short: "SAC", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["sac", "sh", "sac bunts", "sacrifice bunts"] },
+  { key: "sac", label: "Sacrifice Hits & Bunts", short: "SAC", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["sac", "sh", "sac bunts", "sacrifice bunts", "sacrifice hits"] },
   { key: "gidp", label: "Double Plays Hit Into", short: "GIDP", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["gidp", "dp hit into", "grounded into double play"] },
   { key: "tb", label: "Total Bases", short: "TB", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["tb", "total bases"] },
   { key: "xbh", label: "Extra Base Hits", short: "XBH", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["xbh", "extra base hits"] },
   { key: "roe", label: "Reached On Error", short: "ROE", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["roe", "reached on error"] },
-  { key: "fc", label: "Fielder's Choice", short: "FC", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["fc", "fielders choice", "fielder's choice"] },
+  { key: "fc", label: "Hit Into Fielder's Choice", short: "FC", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["fc", "fielders choice", "fielder's choice"] },
   { key: "qab", label: "Quality At Bats", short: "QAB", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["qab", "quality at bats", "quality at bat"] },
   { key: "qabPct", label: "Quality At Bat Percentage", short: "QAB%", sport: "baseball", category: "batting", aggregate: "avg", decimals: 1, aliases: ["qab%", "qab pct", "quality at bat percentage"] },
   { key: "babip", label: "Batting Average on Balls in Play", short: "BABIP", sport: "baseball", category: "batting", aggregate: "avg", decimals: 3, aliases: ["babip"] },
   { key: "risp", label: "Average with Runners in Scoring Position", short: "RISP", sport: "baseball", category: "situational", aggregate: "avg", decimals: 3, aliases: ["risp", "avg risp", "risp avg", "scoring position average"] },
   { key: "twoOutRbi", label: "Two-Out RBI", short: "2OUT RBI", sport: "baseball", category: "situational", aggregate: "sum", decimals: 0, aliases: ["2 out rbi", "two out rbi", "2out rbi"] },
+  { key: "1b", label: "Singles", short: "1B", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, aliases: ["1b", "singles", "single"] },
+  { key: "kLooking", label: "Strikeouts Looking", short: "K-L", sport: "baseball", category: "batting", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["k-l", "kl", "strikeouts looking"] },
 
   // Baseball — base running
   { key: "cs", label: "Caught Stealing", short: "CS", sport: "baseball", category: "running", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["cs", "caught stealing"] },
+  { key: "sbPct", label: "Stolen Base Percentage", short: "SB%", sport: "baseball", category: "running", aggregate: "avg", decimals: 1, aliases: ["sb%", "sb pct", "stolen base percentage"] },
+  { key: "pik", label: "Picked Off", short: "PIK", sport: "baseball", category: "running", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["pik", "picked off"] },
 
   // Baseball — pitching
-  { key: "app", label: "Pitching Appearances", short: "APP", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["app", "appearances", "games pitched"] },
+  { key: "app", label: "Games Pitched", short: "GP", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["app", "appearances", "games pitched", "pitching appearances"] },
   { key: "gs", label: "Games Started", short: "GS", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["gs", "games started", "starts"] },
   { key: "er", label: "Earned Runs", short: "ER", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["er", "earned runs"] },
   { key: "hitsAllowed", label: "Hits Allowed", short: "HA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["hits allowed", "ha", "pitching hits"] },
@@ -76,13 +80,29 @@ export const METRICS = [
   { key: "bs", label: "Blown Saves", short: "BS", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["bs", "blown saves"] },
   { key: "hld", label: "Holds", short: "HLD", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["hld", "holds"] },
   { key: "cg", label: "Complete Games", short: "CG", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["cg", "complete games"] },
-  { key: "pitches", label: "Pitches Thrown", short: "P", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["pitches", "pitch count", "np"] },
+  { key: "pitches", label: "Total Pitches", short: "#P", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["pitches", "pitch count", "np", "total pitches"] },
   { key: "strikes", label: "Strikes Thrown", short: "S", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["strikes", "strike"] },
   { key: "strikePct", label: "Strike Percentage", short: "STRIKE%", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["strike%", "strike pct", "strike percentage"] },
   { key: "k9", label: "Strikeouts per Nine", short: "K/9", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, aliases: ["k/9", "k9", "k per 9"] },
   { key: "bb9", label: "Walks per Nine", short: "BB/9", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 1, higherBetter: false, aliases: ["bb/9", "bb9", "walks per 9"] },
-  { key: "baa", label: "Batting Average Against", short: "BAA", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 3, higherBetter: false, aliases: ["baa", "avg against", "batting average against"] },
+  { key: "baa", label: "Opponent Batting Average", short: "BAA", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 3, higherBetter: false, aliases: ["baa", "avg against", "batting average against", "opponent batting average"] },
   { key: "fip", label: "Fielding Independent Pitching", short: "FIP", sport: "baseball", category: "advanced", aggregate: "avg", decimals: 2, higherBetter: false, aliases: ["fip"] },
+  { key: "bf", label: "Batters Faced", short: "BF", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["bf", "batters faced", "total batters faced"] },
+  { key: "svo", label: "Save Opportunities", short: "SVO", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["svo", "save opportunities"] },
+  { key: "svPct", label: "Save Percentage", short: "SV%", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["sv%", "sv pct", "save percentage"] },
+  { key: "hitBatters", label: "Hit Batters", short: "HBP", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["hit batters", "hb", "hitbatters"] },
+  { key: "lob", label: "Runners Left On Base", short: "LOB", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["lob", "runners left on base", "left on base"] },
+  { key: "bk", label: "Balks", short: "BK", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["bk", "balks", "balk"] },
+  { key: "pikP", label: "Runners Picked Off", short: "PIK", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["runners picked off", "pickoffs"] },
+  { key: "sbaPct", label: "Stolen Bases Allowed Percentage", short: "SB%", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, higherBetter: false, aliases: ["sb% allowed", "sba pct", "stolen bases allowed percentage"] },
+  { key: "wp", label: "Wild Pitches", short: "WP", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["wp", "wild pitches"] },
+  { key: "kLookingP", label: "Strikeouts Looking", short: "K-L", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["kl pitching", "strikeouts looking pitching"] },
+  { key: "mphFb", label: "Fastball Average Velocity", short: "MPHFB", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["mphfb", "fastball velocity", "fb velo"] },
+  { key: "mphCt", label: "Cutter Average Velocity", short: "MPHCT", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["mphct", "cutter velocity"] },
+  { key: "mphCb", label: "Curveball Average Velocity", short: "MPHCB", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["mphcb", "curveball velocity"] },
+  { key: "mphSl", label: "Slider Average Velocity", short: "MPHSL", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["mphsl", "slider velocity"] },
+  { key: "mphCh", label: "Changeup Average Velocity", short: "MPHCH", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["mphch", "changeup velocity"] },
+  { key: "mphOs", label: "Offspeed Average Velocity", short: "MPHOS", sport: "baseball", category: "pitching", aggregate: "avg", decimals: 1, aliases: ["mphos", "offspeed velocity"] },
 
   // Baseball — fielding
   { key: "tc", label: "Total Chances", short: "TC", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["tc", "total chances"] },
@@ -174,6 +194,30 @@ export const METRIC_BY_KEY = Object.fromEntries(
 
 export const CATEGORY_LABEL = Object.fromEntries(STAT_CATEGORIES.map((c) => [c.key, c.label]));
 
+// A club can rename any statistic without touching code. Saved StatLabel rows
+// override the catalog for every profile, card, record book and leaderboard.
+let labelOverrides = {};
+
+export function applyStatLabelOverrides(rows = []) {
+  const next = {};
+  rows.forEach((row) => {
+    const key = String(row?.key || "").trim();
+    if (!key) return;
+    next[key] = {
+      label: String(row.label || "").trim(),
+      short: String(row.short || "").trim(),
+    };
+  });
+  labelOverrides = next;
+}
+
+// Admin name first, then the club catalog, then whatever the export called it.
+export const labelFor = (key, fallback = "") =>
+  labelOverrides[key]?.label || METRIC_BY_KEY[key]?.label || fallback || key;
+
+export const shortFor = (key, fallback = "") =>
+  labelOverrides[key]?.short || METRIC_BY_KEY[key]?.short || fallback || key;
+
 export const categoryFor = (key) => METRIC_BY_KEY[key]?.category || "other";
 
 const ALIAS_INDEX = (() => {
@@ -195,7 +239,7 @@ export function metricsForSport(sportSlug) {
   return METRICS.filter((m) => m.sport === slug || m.sport === "both");
 }
 
-export const metricLabel = (key) => METRIC_BY_KEY[key]?.label || key;
+export const metricLabel = (key) => labelFor(key);
 
 // "AVG: .342" → { key: "avg", label: "Batting Average", value: ".342" }
 export function parseMetrics(text) {
@@ -210,8 +254,8 @@ export function parseMetrics(text) {
       const metric = metricFor(rawLabel);
       return {
         key: metric?.key || normalizeToken(rawLabel) || normalizeToken(value),
-        label: metric?.label || rawLabel || value,
-        short: metric?.short || rawLabel,
+        label: labelFor(metric?.key, rawLabel || value),
+        short: shortFor(metric?.key, rawLabel),
         value,
         numeric: Number(String(value).replace(/[^0-9.\-]/g, "")),
         metric,
@@ -283,8 +327,8 @@ export function statEntries(stat) {
       if (Array.isArray(parsed) && parsed.length) {
         return parsed.map((field) => ({
           key: field.key,
-          label: field.label || field.key,
-          short: field.short || field.label || field.key,
+          label: labelFor(field.key, field.label),
+          short: shortFor(field.key, field.short || field.label),
           value: String(field.value ?? ""),
           numeric: numericValue(field.value),
           metric: METRIC_BY_KEY[field.key] || null,

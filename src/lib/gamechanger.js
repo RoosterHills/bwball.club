@@ -11,7 +11,14 @@
 // and First is a statistic: known ones get a normalized club key, everything
 // else keeps its own normalized key, the source column name and the raw value.
 import { parseRecords } from "./csv";
-import { CATEGORY_LABEL, METRIC_BY_KEY, metricFor, STAT_CATEGORIES } from "./stats";
+import {
+  CATEGORY_LABEL,
+  METRIC_BY_KEY,
+  labelFor,
+  metricFor,
+  shortFor,
+  STAT_CATEGORIES,
+} from "./stats";
 
 const token = (text) =>
   String(text || "")
@@ -100,9 +107,15 @@ const FIELD_ALIASES = {
     "ld%": "lineDrivePct",
     "fb%": "flyBallPct",
     "gb%": "groundBallPct",
+    "1b": "1b",
+    kl: "kLooking",
+    "sb%": "sbPct",
+    pik: "pik",
   },
   pitching: {
     app: "app",
+    gp: "app",
+    g: "app",
     gs: "gs",
     w: "w",
     l: "l",
@@ -127,6 +140,25 @@ const FIELD_ALIASES = {
     strikes: "strikes",
     "strike%": "strikePct",
     "s%": "strikePct",
+    p: "pitches",
+    bf: "bf",
+    svo: "svo",
+    "sv%": "svPct",
+    hbp: "hitBatters",
+    lob: "lob",
+    bk: "bk",
+    pik: "pikP",
+    cs: "csField",
+    sb: "sba",
+    "sb%": "sbaPct",
+    wp: "wp",
+    kl: "kLookingP",
+    mphfb: "mphFb",
+    mphct: "mphCt",
+    mphcb: "mphCb",
+    mphsl: "mphSl",
+    mphch: "mphCh",
+    mphos: "mphOs",
   },
   fielding: {
     tc: "tc",
@@ -173,8 +205,8 @@ const fieldFromKey = (key, header, section) => {
   if (metric) {
     return {
       key: metric.key,
-      label: metric.label,
-      short: metric.short,
+      label: labelFor(metric.key),
+      short: shortFor(metric.key),
       category: metric.category || section || "other",
     };
   }
@@ -197,7 +229,8 @@ const resolveColumn = (header, fallbackSection) => {
 };
 
 const fieldFor = (header, section) => {
-  if (isGameHeader(header)) return { role: "games" };
+  // GP means games played in a hitting sheet, games pitched in a pitching one.
+  if (isGameHeader(header) && (!section || section === "batting")) return { role: "games" };
   if (isJerseyHeader(header)) return { role: "jersey" };
   if (isNameHeader(header) || isFirstHeader(header) || isLastHeader(header)) return { role: "name" };
   const aliases = FIELD_ALIASES[section] || {};
