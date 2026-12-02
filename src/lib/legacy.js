@@ -93,12 +93,21 @@ export function buildTimeline(player, milestones = [], team = null) {
 
 // Photos available to a player: everything already tagged to them, deduped by
 // media id, plus their featured photo if it was set earlier.
+// Card builder, recruiting page and gallery all read this one pool. Every tagged
+// photo is a candidate; the ones a coach flagged as a card pick lead the list.
+const SHOT_ORDER = { action: 0, portrait: 1, team: 2, celebration: 3, other: 4 };
+
 export function playerPhotos(player, tags = [], media = []) {
   const seen = new Set();
   const photos = [];
 
   tags
     .filter((tag) => tag.status === "approved" && tag.image)
+    .sort(
+      (a, b) =>
+        Number(b.card_candidate === true) - Number(a.card_candidate === true) ||
+        (SHOT_ORDER[a.shot_type] ?? 4) - (SHOT_ORDER[b.shot_type] ?? 4)
+    )
     .forEach((tag) => {
       const key = tag.media || tag.image;
       if (seen.has(key)) return;
@@ -113,6 +122,8 @@ export function playerPhotos(player, tags = [], media = []) {
         location: tag.location || asset?.location || "",
         event_name: tag.event_name || asset?.event_name || "",
         category: asset?.category || "",
+        shot_type: tag.shot_type || "",
+        card_candidate: Boolean(tag.card_candidate),
       });
     });
 

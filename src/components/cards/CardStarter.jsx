@@ -11,6 +11,7 @@ import {
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useToast } from "@/components/ui/use-toast";
 import { teamDisplayName } from "@/lib/selectors";
+import { byStage } from "@/lib/playerStatus";
 import { BTN, INPUT } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import CardStudio from "@/components/players/CardStudio";
@@ -36,6 +37,7 @@ export default function CardStarter({ label = "Create a trading card", onCreated
     return players
       .filter((row) => row.active !== false && !row.merged_into)
       .filter((row) => !term || String(row.name || "").toLowerCase().includes(term))
+      .sort(byStage)
       .slice(0, 40);
   }, [players, query]);
 
@@ -49,13 +51,16 @@ export default function CardStarter({ label = "Create a trading card", onCreated
         base44.entities.PlayerPhotoTag.filter({ player: row.id, status: "approved" }, { limit: 40 }),
       ]);
       const profilePhoto = row.card_photo || row.profile_photo || row.photo;
+      // Every tagged photo is a card candidate; flagged picks lead the list.
       const tagged = rows(tagRows)
         .filter((tag) => tag.image)
+        .sort((a, b) => Number(b.card_candidate === true) - Number(a.card_candidate === true))
         .map((tag) => ({
           id: tag.media || tag.image,
           media: tag.media || "",
           image: tag.image,
           title: tag.media_title || "Club photo",
+          card_candidate: Boolean(tag.card_candidate),
         }));
       setStats(rows(statRows));
       setPhotos(

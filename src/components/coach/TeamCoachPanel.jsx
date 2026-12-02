@@ -3,16 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { SPORTS } from "@/lib/sportThemes";
 import { recordLine, teamPath } from "@/lib/selectors";
 import SportMark from "@/components/sport/SportMark";
-
-const STATUS_LABEL = {
-  prospect: "Prospect",
-  invited: "Invited",
-  active: "Active",
-  inactive: "Inactive",
-  alumni: "Alumni",
-  graduated: "Graduated",
-  withdrawn: "Withdrawn",
-};
+import { stageLabel, stageOf } from "@/lib/playerStatus";
 
 function Panel({ title, children }) {
   return (
@@ -33,7 +24,7 @@ const TEAM_LINKS = [
 
 export default function TeamCoachPanel({ team, sport, sponsorName, players, events, announcements, resources }) {
   const theme = SPORTS[sport?.slug] || null;
-  const roster = players.filter((player) => player.team === team.id);
+  const roster = players.filter((player) => player.team === team.id && stageOf(player) === "active");
   const next = events.filter((event) => event.team === team.id).slice(0, 3);
   const notes = announcements.filter((item) => !item.team || item.team === team.id).slice(0, 3);
   const files = resources.filter((item) => !item.team || item.team === team.id);
@@ -72,7 +63,7 @@ export default function TeamCoachPanel({ team, sport, sponsorName, players, even
                     {player.positions ? <span>{player.positions}</span> : null}
                     {player.jersey_number ? <span className="num">#{player.jersey_number}</span> : null}
                     <span className="border border-border px-1.5 py-0.5">
-                      {STATUS_LABEL[player.status] || "Active"}
+                      {stageLabel(player)}
                     </span>
                   </span>
                 </li>

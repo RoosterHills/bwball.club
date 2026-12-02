@@ -4,6 +4,7 @@ import SportWatermark from "@/components/sport/SportWatermark";
 import PlayerAvatar from "@/components/players/PlayerAvatar";
 import FollowButton from "@/components/players/FollowButton";
 import { seasonsTogether, teamShortName } from "@/lib/selectors";
+import { stageLabel } from "@/lib/playerStatus";
 import { BTN } from "@/lib/styles";
 
 export default function PlayerHero({
@@ -49,7 +50,7 @@ export default function PlayerHero({
 
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-accent">
-            {[sport?.name, player.status?.replace(/_/g, " ")].filter(Boolean).join(" · ")}
+            {[sport?.name, stageLabel(player)].filter(Boolean).join(" · ")}
           </p>
           <h1 className="display mt-2 text-4xl leading-[0.92] sm:text-5xl">{player.name}</h1>
           <p className="mt-3 text-sm text-primary-foreground/70">

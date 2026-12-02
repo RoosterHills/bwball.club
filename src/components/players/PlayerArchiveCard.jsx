@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { teamShortName } from "@/lib/selectors";
+import { stageLabel } from "@/lib/playerStatus";
 
 const initials = (name = "") =>
   name
@@ -51,7 +52,7 @@ export default function PlayerArchiveCard({ player, team, sport }) {
           {[teamShortName(team), player.positions].filter(Boolean).join(" · ") || "Club member"}
         </p>
         <p className="eyebrow mt-2.5 text-muted-foreground/70">
-          {player.status ? player.status.replace(/_/g, " ") : "Active"}
+          {stageLabel(player)}
         </p>
       </div>
     </Link>

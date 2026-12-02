@@ -11,6 +11,7 @@ import { buildLeaderboards } from "@/lib/leaderboards";
 import { singleSeasonRecords } from "@/lib/records";
 import { applyScope, defaultScopeFor, scopeLabel } from "@/lib/statScope";
 import { STAT_CATEGORIES } from "@/lib/stats";
+import { STAGES, stageOf } from "@/lib/playerStatus";
 import { cn } from "@/lib/utils";
 
 const VIEWS = [
@@ -30,9 +31,11 @@ const VIEWS = [
 export default function Records() {
   const { isApproved, status } = useMembership();
   const { items: stats, loading } = useCollection("PlayerStat", "-created_date");
+  const { items: players } = useCollection("Player", "sort_order");
   const { teams, sports } = useSiteData();
   const [view, setView] = useState("career");
   const [category, setCategory] = useState("");
+  const [stage, setStage] = useState("all");
   const [scope, setScope] = useState(null);
 
   const sportName = (id) => sports.find((sport) => sport.id === id)?.name || "";
@@ -46,13 +49,27 @@ export default function Records() {
     [stats, activeScope, sports]
   );
 
+  // Every athlete stays in the record book forever; the stage only decides which
+  // leader they are shown as.
+  const stageById = useMemo(
+    () => new Map(players.map((player) => [player.id, stageOf(player)])),
+    [players]
+  );
+  const staged = useMemo(
+    () =>
+      stage === "all"
+        ? scoped
+        : scoped.filter((stat) => (stageById.get(stat.player) || "active") === stage),
+    [scoped, stage, stageById]
+  );
+
   const boards = useMemo(
-    () => (view === "single" ? [] : buildLeaderboards(scoped, 10)),
-    [scoped, view]
+    () => (view === "single" ? [] : buildLeaderboards(staged, 10)),
+    [staged, view]
   );
   const records = useMemo(
-    () => (view === "single" ? singleSeasonRecords(scoped) : []),
-    [scoped, view]
+    () => (view === "single" ? singleSeasonRecords(staged) : []),
+    [staged, view]
   );
 
   const categories = useMemo(() => {
@@ -92,6 +109,24 @@ export default function Records() {
         />
 
         <div className="mt-5 flex flex-wrap gap-2 border-b border-border pb-3">
+          {[{ key: "all", label: "All players" }, ...STAGES].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setStage(item.key)}
+              className={cn(
+                "border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors",
+                stage === item.key
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-border text-foreground/70 hover:border-accent hover:text-accent"
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2 border-b border-border pb-3">
           {VIEWS.map((item) => (
             <button
               key={item.key}

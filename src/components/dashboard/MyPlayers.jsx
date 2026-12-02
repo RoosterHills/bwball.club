@@ -5,6 +5,7 @@ import FollowButton from "@/components/players/FollowButton";
 import { fmtDate } from "@/lib/format";
 import { statLine } from "@/lib/legacy";
 import { nextEventFor } from "@/lib/selectors";
+import { byStage } from "@/lib/playerStatus";
 
 const latestLine = (stats, playerId) => {
   const rows = stats.filter((stat) => stat.player === playerId);
@@ -25,6 +26,9 @@ export default function MyPlayers({
   onBrowse = "/players",
   className = "",
 }) {
+  // Active athletes lead, then retired, then alumni.
+  const ordered = [...players].sort(byStage);
+
   return (
     <section className={className}>
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
@@ -37,9 +41,9 @@ export default function MyPlayers({
         </Link>
       </div>
 
-      {players.length ? (
+      {ordered.length ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {players.map((player) => {
+          {ordered.map((player) => {
             const team = teams.find((item) => item.id === player.team);
             const teamLine = [team?.age_group, team?.name].filter(Boolean).join(" ");
             const line = latestLine(stats, player.id);

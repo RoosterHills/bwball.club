@@ -16,11 +16,12 @@
     },
     "status": {
       "type": "string",
-      "description": "Where this player sits in the club's permanent record. Never delete a player \u2014 move them through statuses.",
+      "description": "Where this player sits in the club's permanent record. Never delete a player \u2014 move them through statuses. Active = current roster, Retired = left the club before graduating, Alumni = completed their time with the club.",
       "enum": [
         "prospect",
         "invited",
         "active",
+        "retired",
         "inactive",
         "alumni",
         "graduated",
@@ -30,6 +31,7 @@
         "blue",
         "yellow",
         "green",
+        "gray",
         "gray",
         "purple",
         "blue",

@@ -108,13 +108,18 @@ export default function PhotoStep({
                     selected ? "border-accent" : "border-border hover:border-accent/60"
                   )}
                 >
-                  <span className="block aspect-square overflow-hidden bg-secondary">
+                  <span className="relative block aspect-square overflow-hidden bg-secondary">
                     <Image
                       src={photo.image}
                       alt={photo.title || "Club photo"}
                       fittingType="fill"
                       className="h-full w-full object-cover"
                     />
+                    {photo.card_candidate ? (
+                      <span className="absolute left-0 top-0 bg-accent px-1 py-0.5 text-[8px] font-semibold uppercase tracking-[0.1em] text-accent-foreground">
+                        Card pick
+                      </span>
+                    ) : null}
                   </span>
                 </button>
               );

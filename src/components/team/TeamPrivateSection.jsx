@@ -3,6 +3,7 @@ import { Lock } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
+import { stageOf } from "@/lib/playerStatus";
 
 export default function TeamPrivateSection({ team }) {
   const { isApproved, canViewTeam } = useMembership();
@@ -36,7 +37,11 @@ export default function TeamPrivateSection({ team }) {
   const photos = media.filter(
     (asset) => !asset.archived && asset.image && asset.team === team.id && asset.privacy !== "public"
   );
-  const roster = players.filter((p) => p.team === team.id && p.active !== false);
+  // A current roster is active athletes only; retired and alumni players keep
+  // their records but never sit on an active team sheet.
+  const roster = players.filter(
+    (p) => p.team === team.id && p.active !== false && stageOf(p) === "active"
+  );
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">

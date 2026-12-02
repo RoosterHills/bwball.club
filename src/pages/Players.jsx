@@ -7,13 +7,12 @@ import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { INPUT } from "@/lib/styles";
+import { STAGES, byStage, stageOf } from "@/lib/playerStatus";
 import { cn } from "@/lib/utils";
 
-const STATUS_FILTERS = [
+const STAGE_FILTERS = [
   { value: "all", label: "Everyone" },
-  { value: "active", label: "Active" },
-  { value: "prospect", label: "Prospects" },
-  { value: "alumni", label: "Alumni" },
+  ...STAGES.map((stage) => ({ value: stage.key, label: stage.label })),
 ];
 
 export default function Players() {
@@ -21,23 +20,31 @@ export default function Players() {
   const { items: players, loading } = useCollection("Player", "sort_order");
   const { teams, sports } = useSiteData();
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [stageFilter, setStageFilter] = useState("all");
   const [teamId, setTeamId] = useState("all");
 
+  // Active players lead every listing, then retired, then alumni.
   const shown = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return players.filter((player) => {
-      if (player.active === false) return false;
-      if (term && !String(player.name || "").toLowerCase().includes(term)) return false;
-      if (teamId !== "all" && player.team !== teamId) return false;
-      if (statusFilter === "alumni") {
-        if (!["alumni", "graduated"].includes(player.status)) return false;
-      } else if (statusFilter !== "all" && player.status !== statusFilter) {
-        return false;
-      }
-      return true;
-    });
-  }, [players, query, statusFilter, teamId]);
+    return players
+      .filter((player) => {
+        if (player.active === false) return false;
+        if (term && !String(player.name || "").toLowerCase().includes(term)) return false;
+        if (teamId !== "all" && player.team !== teamId) return false;
+        if (stageFilter !== "all" && stageOf(player) !== stageFilter) return false;
+        return true;
+      })
+      .sort(byStage);
+  }, [players, query, stageFilter, teamId]);
+
+  const groups = useMemo(
+    () =>
+      STAGES.map((stage) => ({
+        stage,
+        rows: shown.filter((player) => stageOf(player) === stage.key),
+      })).filter((group) => group.rows.length),
+    [shown]
+  );
 
   if (!isApproved) return <MemberNotice status={status} />;
 
@@ -77,14 +84,14 @@ export default function Players() {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {STATUS_FILTERS.map((filter) => (
+          {STAGE_FILTERS.map((filter) => (
             <button
               key={filter.value}
               type="button"
-              onClick={() => setStatusFilter(filter.value)}
+              onClick={() => setStageFilter(filter.value)}
               className={cn(
                 "border px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors",
-                statusFilter === filter.value
+                stageFilter === filter.value
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border text-foreground/70 hover:border-accent hover:text-accent"
               )}
@@ -96,17 +103,28 @@ export default function Players() {
 
         {loading ? (
           <LoadingBlock label="Loading player records" />
-        ) : shown.length ? (
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {shown.map((player) => (
-              <PlayerArchiveCard
-                key={player.id}
-                player={player}
-                team={teams.find((t) => t.id === player.team)}
-                sport={sports.find((s) => s.id === player.sport)}
-              />
-            ))}
-          </div>
+        ) : groups.length ? (
+          groups.map((group) => (
+            <section key={group.stage.key} className="mt-7">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
+                <h2 className="display text-xl tracking-tight">{group.stage.label} players</h2>
+                <span className="eyebrow text-muted-foreground/70">{group.rows.length}</span>
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                {group.stage.blurb}
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {group.rows.map((player) => (
+                  <PlayerArchiveCard
+                    key={player.id}
+                    player={player}
+                    team={teams.find((t) => t.id === player.team)}
+                    sport={sports.find((s) => s.id === player.sport)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))
         ) : (
           <div className="mt-6">
             <EmptyBlock sport="baseball">
