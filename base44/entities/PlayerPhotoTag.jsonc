@@ -38,6 +38,35 @@
     "location": {
       "type": "string"
     },
+    "shot_type": {
+      "type": "string",
+      "description": "What kind of photo this is for the athlete, so the card builder and recruiting page can prefer the right shot.",
+      "enum": [
+        "portrait",
+        "action",
+        "team",
+        "celebration",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow",
+        "gray"
+      ],
+      "default": "action"
+    },
+    "card_candidate": {
+      "type": "boolean",
+      "description": "Flagged as a best trading card candidate",
+      "default": false
+    },
+    "recruiting_candidate": {
+      "type": "boolean",
+      "description": "Flagged as a best recruiting photo",
+      "default": false
+    },
     "tag_type": {
       "type": "string",
       "enum": [
