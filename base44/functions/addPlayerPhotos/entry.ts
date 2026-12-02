@@ -61,9 +61,14 @@ export default async function (req) {
       .filter(Boolean);
     const isAdmin = user.role === 'admin';
 
-    if (!isAdmin && !(player && owners.includes(email))) {
-      return Response.json({ error: 'Not an approved owner of this player' }, { status: 403 });
+    // A closed club: every approved parent, player and coach may add photos.
+    const accessStatus = user.data?.access_status || user.access_status;
+    if (!isAdmin && accessStatus !== 'approved') {
+      return Response.json({ error: 'Only club members can add photos' }, { status: 403 });
     }
+
+    // Only the club and the athlete's own family set its preferred photos.
+    const canStyleProfile = isAdmin || (player ? owners.includes(email) : false);
 
     // Names come from the club record, never from typed input.
     const taggedIds = [
@@ -125,33 +130,62 @@ export default async function (req) {
       })
     );
 
-    // A flagged photo becomes the athlete's preferred image only where nothing
-    // has been chosen yet — a family's own pick is never overwritten.
-    const preferred = new Map();
-    jobs.forEach(({ photo, target }) => {
-      const entry = preferred.get(target.id) || { player: target, card: '', recruiting: '' };
-      if (photo.cardCandidate && !entry.card) entry.card = photo.url;
-      if (photo.recruitingCandidate && !entry.recruiting) entry.recruiting = photo.url;
-      preferred.set(target.id, entry);
-    });
+    if (canStyleProfile) {
+      // A flagged photo becomes the athlete's preferred image only where nothing
+      // has been chosen yet — a family's own pick is never overwritten.
+      const preferred = new Map();
+      jobs.forEach(({ photo, target }) => {
+        const entry = preferred.get(target.id) || { player: target, card: '', recruiting: '' };
+        if (photo.cardCandidate && !entry.card) entry.card = photo.url;
+        if (photo.recruitingCandidate && !entry.recruiting) entry.recruiting = photo.url;
+        preferred.set(target.id, entry);
+      });
 
-    const updates = [];
-    preferred.forEach((entry) => {
-      const changes = {};
-      if (entry.card && !entry.player.card_photo) changes.card_photo = entry.card;
-      if (entry.recruiting && !entry.player.recruiting_photo) changes.recruiting_photo = entry.recruiting;
-      if (Object.keys(changes).length) updates.push({ id: entry.player.id, ...changes });
-    });
+      const updates = [];
+      preferred.forEach((entry) => {
+        const changes = {};
+        if (entry.card && !entry.player.card_photo) changes.card_photo = entry.card;
+        if (entry.recruiting && !entry.player.recruiting_photo) changes.recruiting_photo = entry.recruiting;
+        if (Object.keys(changes).length) updates.push({ id: entry.player.id, ...changes });
+      });
 
-    if (updates.length) await base44.asServiceRole.entities.Player.bulkUpdate(updates);
+      if (updates.length) await base44.asServiceRole.entities.Player.bulkUpdate(updates);
 
-    // The first photos on a bare profile also become the profile photo.
-    if (player) {
-      const selfChanges = {};
-      if (!player.profile_photo) selfChanges.profile_photo = photos[0].url;
-      if (!player.photo) selfChanges.photo = photos[0].url;
-      if (Object.keys(selfChanges).length) {
-        await base44.asServiceRole.entities.Player.update(player.id, selfChanges);
+      // The first photos on a bare profile also become the profile photo.
+      if (player) {
+        const selfChanges = {};
+        if (!player.profile_photo) selfChanges.profile_photo = photos[0].url;
+        if (!player.photo) selfChanges.photo = photos[0].url;
+        if (Object.keys(selfChanges).length) {
+          await base44.asServiceRole.entities.Player.update(player.id, selfChanges);
+        }
+      }
+    }
+
+    // The club keeps an eye on what reaches the gallery: every batch that did not
+    // come from an admin is mailed to the admins so they can remove anything that
+    // should not be there.
+    if (!isAdmin) {
+      try {
+        const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+        const recipients = [
+          ...new Set(admins.map((row) => String(row.email || '').trim()).filter(Boolean)),
+        ].slice(0, 5);
+        const who = user.full_name || user.email || 'A club member';
+        const where = [galleryName, `${photos.length} photo${photos.length === 1 ? '' : 's'}`]
+          .filter(Boolean)
+          .join(' · ');
+        await Promise.allSettled(
+          recipients.map((to) =>
+            base44.asServiceRole.integrations.Core.SendEmail({
+              to,
+              subject: `New photos in the gallery: ${where}`,
+              body: `${who} added ${photos.length} photo${photos.length === 1 ? '' : 's'} to the club gallery${galleryName ? ` (${galleryName})` : ''}.\n\nReview the gallery and remove anything that should not be there: https://big-walnut-hq.base44.app/gallery\n\nEvery photo is live for club members now.`,
+            })
+          )
+        );
+      } catch {
+        // A missed notification never blocks the upload.
       }
     }
 

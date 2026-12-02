@@ -8,6 +8,7 @@ import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import ClubWatermarks from "@/components/sport/ClubWatermarks";
 import TagPhotoDialog from "@/components/players/TagPhotoDialog";
 import BulkPhotoDialog from "@/components/players/BulkPhotoDialog";
+import RemovePhotoButton from "@/components/gallery/RemovePhotoButton";
 import { BTN } from "@/lib/styles";
 
 const CATEGORY_LABEL = {
@@ -81,14 +82,14 @@ export default function Gallery() {
       </div>
 
       <div className="shell py-8 sm:py-10">
-        {isAdmin ? (
+        {isApproved ? (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-border bg-card px-4 py-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold">Upload photos to the gallery</p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                Bulk upload a whole album, pick the team and season, then tag athletes from the
-                roster. Every tagged photo also lands in that athlete's collection, recruiting page
-                and card builder.
+                Club members can upload a whole album, pick the team and season, then tag athletes
+                from the roster. Every tagged photo also lands in that athlete's collection,
+                recruiting page and card builder. The club admins are notified of every batch.
               </p>
             </div>
             <button type="button" onClick={() => setBulkOpen(true)} className={BTN.accent}>
@@ -177,14 +178,19 @@ export default function Gallery() {
                     </div>
                   ) : null}
 
-                  {isApproved ? (
-                    <button
-                      type="button"
-                      onClick={() => setTagTarget(asset)}
-                      className="mt-2.5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-accent"
-                    >
-                      <Tag className="h-3 w-3" /> I'm in this photo
-                    </button>
+                  {isApproved || isAdmin ? (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {isApproved ? (
+                        <button
+                          type="button"
+                          onClick={() => setTagTarget(asset)}
+                          className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-accent"
+                        >
+                          <Tag className="h-3 w-3" /> I'm in this photo
+                        </button>
+                      ) : null}
+                      {isAdmin ? <RemovePhotoButton asset={asset} onRemoved={reload} /> : null}
+                    </div>
                   ) : null}
                 </figcaption>
               </figure>
