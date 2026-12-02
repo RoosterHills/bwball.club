@@ -30,11 +30,11 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
-      <div className="shell flex h-16 items-center justify-between gap-4">
+      <div className="shell flex h-16 items-center justify-between gap-3 sm:gap-6">
         <Link
           to={homePath}
           aria-label="Home"
-          className="flex min-w-0 items-center gap-2.5"
+          className="flex min-w-0 items-center gap-2.5 pr-1"
           onClick={() => setOpen(false)}
         >
           <span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-accent text-[11px] font-semibold text-accent-foreground">
@@ -43,15 +43,15 @@ export default function Header() {
           <span className="display truncate text-[15px] tracking-tight sm:text-[17px]">{siteName}</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 xl:flex">
-          <div className="flex items-center gap-3 border-r border-border pr-6">
+        <nav className="no-scrollbar hidden min-w-0 flex-1 items-center justify-end gap-5 overflow-x-auto 2xl:flex">
+          <div className="flex shrink-0 items-center gap-3.5 border-r border-border pr-5">
             {SPORT_LIST.map((sport) => (
               <NavLink
                 key={sport.slug}
                 to={`/${sport.slug}`}
                 className={({ isActive }) =>
                   cn(
-                    "eyebrow transition-colors hover:text-foreground",
+                    "eyebrow whitespace-nowrap transition-colors hover:text-foreground",
                     isActive ? "text-accent" : "text-foreground/55"
                   )
                 }
@@ -67,7 +67,7 @@ export default function Header() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "eyebrow transition-colors hover:text-foreground",
+                    "eyebrow whitespace-nowrap transition-colors hover:text-foreground",
                     isActive ? "text-foreground" : "text-foreground/55"
                   )
                 }
@@ -80,7 +80,7 @@ export default function Header() {
                 href={item.to}
                 target="_blank"
                 rel="noreferrer"
-                className="eyebrow text-foreground/55 transition-colors hover:text-foreground"
+                className="eyebrow whitespace-nowrap text-foreground/55 transition-colors hover:text-foreground"
               >
                 {item.label}
               </a>
@@ -88,23 +88,23 @@ export default function Header() {
           )}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           <Link
             to={isAuthenticated ? "/dashboard" : "/login"}
-            className="eyebrow text-foreground/55 transition-colors hover:text-foreground"
+            className="eyebrow whitespace-nowrap px-1 text-foreground/55 transition-colors hover:text-foreground"
           >
             {isAuthenticated ? "My club" : "Sign in"}
           </Link>
           <Link
             to="/schedule"
-            className="hidden border border-primary/15 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/80 transition-colors hover:border-accent hover:text-accent sm:inline-block"
+            className="hidden whitespace-nowrap border border-primary/15 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/80 transition-colors hover:border-accent hover:text-accent sm:inline-block"
           >
             This week
           </Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-border text-foreground xl:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] border border-border text-foreground 2xl:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -115,9 +115,9 @@ export default function Header() {
       <ClubNav />
 
       {open ? (
-        <div className="border-t border-border bg-background xl:hidden">
-          <div className="shell grid grid-cols-2 gap-x-4 gap-y-1 py-4">
-            <div className="col-span-2 grid grid-cols-2 gap-2 pb-3">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background 2xl:hidden">
+          <div className="shell grid grid-cols-2 gap-x-5 gap-y-1 py-5 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="col-span-full grid grid-cols-2 gap-2 pb-4 sm:grid-cols-3 lg:grid-cols-4">
               {SPORT_LIST.map((sport) => (
                 <Link
                   key={sport.slug}
@@ -157,7 +157,7 @@ export default function Header() {
               )
             )}
             {isAuthenticated ? (
-              <div className="col-span-2 grid grid-cols-2 gap-x-4 border-t border-border/60 pt-1">
+              <div className="col-span-full grid grid-cols-2 gap-x-5 border-t border-border/60 pt-1 sm:grid-cols-3 lg:grid-cols-4">
                 {MEMBER_MOBILE.map((item) => (
                   <Link
                     key={item.to}
@@ -177,7 +177,7 @@ export default function Header() {
               <Link
                 to="/admin"
                 onClick={() => setOpen(false)}
-                className="col-span-2 border-b border-border/60 py-2.5 text-sm font-medium text-foreground/50"
+                className="col-span-full border-b border-border/60 py-2.5 text-sm font-medium text-foreground/50"
               >
                 Command center
               </Link>

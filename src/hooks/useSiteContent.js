@@ -29,7 +29,16 @@ const fetchContent = async () => {
     base44.entities.NavItem.list("sort_order", 100),
   ]);
 
-  const items = rows(navRes).filter((n) => n.visible !== false && n.href);
+  // An editor can save the same destination twice; the header should never
+  // repeat a link, so each href appears once.
+  const seen = new Set();
+  const items = rows(navRes)
+    .filter((n) => n.visible !== false && n.href)
+    .filter((n) => {
+      if (seen.has(n.href)) return false;
+      seen.add(n.href);
+      return true;
+    });
   // The account link in the header already points at the member area,
   // so a nav item for it would show the same destination twice.
   const header = items.filter(
