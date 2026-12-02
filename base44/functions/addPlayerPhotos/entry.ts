@@ -6,6 +6,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 const MAX_PHOTOS = 100;
 const MAX_PLAYERS = 40;
 const SHOT_TYPES = ['portrait', 'action', 'team', 'celebration', 'other'];
+const MAX_TAGS = 12;
+const MAX_TAG_LENGTH = 40;
+
+// Tags are chosen from the album's list, never typed freehand by a member.
+const normalizeTags = (value) => {
+  const list = Array.isArray(value) ? value : String(value || '').split(',');
+  return [
+    ...new Set(
+      list.map((tag) => String(tag || '').trim().slice(0, MAX_TAG_LENGTH)).filter(Boolean)
+    ),
+  ].slice(0, MAX_TAGS);
+};
 
 // Six requests at a time: a Worker holds six connections.
 const chunked = async (list, size, fn) => {
@@ -86,6 +98,19 @@ export default async function (req) {
     const seasonName = String(body.season_name || '');
     const galleryName = String(body.gallery || '');
 
+    // An album files the batch under an organization folder (team outings, field
+    // improvements). Its name comes from the album record, never from the client.
+    const albumId = String(body.album_id || '');
+    let albumName = '';
+    if (albumId) {
+      const album = await base44.asServiceRole.entities.PhotoAlbum
+        .get(albumId)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!album) return Response.json({ error: 'Album not found' }, { status: 404 });
+      albumName = album.name;
+    }
+    const batchTags = normalizeTags(body.tags).join(', ');
+
     const assets = await chunked(photos, 6, (photo) =>
       base44.asServiceRole.entities.MediaAsset.create({
         title: photo.title || (player ? `${player.name} photo` : 'Club photo'),
@@ -96,6 +121,9 @@ export default async function (req) {
         sport: sportId,
         season: String(body.season_id || ''),
         gallery: galleryName,
+        album: albumId,
+        album_name: albumName,
+        tags: batchTags,
         photographer: user.full_name || user.email || '',
       })
     );
@@ -172,7 +200,11 @@ export default async function (req) {
           ...new Set(admins.map((row) => String(row.email || '').trim()).filter(Boolean)),
         ].slice(0, 5);
         const who = user.full_name || user.email || 'A club member';
-        const where = [galleryName, `${photos.length} photo${photos.length === 1 ? '' : 's'}`]
+        const where = [
+          albumName,
+          galleryName,
+          `${photos.length} photo${photos.length === 1 ? '' : 's'}`,
+        ]
           .filter(Boolean)
           .join(' · ');
         await Promise.allSettled(
@@ -180,7 +212,7 @@ export default async function (req) {
             base44.asServiceRole.integrations.Core.SendEmail({
               to,
               subject: `New photos in the gallery: ${where}`,
-              body: `${who} added ${photos.length} photo${photos.length === 1 ? '' : 's'} to the club gallery${galleryName ? ` (${galleryName})` : ''}.\n\nReview the gallery and remove anything that should not be there: https://big-walnut-hq.base44.app/gallery\n\nEvery photo is live for club members now.`,
+              body: `${who} added ${photos.length} photo${photos.length === 1 ? '' : 's'} to the club gallery${albumName ? ` in ${albumName}` : ''}${galleryName ? ` (${galleryName})` : ''}.\n\nReview the gallery and remove anything that should not be there: https://big-walnut-hq.base44.app/gallery\n\nEvery photo is live for club members now.`,
             })
           )
         );

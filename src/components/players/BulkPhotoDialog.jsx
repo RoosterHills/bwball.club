@@ -17,6 +17,7 @@ import PhotoContext from "@/components/players/bulk/PhotoContext";
 import RosterChips from "@/components/players/bulk/RosterChips";
 import PhotoBatchGrid from "@/components/players/bulk/PhotoBatchGrid";
 import PhotoTagger from "@/components/players/bulk/PhotoTagger";
+import PhotoAlbumPicker from "@/components/players/bulk/PhotoAlbumPicker";
 
 const MAX_PHOTOS = 100;
 const AI_LIMIT = 10;
@@ -48,10 +49,13 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
   const { user } = useAuth();
   const { teams, sports } = useSiteData();
   const { items: seasons } = useCollection("Season", "sort_order");
+  const { items: albumRows } = useCollection("PhotoAlbum", "sort_order");
 
   const [sportId, setSportId] = useState("");
   const [teamId, setTeamId] = useState("");
   const [seasonId, setSeasonId] = useState("");
+  const [albumId, setAlbumId] = useState("");
+  const [batchTags, setBatchTags] = useState([]);
   const [batchPlayers, setBatchPlayers] = useState([]);
   const [items, setItems] = useState([]);
   const [activeKey, setActiveKey] = useState("");
@@ -70,6 +74,8 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
     setSportId(player?.sport || "");
     setTeamId(player?.team || "");
     setSeasonId("");
+    setAlbumId("");
+    setBatchTags([]);
     setBatchPlayers(player?.id ? [player.id] : []);
     setItems([]);
     setActiveKey("");
@@ -85,6 +91,8 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
     );
   }, [batchPlayers]);
 
+  const albums = albumRows.filter((row) => row.active !== false);
+  const album = albums.find((row) => row.id === albumId) || null;
   const team = teams.find((row) => row.id === teamId);
   const teamLabel = [team?.age_group, team?.name].filter(Boolean).join(" ") || team?.name || "";
   const seasonLabel = seasons.find((row) => row.id === seasonId)?.name || "";
@@ -146,10 +154,10 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
 
   const upload = async () => {
     if (!items.length || busy) return;
-    if (!teamId) {
+    if (!teamId && !albumId) {
       toast({
-        title: "Choose a team first",
-        description: "Every photo is filed under a team so it reaches the right roster.",
+        title: "Choose a team or an album first",
+        description: "That is how every photo reaches the right roster or the right folder.",
         variant: "destructive",
       });
       return;
@@ -233,6 +241,9 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
         season_id: seasonId,
         season_name: seasonLabel,
         gallery: galleryName,
+        album_id: albumId,
+        album_name: album?.name || "",
+        tags: batchTags,
         photos: uploaded,
       });
       const added = response.data?.added ?? uploaded.length;
@@ -265,7 +276,7 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
         <DialogHeader>
           <DialogTitle className="display text-2xl tracking-tight">Add photos</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-            Choose the team, tag the roster with a tap, and every picture lands in the club gallery
+            Choose the team and album, tag the roster with a tap, and every picture lands in the club gallery
             and each tagged athlete's collection, recruiting page and card builder.
           </DialogDescription>
         </DialogHeader>
@@ -281,6 +292,17 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
             uploaderName={user?.full_name || user?.email || ""}
             disabled={busy}
             onChange={changeContext}
+          />
+
+          <PhotoAlbumPicker
+            albums={albums}
+            albumId={albumId}
+            tags={batchTags}
+            disabled={busy}
+            onChange={(patch) => {
+              if (patch.albumId !== undefined) setAlbumId(patch.albumId);
+              if (patch.tags) setBatchTags(patch.tags);
+            }}
           />
 
           <div>

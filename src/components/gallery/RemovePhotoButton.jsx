@@ -23,8 +23,7 @@ export default function RemovePhotoButton({ asset, onRemoved }) {
   const remove = async () => {
     setBusy(true);
     try {
-      await base44.entities.PlayerPhotoTag.deleteMany({ media: asset.id });
-      await base44.entities.MediaAsset.delete(asset.id);
+      await base44.functions.invoke("removeGalleryPhoto", { media_id: asset.id });
       toast({ title: "Photo removed", description: `“${asset.title}” is no longer in the gallery.` });
       setOpen(false);
       onRemoved?.();

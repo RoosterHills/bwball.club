@@ -58,6 +58,18 @@
       ],
       "default": "public"
     },
+    "album": {
+      "type": "string",
+      "description": "PhotoAlbum record id this photo is filed under, e.g. Team Outings or Field Improvements"
+    },
+    "album_name": {
+      "type": "string",
+      "description": "Album name copied onto the photo so galleries render without extra lookups"
+    },
+    "tags": {
+      "type": "string",
+      "description": "Comma-separated tags chosen from the album's tag list, e.g. Bus ride, Trophy"
+    },
     "gallery": {
       "type": "string",
       "description": "Gallery name, e.g. High School Summer 2027"
