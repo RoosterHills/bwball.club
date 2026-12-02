@@ -22,6 +22,7 @@ import RecruitingEditDialog from "@/components/players/RecruitingEditDialog";
 import PlayerOwners from "@/components/players/PlayerOwners";
 import ActivityFeed from "@/components/activity/ActivityFeed";
 import { playerPhotos, statLine } from "@/lib/legacy";
+import { seasonsPlayed } from "@/lib/career";
 import { playerActivity } from "@/lib/activity";
 import { isPlayerOwner } from "@/lib/playerFields";
 import { computeRanks } from "@/lib/stats";
@@ -185,6 +186,7 @@ export default function PlayerProfile() {
         sport={sport}
         photoCount={approvedTags.length}
         cardCount={legacy.cards.length}
+        seasons={seasonsPlayed(legacy.stats, player.seasons_played)}
         isOwner={isOwner}
         onAddPhoto={isOwner ? () => setPhotoOpen(true) : undefined}
         ownership={myOwnership}

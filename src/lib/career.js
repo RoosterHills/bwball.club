@@ -10,6 +10,24 @@ export const seasonYear = (season) => {
   return short ? `20${short[1]}` : "";
 };
 
+// A season is a labeled season ("Spring 2026"), never a calendar year. Each
+// label counts once, however many stat rows it produced.
+export function seasonsPlayed(stats = [], seasonsField = "") {
+  const labels = new Set(
+    stats
+      .map((stat) => String(stat.season || "").trim().toLowerCase())
+      .filter(Boolean)
+  );
+  if (!labels.size) {
+    String(seasonsField || "")
+      .split(",")
+      .map((label) => label.trim().toLowerCase())
+      .filter(Boolean)
+      .forEach((label) => labels.add(label));
+  }
+  return labels.size;
+}
+
 export function careerTimeline(stats = [], teamName = () => "") {
   const bySeason = new Map();
 

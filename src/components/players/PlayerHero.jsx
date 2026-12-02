@@ -3,7 +3,7 @@ import { Image } from "@/components/ui/image";
 import SportWatermark from "@/components/sport/SportWatermark";
 import PlayerAvatar from "@/components/players/PlayerAvatar";
 import FollowButton from "@/components/players/FollowButton";
-import { seasonsTogether, teamShortName } from "@/lib/selectors";
+import { teamShortName } from "@/lib/selectors";
 import { stageLabel } from "@/lib/playerStatus";
 import { BTN } from "@/lib/styles";
 
@@ -13,13 +13,15 @@ export default function PlayerHero({
   sport,
   photoCount,
   cardCount,
+  seasons = 0,
   isOwner,
   ownership,
   onOwnership,
   onAddPhoto,
 }) {
   const banner = player.banner_photo || player.favorite_memory_photo;
-  const together = seasonsTogether(team);
+  const seasonLabel =
+    seasons === 1 ? "1 season played" : seasons > 1 ? `${seasons} seasons played` : null;
 
   return (
     <div className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
@@ -58,7 +60,7 @@ export default function PlayerHero({
               teamShortName(team) || null,
               player.positions || null,
               player.jersey_number ? `#${player.jersey_number}` : null,
-              together ? `Season ${together.season} together` : null,
+              seasonLabel,
             ]
               .filter(Boolean)
               .join(" · ") || "Club member"}
