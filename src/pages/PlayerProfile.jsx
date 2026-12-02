@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
+import { Upload } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useMembership } from "@/hooks/useMembership";
@@ -10,6 +11,7 @@ import { LoadingBlock } from "@/components/site/Loading";
 import NotFoundBlock from "@/components/site/NotFoundBlock";
 import PlayerHero from "@/components/players/PlayerHero";
 import ProfilePhotoDialog from "@/components/players/ProfilePhotoDialog";
+import BulkPhotoDialog from "@/components/players/BulkPhotoDialog";
 import PlayerStory from "@/components/players/PlayerStory";
 import PlayerCollection from "@/components/players/PlayerCollection";
 import PlayerCards from "@/components/players/PlayerCards";
@@ -26,6 +28,7 @@ import { computeRanks } from "@/lib/stats";
 import { EMPTY_SCOPE, applyScope } from "@/lib/statScope";
 import { teamDisplayName } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
+import { BTN } from "@/lib/styles";
 
 const TABS = [
   { key: "story", label: "The story" },
@@ -49,6 +52,7 @@ export default function PlayerProfile() {
   const [favoriteOpen, setFavoriteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [peerStats, setPeerStats] = useState([]);
   const [scope, setScope] = useState(null);
   const [milestoneRules, setMilestoneRules] = useState([]);
@@ -261,11 +265,27 @@ export default function PlayerProfile() {
           ) : null}
 
           {tab === "photos" ? (
-            <PlayerCollection
-              tags={approvedTags}
-              favorites={legacy.favorites}
-              onToggleFavorite={toggleFavorite}
-            />
+            <div className="space-y-5">
+              {isOwner ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card px-4 py-3">
+                  <div>
+                    <p className="text-sm font-semibold">Add photos to this collection</p>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      Upload a whole batch at once — each picture joins the collection and the club
+                      gallery.
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setBulkOpen(true)} className={BTN.accent}>
+                    <Upload className="h-3.5 w-3.5" /> Add photos
+                  </button>
+                </div>
+              ) : null}
+              <PlayerCollection
+                tags={approvedTags}
+                favorites={legacy.favorites}
+                onToggleFavorite={toggleFavorite}
+              />
+            </div>
           ) : null}
 
           {tab === "cards" ? (
@@ -298,6 +318,13 @@ export default function PlayerProfile() {
       <ProfilePhotoDialog
         open={photoOpen}
         onOpenChange={setPhotoOpen}
+        player={player}
+        onSaved={reloadPlayer}
+      />
+
+      <BulkPhotoDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
         player={player}
         onSaved={reloadPlayer}
       />
