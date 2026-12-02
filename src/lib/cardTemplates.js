@@ -117,6 +117,9 @@ export const CARD_THEMES = {
   recruiting_showcase: {
     label: "Recruiting showcase",
     note: "Clean white, numbers first",
+    // The one theme that prints statistics on the front: a recruiting card leads
+    // with the numbers a college coach is looking for.
+    showStats: true,
     eyebrow: "RECRUITING PROFILE",
     surface: "linear-gradient(160deg, #ffffff 0%, #f2efe8 100%)",
     ink: "#141414",

@@ -1,9 +1,18 @@
 import { useRef, useState } from "react";
-import { Download, Loader2, Printer, RotateCcw, Share2, Trash2 } from "lucide-react";
+import {
+  Download,
+  Loader2,
+  Maximize2,
+  Printer,
+  RotateCcw,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { captureCard, downloadCanvas } from "@/lib/cardExport";
 import CardFront from "./CardFront";
 import CardBack from "./CardBack";
+import FlipCard from "./FlipCard";
 import CardShareDialog from "./CardShareDialog";
 import { cn } from "@/lib/utils";
 
@@ -12,18 +21,16 @@ const ACTION =
 
 const ICON = "p-1.5 text-foreground/55 transition-colors hover:text-accent disabled:opacity-50";
 
-// One card in a collection: the front, the back, and the three ways a family
-// actually uses a card. Nothing is stored twice, every export comes from the
-// live render.
-export default function CardTile({ card, canDelete = false, onDelete, onNode }) {
+// One card on the shelf. It turns over in place like a real card; the export always
+// comes from a clean, un-rotated render of whichever side is showing, so a saved
+// image never carries the flip transform.
+export default function CardTile({ card, stats = [], canDelete = false, onDelete, onNode, onOpen }) {
   const [back, setBack] = useState(false);
   const [busy, setBusy] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const nodeRef = useRef(null);
   const { toast } = useToast();
 
-  // The collection export captures every card straight off the shelf, so each
-  // tile hands its node to whoever is saving the set.
   const attach = (node) => {
     nodeRef.current = node;
     onNode?.(card.id, node);
@@ -45,7 +52,7 @@ export default function CardTile({ card, canDelete = false, onDelete, onNode }) 
 
   const download = () =>
     run("download", async () => {
-      downloadCanvas(await captureCard(nodeRef.current, 3), `${slug}.png`);
+      downloadCanvas(await captureCard(nodeRef.current, 3), `${slug}${back ? "-back" : ""}.png`);
       toast({ title: "Card saved", description: "The image is on your device, ready to post or print." });
     });
 
@@ -62,13 +69,23 @@ export default function CardTile({ card, canDelete = false, onDelete, onNode }) 
       win.document.close();
     });
 
-  // Sharing opens the social sheet: Instagram, the device share sheet, Facebook,
-  // X and a copyable link, all driven from this card's live render.
-
   return (
-    <div className="group">
-      <div ref={attach}>
-        {back ? <CardBack card={card} /> : <CardFront card={card} />}
+    <div className="group relative">
+      <FlipCard
+        card={card}
+        stats={stats}
+        flipped={back}
+        onFlippedChange={setBack}
+        onOpen={onOpen}
+      />
+
+      {/* The clean render every export and share is taken from. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0"
+        style={{ left: -10000, width: 360 }}
+      >
+        <div ref={attach}>{back ? <CardBack card={card} stats={stats} /> : <CardFront card={card} />}</div>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -84,6 +101,17 @@ export default function CardTile({ card, canDelete = false, onDelete, onNode }) 
           <Share2 className="h-3 w-3" />
           Post
         </button>
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label="Open full screen"
+            title="Open full screen"
+            className={ICON}
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={print}

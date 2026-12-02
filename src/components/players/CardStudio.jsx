@@ -419,7 +419,7 @@ export default function CardStudio({
                   <CardFront card={previewCard} />
                 </div>
                 <div ref={backRef}>
-                  <CardBack card={previewCard} />
+                  <CardBack card={previewCard} stats={stats} />
                 </div>
               </div>
 

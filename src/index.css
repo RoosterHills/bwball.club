@@ -172,6 +172,34 @@
   --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* A trading card turns over in place: two faces mounted at once, one transform. */
+.flip-scene {
+  perspective: 1500px;
+}
+
+.flip-inner {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.flip-inner-back {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
 @keyframes rise {
   to {
     opacity: 1;
@@ -186,6 +214,7 @@
     transform: none;
   }
   .lift,
+  .flip-inner,
   html {
     transition: none;
     scroll-behavior: auto;

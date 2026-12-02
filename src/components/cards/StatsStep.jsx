@@ -21,12 +21,16 @@ export default function StatsStep({ draft, update, career = [], favorites = [], 
     <div className="space-y-5">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className={LABEL}>The four numbers on the card</p>
+          <p className={LABEL}>The statistics on the back</p>
           <button type="button" onClick={onAskCoach} disabled={asking} className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}>
             {asking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
             Coach's picks
           </button>
         </div>
+        <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">
+          Pick up to four. Each one becomes a column on the back: every season, then the career line.
+          Leave them empty and the front stays a clean collectible.
+        </p>
         <div className="grid grid-cols-4 gap-2">
           {[0, 1, 2, 3].map((index) => {
             const slot = slots[index];

@@ -1,0 +1,103 @@
+// The back of a card reads like a real baseball card: one row per season, one
+// column per statistic the family chose, and a career line underneath. Nothing is
+// stored on the card — the numbers come straight from the Stats Vault, so an
+// administrator's correction flows through every card already on the shelf.
+import { buildCareer, formatMetricValue, labelFor, shortFor, statEntries } from "./stats";
+import { seasonYear } from "./career";
+
+const parseJson = (value, fallback) => {
+  if (!value) return fallback;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const slotList = (card = {}) => {
+  const slots = parseJson(card.stat_slots, []);
+  return Array.isArray(slots) ? slots.filter((slot) => slot?.key) : [];
+};
+
+const availableKeys = (stats = []) => {
+  const keys = new Set();
+  stats.forEach((stat) => {
+    statEntries(stat).forEach((entry) => {
+      if (entry.numeric !== null && !Number.isNaN(entry.numeric)) keys.add(entry.key);
+    });
+  });
+  return keys;
+};
+
+// The chosen statistics lead. A card made before slots existed falls back to the
+// first four numbers the vault actually holds.
+export function columnsFor(card = {}, stats = []) {
+  const slots = slotList(card);
+  const meta = new Map(slots.map((slot) => [slot.key, slot]));
+  const available = availableKeys(stats);
+  const chosen = [...new Set(slots.map((slot) => slot.key))].filter(
+    (key) => !available.size || available.has(key)
+  );
+  const keys = chosen.length ? chosen : [...available].slice(0, 4);
+
+  return keys.slice(0, 4).map((key) => ({
+    key,
+    short: meta.get(key)?.short || shortFor(key),
+    label: meta.get(key)?.label || labelFor(key),
+  }));
+}
+
+// One row per season and team, formatted exactly as the profile prints it.
+export function seasonRows(stats = [], keys = []) {
+  const groups = new Map();
+
+  stats.forEach((stat) => {
+    const year = stat.season_year || seasonYear(stat.season);
+    const id = `${year}|${stat.season || ""}|${stat.team_name || stat.team || ""}`;
+    const entry =
+      groups.get(id) || {
+        id,
+        year,
+        season: stat.season || "",
+        team_name: stat.team_name || "",
+        values: {},
+      };
+
+    statEntries(stat).forEach((item) => {
+      if (!keys.includes(item.key)) return;
+      if (item.numeric === null || Number.isNaN(item.numeric)) return;
+      entry.values[item.key] = formatMetricValue(item);
+    });
+
+    groups.set(id, entry);
+  });
+
+  return [...groups.values()].sort(
+    (a, b) =>
+      (Number(a.year) || 0) - (Number(b.year) || 0) ||
+      String(a.season).localeCompare(String(b.season))
+  );
+}
+
+// Counting statistics add up, rate statistics are averaged — the same rule the
+// profile, the record book and the leaderboards use.
+export function careerValues(stats = [], keys = []) {
+  const career = buildCareer(stats);
+  const values = {};
+  keys.forEach((key) => {
+    const entry = career.find((row) => row.key === key);
+    if (entry) values[key] = entry.formatted;
+  });
+  return values;
+}
+
+// Archived cards whose vault rows have gone still print the numbers they were
+// generated with.
+export function slotValues(card = {}) {
+  const values = {};
+  slotList(card).forEach((slot) => {
+    if (slot.key) values[slot.key] = slot.value || "";
+  });
+  return values;
+}

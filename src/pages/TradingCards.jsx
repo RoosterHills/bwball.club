@@ -1,31 +1,64 @@
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
-import CardFront from "@/components/cards/CardFront";
 import CardStarter from "@/components/cards/CardStarter";
+import CardTile from "@/components/cards/CardTile";
+import CardViewer from "@/components/cards/CardViewer";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import { BTN } from "@/lib/styles";
 
+// The collection is browsed the way a binder is: cards in a grid, each one turning
+// over in place, opening full screen to be looked at properly. Nothing here
+// navigates away from the card.
 export default function TradingCards() {
   const { items: cards, loading, reload } = useCollection("TradingCard", "-created_date");
   const { isAdmin } = useMembership();
-  const live = cards.filter((card) => card.player);
+  const [statsByPlayer, setStatsByPlayer] = useState({});
+  const [viewerIndex, setViewerIndex] = useState(null);
+
+  const live = useMemo(() => cards.filter((card) => card.player), [cards]);
+  const playerKey = live.map((card) => card.player).join(",");
+
+  // The back of every card reads the athlete's vault rows, so a corrected statistic
+  // shows up on cards already in the binder.
+  useEffect(() => {
+    const ids = [...new Set(live.map((card) => card.player))].filter(Boolean);
+    if (!ids.length) return undefined;
+    let alive = true;
+    base44.entities.PlayerStat
+      .filter({ player: { $in: ids } }, { sort: "-created_date", limit: 500 })
+      .then((page) => {
+        const rows = Array.isArray(page) ? page : page.items || [];
+        const map = {};
+        rows.forEach((row) => {
+          if (!row.player) return;
+          if (!map[row.player]) map[row.player] = [];
+          map[row.player].push(row);
+        });
+        if (alive) setStatsByPlayer(map);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [playerKey]);
+
+  const statsFor = (card) => statsByPlayer[card?.player] || [];
 
   return (
     <div className="shell py-8 sm:py-10">
-      <AdminBreadcrumbs
-        items={[{ label: "My club", to: "/dashboard" }, { label: "Trading cards" }]}
-      />
+      <AdminBreadcrumbs items={[{ label: "My club", to: "/dashboard" }, { label: "Trading cards" }]} />
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow text-accent">Club archive</p>
           <h1 className="display mt-2 text-4xl leading-none sm:text-5xl">Trading cards</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Every card is built from a player's permanent record, their featured statistics and a
-            photo from the club archive. Pick a player and the Trading Card Coach walks you through
-            the photo, the numbers and the look.
+            Tap a card to turn it over. The front is the player; the back is every season, the
+            career line, the achievements and the timeline. Hold a card to open it full screen.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -42,10 +75,13 @@ export default function TradingCards() {
         <LoadingBlock label="Loading cards" />
       ) : live.length ? (
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {live.map((card) => (
-            <Link key={card.id} to={`/players/${card.player}`} className="lift block">
-              <CardFront card={card} />
-            </Link>
+          {live.map((card, index) => (
+            <CardTile
+              key={card.id}
+              card={card}
+              stats={statsFor(card)}
+              onOpen={() => setViewerIndex(index)}
+            />
           ))}
         </div>
       ) : (
@@ -55,6 +91,17 @@ export default function TradingCards() {
           </EmptyBlock>
         </div>
       )}
+
+      <CardViewer
+        cards={live}
+        index={viewerIndex ?? 0}
+        open={viewerIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setViewerIndex(null);
+        }}
+        onIndexChange={setViewerIndex}
+        statsFor={statsFor}
+      />
     </div>
   );
 }

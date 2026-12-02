@@ -1,0 +1,95 @@
+{
+  "name": "StatCorrection",
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "string",
+      "description": "Player record id whose numbers were corrected"
+    },
+    "player_name": {
+      "type": "string",
+      "description": "Player name at the time of the correction"
+    },
+    "stat_row": {
+      "type": "string",
+      "description": "PlayerStat record id that was touched"
+    },
+    "season": {
+      "type": "string",
+      "description": "Season the corrected row covers, e.g. Spring 2026"
+    },
+    "team_name": {
+      "type": "string",
+      "description": "Team the corrected row belongs to"
+    },
+    "metric_key": {
+      "type": "string",
+      "description": "Catalog key of the statistic, e.g. h, avg, era"
+    },
+    "metric_label": {
+      "type": "string",
+      "description": "Human name of the statistic, e.g. Hits"
+    },
+    "previous_value": {
+      "type": "string",
+      "description": "What the record held before the correction \u2014 the imported value, never discarded"
+    },
+    "new_value": {
+      "type": "string",
+      "description": "What the record holds now"
+    },
+    "action": {
+      "type": "string",
+      "description": "What kind of correction was made",
+      "enum": [
+        "correct",
+        "remove",
+        "move",
+        "merge"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "purple",
+        "yellow"
+      ],
+      "default": "correct"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why the administrator changed it, e.g. Official scorebook correction"
+    },
+    "corrected_by_name": {
+      "type": "string"
+    },
+    "corrected_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "player",
+    "action"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

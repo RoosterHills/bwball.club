@@ -79,6 +79,15 @@
     },
     "notes": {
       "type": "string"
+    },
+    "corrected": {
+      "type": "boolean",
+      "default": false,
+      "description": "An administrator corrected an imported value on this row. The untouched import stays in raw."
+    },
+    "corrected_fields": {
+      "type": "string",
+      "description": "JSON list of every correction made to this row: key, label, original value, corrected value, reason, who made it and when."
     }
   },
   "required": [

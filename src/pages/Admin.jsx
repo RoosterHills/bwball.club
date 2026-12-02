@@ -16,6 +16,7 @@ import AccessPanel from "@/admin/AccessPanel";
 import ImportPanel from "@/admin/ImportPanel";
 import CommandCenter from "@/admin/CommandCenter";
 import CardSandbox from "@/admin/CardSandbox";
+import StatCorrections from "@/admin/StatCorrections";
 import CoachRolesPanel from "@/admin/CoachRolesPanel";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { logAudit } from "@/lib/audit";
@@ -27,6 +28,7 @@ const PANEL_SECTIONS = [
   { key: "org", label: "Organization settings", group: "Website" },
   { key: "website", label: "Website & homepage", group: "Website" },
   { key: "import", label: "Stats Vault", group: "Player legacy" },
+  { key: "corrections", label: "Stat corrections", group: "Player legacy" },
   { key: "sandbox", label: "Card sandbox", group: "Player legacy" },
   { key: "access", label: "Access requests", group: "People" },
   { key: "users", label: "Users & roles", group: "People" },
@@ -319,6 +321,8 @@ export default function Admin() {
                     <ImportPanel />
                   </div>
                 </div>
+              ) : section.key === "corrections" ? (
+                <StatCorrections />
               ) : (
                 <IntegrationsPanel onEditTeams={() => openSection("teams")} />
               )

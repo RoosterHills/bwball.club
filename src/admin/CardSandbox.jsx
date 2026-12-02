@@ -412,7 +412,7 @@ export default function CardSandbox() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <CardFront card={previewCard} />
-            <CardBack card={previewCard} />
+            <CardBack card={previewCard} stats={stats} />
           </div>
 
           <div className="border border-border bg-card p-3">

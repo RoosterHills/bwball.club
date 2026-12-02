@@ -6,6 +6,16 @@ import { badgeList, statSlotsFor } from "@/lib/cardStats";
 // One renderer prints every theme on the Nano canvas (750 × 1050, 5:7). The
 // zones come from the theme's coordinate map, and the five Nano layers are
 // painted in order: Z1 background, Z2 photo, Z3 overlay frame, Z4 data, Z5 break.
+const parseObject = (value) => {
+  if (!value) return {};
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
 const Zone = ({ zone, className = "", style, children }) => (
   <div
     className={className}
@@ -30,6 +40,8 @@ export default function CardFront({ card = {}, className = "" }) {
   const photo = signed || card.image;
   const slots = statSlotsFor(card);
   const badges = badgeList(card.badges);
+  const recruiting = parseObject(card.recruiting);
+  const gradYear = recruiting.grad || "";
   const teamLine = [card.team_name, card.positions].filter(Boolean).join(" · ");
 
   return (
@@ -170,15 +182,25 @@ export default function CardFront({ card = {}, className = "" }) {
         >
           {teamLine}
         </span>
+        {gradYear ? (
+          <span
+            className="block truncate"
+            style={{ color: accent, fontSize: "2.1cqw", letterSpacing: "0.2em", textTransform: "uppercase" }}
+          >
+            Class of {gradYear}
+          </span>
+        ) : null}
       </Zone>
 
-      <Zone
-        zone={layout.stats}
-        className="grid grid-cols-4 items-start overflow-hidden"
-        style={{ zIndex: 4, borderTop: `1px solid ${theme.rule}`, paddingTop: "1.4cqw" }}
-      >
-        {slots.length ? (
-          slots.map((slot) => (
+      {/* Statistics are a theme choice, never the default: the player is the hero
+          and the numbers live on the back of the card. */}
+      {theme.showStats && slots.length ? (
+        <Zone
+          zone={layout.stats}
+          className="grid grid-cols-4 items-start overflow-hidden"
+          style={{ zIndex: 4, borderTop: `1px solid ${theme.rule}`, paddingTop: "1.4cqw" }}
+        >
+          {slots.map((slot) => (
             <div key={slot.key || slot.label} className="min-w-0 text-center">
               <span
                 className="block truncate"
@@ -193,20 +215,7 @@ export default function CardFront({ card = {}, className = "" }) {
                 {slot.value}
               </span>
             </div>
-          ))
-        ) : (
-          <span style={{ color: theme.muted, fontSize: "2.4cqw" }}>No statistics yet</span>
-        )}
-      </Zone>
-
-      {card.qr_data ? (
-        <Zone zone={layout.qr} style={{ zIndex: 4 }}>
-          <Image
-            src={card.qr_data}
-            alt="QR code to the player profile"
-            fittingType="fill"
-            className="h-full w-full object-contain"
-          />
+          ))}
         </Zone>
       ) : null}
 

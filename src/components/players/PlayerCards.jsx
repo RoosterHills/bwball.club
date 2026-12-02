@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/format";
 import { achievementsFor, cardOpportunities, nextAchievement, resolveRules } from "@/lib/achievements";
 import { collectionSummary, filterCards, inCareerOrder } from "@/lib/cardCollection";
 import CardTile from "@/components/cards/CardTile";
+import CardViewer from "@/components/cards/CardViewer";
 import CardFilters, { EMPTY_FILTERS } from "@/components/players/CardFilters";
 import AchievementStrip from "@/components/players/AchievementStrip";
 import CardStudio from "./CardStudio";
@@ -31,6 +32,7 @@ export default function PlayerCards({
   const [prefill, setPrefill] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [saving, setSaving] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState(null);
   const nodes = useRef(new Map());
   const { toast } = useToast();
 
@@ -159,11 +161,13 @@ export default function PlayerCards({
 
           {visible.length ? (
             <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {visible.map((card) => (
+              {visible.map((card, index) => (
                 <CardTile
                   key={card.id}
                   card={card}
+                  stats={stats}
                   onNode={register}
+                  onOpen={() => setViewerIndex(index)}
                   canDelete={Boolean(canDelete?.(card))}
                   onDelete={() => remove(card)}
                 />
@@ -206,6 +210,17 @@ export default function PlayerCards({
           </ul>
         </section>
       ) : null}
+
+      <CardViewer
+        cards={visible}
+        index={viewerIndex ?? 0}
+        open={viewerIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setViewerIndex(null);
+        }}
+        onIndexChange={setViewerIndex}
+        statsFor={() => stats}
+      />
 
       <CardStudio
         open={open}
