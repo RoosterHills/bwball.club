@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Tag } from "lucide-react";
+import { Tag, Upload } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import ClubWatermarks from "@/components/sport/ClubWatermarks";
 import TagPhotoDialog from "@/components/players/TagPhotoDialog";
+import BulkPhotoDialog from "@/components/players/BulkPhotoDialog";
+import { BTN } from "@/lib/styles";
 
 const CATEGORY_LABEL = {
   team_photo: "Team photos",
@@ -23,12 +25,13 @@ const CATEGORY_LABEL = {
 };
 
 export default function Gallery() {
-  const { items, loading } = useCollection("MediaAsset", "sort_order");
-  const { isApproved } = useMembership();
+  const { items, loading, reload } = useCollection("MediaAsset", "sort_order");
+  const { isApproved, isAdmin } = useMembership();
   const { items: tags, reload: reloadTags } = useCollection("PlayerPhotoTag", "-created_date");
   const { items: players } = useCollection("Player", "sort_order");
   const [filter, setFilter] = useState("all");
   const [tagTarget, setTagTarget] = useState(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const tagsByMedia = useMemo(() => {
     const map = {};
@@ -78,6 +81,22 @@ export default function Gallery() {
       </div>
 
       <div className="shell py-8 sm:py-10">
+        {isAdmin ? (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-border bg-card px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Upload photos to the gallery</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                Bulk upload a whole album, pick the team and season, then tag athletes from the
+                roster. Every tagged photo also lands in that athlete's collection, recruiting page
+                and card builder.
+              </p>
+            </div>
+            <button type="button" onClick={() => setBulkOpen(true)} className={BTN.accent}>
+              <Upload className="h-3.5 w-3.5" /> Add photos
+            </button>
+          </div>
+        ) : null}
+
         {categories.length > 1 ? (
           <div className="flex flex-wrap gap-2">
             <button
@@ -186,6 +205,15 @@ export default function Gallery() {
         media={tagTarget}
         players={players.filter((player) => player.active !== false)}
         onDone={reloadTags}
+      />
+
+      <BulkPhotoDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        onSaved={() => {
+          reload();
+          reloadTags();
+        }}
       />
     </div>
   );

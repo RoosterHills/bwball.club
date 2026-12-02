@@ -227,7 +227,7 @@ export default function BulkPhotoDialog({ open, onOpenChange, player, onSaved })
 
     try {
       const response = await base44.functions.invoke("addPlayerPhotos", {
-        player_id: player.id,
+        player_id: player?.id || "",
         team_id: teamId,
         sport_id: sportId,
         season_id: seasonId,

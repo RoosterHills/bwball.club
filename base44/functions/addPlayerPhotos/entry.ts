@@ -26,8 +26,7 @@ export default async function (req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
-    const playerId = body.player_id;
-    if (!playerId) return Response.json({ error: 'player_id is required' }, { status: 400 });
+    const playerId = String(body.player_id || '');
 
     const photos = (Array.isArray(body.photos) ? body.photos : [])
       .map((photo) => ({
@@ -45,38 +44,46 @@ export default async function (req) {
 
     if (!photos.length) return Response.json({ error: 'No photos provided' }, { status: 400 });
 
-    const player = await base44.entities.Player.get(playerId).catch((e) =>
-      e.status === 404 || e.status === 403 ? null : Promise.reject(e)
-    );
-    if (!player) return Response.json({ error: 'Player not found' }, { status: 404 });
+    // An upload started from a profile carries that athlete; an album started from
+    // the club gallery carries none, and the roster chips decide who is tagged.
+    const player = playerId
+      ? await base44.entities.Player.get(playerId).catch((e) =>
+          e.status === 404 || e.status === 403 ? null : Promise.reject(e)
+        )
+      : null;
+    if (playerId && !player) return Response.json({ error: 'Player not found' }, { status: 404 });
 
     const email = String(user.email || '').toLowerCase();
-    const owners = String(player.owner_emails || '')
+    const owners = String(player?.owner_emails || '')
       .toLowerCase()
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);
     const isAdmin = user.role === 'admin';
 
-    if (!isAdmin && !owners.includes(email)) {
+    if (!isAdmin && !(player && owners.includes(email))) {
       return Response.json({ error: 'Not an approved owner of this player' }, { status: 403 });
     }
 
     // Names come from the club record, never from typed input.
     const taggedIds = [
-      ...new Set(photos.flatMap((photo) => (photo.players.length ? photo.players : [player.id]))),
+      ...new Set(
+        photos.flatMap((photo) =>
+          photo.players.length ? photo.players : player ? [player.id] : []
+        )
+      ),
     ];
     const roster = await base44.asServiceRole.entities.Player.filter({ id: { $in: taggedIds } });
     const byId = new Map(roster.map((row) => [row.id, row]));
 
-    const teamId = String(body.team_id || player.team || '');
-    const sportId = String(body.sport_id || player.sport || '');
+    const teamId = String(body.team_id || player?.team || '');
+    const sportId = String(body.sport_id || player?.sport || '');
     const seasonName = String(body.season_name || '');
     const galleryName = String(body.gallery || '');
 
     const assets = await chunked(photos, 6, (photo) =>
       base44.asServiceRole.entities.MediaAsset.create({
-        title: photo.title || `${player.name} photo`,
+        title: photo.title || (player ? `${player.name} photo` : 'Club photo'),
         image: photo.url,
         category: 'gallery',
         privacy: 'public',
@@ -92,7 +99,7 @@ export default async function (req) {
     photos.forEach((photo, index) => {
       const asset = assets[index];
       if (!asset) return;
-      const ids = photo.players.length ? photo.players : [player.id];
+      const ids = photo.players.length ? photo.players : player ? [player.id] : [];
       ids.forEach((id) => {
         const target = byId.get(id);
         if (target) jobs.push({ photo, asset, target });
@@ -139,11 +146,13 @@ export default async function (req) {
     if (updates.length) await base44.asServiceRole.entities.Player.bulkUpdate(updates);
 
     // The first photos on a bare profile also become the profile photo.
-    const selfChanges = {};
-    if (!player.profile_photo) selfChanges.profile_photo = photos[0].url;
-    if (!player.photo) selfChanges.photo = photos[0].url;
-    if (Object.keys(selfChanges).length) {
-      await base44.asServiceRole.entities.Player.update(player.id, selfChanges);
+    if (player) {
+      const selfChanges = {};
+      if (!player.profile_photo) selfChanges.profile_photo = photos[0].url;
+      if (!player.photo) selfChanges.photo = photos[0].url;
+      if (Object.keys(selfChanges).length) {
+        await base44.asServiceRole.entities.Player.update(player.id, selfChanges);
+      }
     }
 
     return Response.json({
