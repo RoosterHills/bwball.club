@@ -151,7 +151,9 @@ export default function Schedule() {
   const canCreate = perms.canCreateEvents(teamFilter === "all" ? "" : teamFilter);
   const canSendMail = perms.canSendEmails(teamFilter === "all" ? "" : teamFilter);
 
-  const openCreate = () => {
+  const openCreate = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
     setEditingEvent(null);
     setEditorOpen(true);
   };
@@ -177,7 +179,11 @@ export default function Schedule() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSubscribeOpen(true)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setSubscribeOpen(true);
+            }}
             className="inline-flex items-center gap-1.5 rounded-[3px] border border-accent bg-accent px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-foreground transition-opacity hover:opacity-90"
           >
             <Rss className="h-3.5 w-3.5" />
@@ -196,7 +202,11 @@ export default function Schedule() {
           {canSendMail ? (
             <button
               type="button"
-              onClick={() => setEmailOpen(true)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setEmailOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 rounded-[3px] border border-primary-foreground/30 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:border-accent hover:text-accent"
             >
               <Mail className="h-3.5 w-3.5" />
@@ -206,7 +216,11 @@ export default function Schedule() {
           {perms.isOrgAdmin ? (
             <button
               type="button"
-              onClick={() => setPermsOpen(true)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setPermsOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 rounded-[3px] border border-primary-foreground/30 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:border-accent hover:text-accent"
             >
               <ShieldCheck className="h-3.5 w-3.5" />

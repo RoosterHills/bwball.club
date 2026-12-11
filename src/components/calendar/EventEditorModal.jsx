@@ -97,7 +97,9 @@ export default function EventEditorModal({
 
   const set = (patch) => setForm((cur) => ({ ...cur, ...patch }));
 
-  const createMeetLink = async () => {
+  const createMeetLink = async (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
     setGeneratingMeet(true);
     try {
       const res = await base44.functions.invoke("generateGoogleMeet", {
@@ -108,11 +110,22 @@ export default function EventEditorModal({
       if (res.data?.meeting_url) {
         set({ meeting_url: res.data.meeting_url, auto_meet: false });
         toast({ title: "Google Meet link created", description: res.data.meeting_url });
+      } else if (res.data?.error) {
+        toast({
+          title: "Could not generate Google Meet link",
+          description: res.data.error,
+          variant: "destructive",
+        });
       }
-    } catch {
+    } catch (err) {
+      const detail =
+        err?.response?.data?.error ||
+        err?.data?.error ||
+        err?.message ||
+        "Verify Workspace secrets & permissions.";
       toast({
         title: "Could not generate Google Meet link",
-        description: "Verify Workspace secrets & permissions.",
+        description: detail,
         variant: "destructive",
       });
     } finally {
@@ -121,7 +134,8 @@ export default function EventEditorModal({
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
     if (!form.title.trim() || !form.start_at) {
       toast({ title: "Title and start time are required", variant: "destructive" });
       return;
@@ -374,10 +388,23 @@ export default function EventEditorModal({
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => onOpenChange(false)} className={BTN.ghost}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onOpenChange(false);
+              }}
+              className={BTN.ghost}
+            >
               Cancel
             </button>
-            <button type="submit" disabled={saving} className={BTN.accent}>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={saving}
+              className={BTN.accent}
+            >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {event ? "Save changes" : "Create event"}
             </button>

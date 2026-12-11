@@ -117,7 +117,7 @@ export default async function (req: Request) {
       return Response.json({ error: 'You do not have permission to generate Google Meet links.' }, { status: 403 });
     }
 
-    const token = await getGoogleAccessToken('https://www.googleapis.com/auth/calendar.events');
+    const token = await getGoogleAccessToken('https://www.googleapis.com/auth/calendar');
     const start = new Date(Date.now() + 60 * 60 * 1000);
     const end = new Date(start.getTime() + 30 * 60 * 1000);
 
@@ -146,8 +146,17 @@ export default async function (req: Request) {
 
     const created = await createRes.json().catch(() => ({}));
     if (!createRes.ok) {
+      const googleMessage =
+        created?.error?.message ||
+        (typeof created?.error === 'string' ? created.error : '') ||
+        (Object.keys(created).length ? JSON.stringify(created) : '') ||
+        `Google Calendar API returned HTTP ${createRes.status}`;
       return Response.json(
-        { error: created?.error?.message || 'Could not create Google Meet link' },
+        {
+          error: googleMessage,
+          google_status: createRes.status,
+          google_error: created?.error || created,
+        },
         { status: 502 }
       );
     }
