@@ -3,10 +3,28 @@ import { BTN, LABEL } from "@/lib/styles";
 import { slotFor } from "@/lib/cardStats";
 import { cn } from "@/lib/utils";
 
-export default function StatsStep({ draft, update, career = [], favorites = [], onAskCoach, asking, coachNote }) {
-  const slots = draft.stat_slots || [];
+const CHIP = "border px-2.5 py-1.5 text-left transition-colors";
+const ON = "border-accent bg-accent/10 text-accent";
+const OFF = "border-border text-foreground/65 hover:border-accent";
 
-  const toggle = (key) => {
+export default function StatsStep({
+  draft,
+  update,
+  career = [],
+  favorites = [],
+  onAskCoach,
+  asking,
+  coachNote,
+  seasonChoices = [],
+  selectedSeasons = [],
+  onSeasons,
+  singleSeason = false,
+}) {
+  const slots = draft.stat_slots || [];
+  const picked = new Set(selectedSeasons);
+  const allSeasons = picked.size === 0;
+
+  const toggleStat = (key) => {
     const exists = slots.some((slot) => slot.key === key);
     if (exists) {
       update({ stat_slots: slots.filter((slot) => slot.key !== key) });
@@ -17,8 +35,90 @@ export default function StatsStep({ draft, update, career = [], favorites = [], 
     if (slot) update({ stat_slots: [...slots, slot] });
   };
 
+  // A season card prints exactly one season. Other cards add or remove seasons,
+  // and the list keeps its newest-first order.
+  const toggleSeason = (key) => {
+    if (singleSeason) {
+      onSeasons([key]);
+      return;
+    }
+    const next = new Set(picked);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    onSeasons(seasonChoices.map((option) => option.key).filter((item) => next.has(item)));
+  };
+
+  const seasonSummary = !seasonChoices.length
+    ? ""
+    : allSeasons
+      ? `All ${seasonChoices.length} seasons`
+      : `${picked.size} of ${seasonChoices.length} seasons`;
+
   return (
     <div className="space-y-5">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className={LABEL}>Seasons on the back</p>
+          {seasonSummary ? (
+            <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{seasonSummary}</span>
+          ) : null}
+        </div>
+        {seasonChoices.length ? (
+          <>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {singleSeason ? null : (
+                <button type="button" onClick={() => onSeasons([])} className={cn(CHIP, "text-[11px]", allSeasons ? ON : OFF)}>
+                  All seasons
+                </button>
+              )}
+              {seasonChoices.map((option) => {
+                const active = picked.has(option.key);
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => toggleSeason(option.key)}
+                    className={cn(CHIP, "text-[11px]", active ? ON : OFF)}
+                  >
+                    <span className="block font-semibold leading-tight">{option.label}</span>
+                    {option.teams[0] ? (
+                      <span className="block text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                        {option.teams[0]}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              {singleSeason
+                ? "A season card prints one season. Tap the season to lock the card to it."
+                : "Tap seasons to add or remove them. The back, the career line and the front stats use only the seasons you pick."}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            No seasons in the vault for this athlete yet. The card will print the career as it stands.
+          </p>
+        )}
+      </div>
+
+      <div>
+        <p className={LABEL}>Front of card</p>
+        <button
+          type="button"
+          onClick={() => update({ show_front_stats: !draft.show_front_stats })}
+          className={cn(CHIP, "w-full text-[12px]", draft.show_front_stats ? ON : OFF)}
+        >
+          {draft.show_front_stats
+            ? "On: three key stats across the bottom of the front"
+            : "Off: the front stays clean. Tap to show three key stats"}
+        </button>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          The front shows the first three statistics chosen below. Recruiting cards always print their numbers.
+        </p>
+      </div>
+
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className={LABEL}>The statistics on the back</p>
@@ -28,7 +128,7 @@ export default function StatsStep({ draft, update, career = [], favorites = [], 
           </button>
         </div>
         <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">
-          Pick up to four. Each one becomes a column on the back: every season, then the career line.
+          Pick up to four. Each one becomes a column on the back: every chosen season, then the career line.
           Leave them empty and the front stays a clean collectible.
         </p>
         <div className="grid grid-cols-4 gap-2">
@@ -44,7 +144,7 @@ export default function StatsStep({ draft, update, career = [], favorites = [], 
                     <span className="num mt-0.5 block truncate text-base font-semibold">{slot.value}</span>
                     <button
                       type="button"
-                      onClick={() => toggle(slot.key)}
+                      onClick={() => toggleStat(slot.key)}
                       aria-label={`Remove ${slot.label}`}
                       className="absolute right-0.5 top-0.5 text-muted-foreground hover:text-destructive"
                     >
@@ -74,7 +174,7 @@ export default function StatsStep({ draft, update, career = [], favorites = [], 
                 <button
                   key={entry.key}
                   type="button"
-                  onClick={() => toggle(entry.key)}
+                  onClick={() => toggleStat(entry.key)}
                   className={cn(
                     "border px-2 py-1.5 text-left transition-colors",
                     active ? "border-accent bg-accent/10" : "border-border hover:border-accent/60"

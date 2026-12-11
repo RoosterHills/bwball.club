@@ -20,7 +20,8 @@
         "record_holder",
         "all_star",
         "championship",
-        "senior_night"
+        "senior_night",
+        "alumni"
       ],
       "enumColors": [
         "gray",
@@ -30,7 +31,8 @@
         "yellow",
         "green",
         "red",
-        "blue"
+        "blue",
+        "gray"
       ],
       "default": "career"
     },
@@ -173,6 +175,33 @@
     "card_score": {
       "type": "number",
       "description": "The card coach's overall score at generation time"
+    },
+    "photo_zoom": {
+      "type": "number",
+      "default": 1,
+      "description": "Zoom on the card front photo, 1 (the theme's normal framing) up to 2.2"
+    },
+    "photo_offset_y": {
+      "type": "number",
+      "default": 0,
+      "description": "Vertical pan of the card front photo, -25 (picture moves up) to 25 (picture moves down)"
+    },
+    "selected_seasons": {
+      "type": "string",
+      "description": "JSON list of the season keys printed on the back. An empty list means every season."
+    },
+    "team_logo": {
+      "type": "string",
+      "description": "Team logo URL, saved when the card is made so it survives later brand changes"
+    },
+    "team_color": {
+      "type": "string",
+      "description": "Team primary colour, saved with the logo; drives the monogram crest when there is no logo"
+    },
+    "show_front_stats": {
+      "type": "boolean",
+      "default": false,
+      "description": "Print three key stats across the bottom of the card front"
     },
     "generated_by_email": {
       "type": "string",

@@ -1,8 +1,17 @@
 import { Image } from "@/components/ui/image";
-import { sportEyebrow, themeFor } from "@/lib/cardTemplates";
+import { sportEyebrow, themeFor, themeKeyFor } from "@/lib/cardTemplates";
 import { badgeList } from "@/lib/cardStats";
-import { careerValues, columnsFor, filterStatsForCard, seasonRows, slotValues } from "@/lib/cardSeasonStats";
+import {
+  careerValues,
+  columnsFor,
+  filterStatsForCard,
+  parseSelected,
+  seasonRows,
+  slotValues,
+} from "@/lib/cardSeasonStats";
+import { useTeamCrest } from "@/lib/teamCrest";
 import CardFrame from "./CardFrame";
+import TeamCrest from "./TeamCrest";
 
 const parseList = (value) => {
   if (!value) return [];
@@ -26,23 +35,28 @@ const parseObject = (value) => {
 
 // The back of the card is the athlete's statistical story, laid out the way a
 // baseball card has always done it: one row per season, one column per statistic
-// the family chose, and the career line underneath. Every number is read from the
-// Stats Vault at the moment the card is shown, so a corrected statistic corrects
-// every card too.
+// the family chose, and the career line underneath. Only the seasons the creator
+// selected are printed. Every number is read from the Stats Vault at the moment
+// the card is shown, so a corrected statistic corrects every card too.
 export default function CardBack({ card = {}, stats = [], className = "" }) {
-  const theme = themeFor(card.theme || card.style);
+  const themeKey = themeKeyFor(card.theme || card.style);
+  const theme = themeFor(themeKey);
   const accent = card.accent_color || theme.accent;
   const timeline = parseList(card.timeline);
   const recruiting = parseObject(card.recruiting);
   const badges = badgeList(card.badges);
+  const crest = useTeamCrest(card);
 
+  const picked = parseSelected(card.selected_seasons).length;
+  const singleSeason = card.card_type === "season" || picked === 1;
   const scopedStats = filterStatsForCard(card, stats);
-  const isSeasonCard = card.card_type === "season";
+
   const columns = columnsFor(card, scopedStats);
   const keys = columns.map((column) => column.key);
+  // The printed rows are capped at the latest seven seasons so they stay legible.
   const rows = scopedStats.length ? seasonRows(scopedStats, keys).slice(-7) : [];
   const career = scopedStats.length ? careerValues(scopedStats, keys) : slotValues(card);
-  const hasCareer = !isSeasonCard && keys.some((key) => career[key]);
+  const hasCareer = !singleSeason && keys.some((key) => career[key]);
 
   const grid = {
     display: "grid",
@@ -77,20 +91,31 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
     >
       <div className="relative z-10 flex h-full flex-col px-[6.5%] py-[5%]">
         <div className="flex items-start justify-between gap-[2%]">
-          <div className="min-w-0">
-            <p style={{ color: accent, fontSize: "2cqw", letterSpacing: "0.22em" }}>{sportEyebrow(theme, card)}</p>
-            <p
-              className="truncate"
-              style={{ fontFamily: "var(--font-display)", fontSize: "5.6cqw", fontWeight: 700, lineHeight: 1.02 }}
-            >
-              {card.player_name || "Player"}
-            </p>
-            <p
-              className="truncate"
-              style={{ color: theme.muted, fontSize: "2.2cqw", letterSpacing: "0.1em", textTransform: "uppercase" }}
-            >
-              {[card.team_name, card.positions].filter(Boolean).join(" · ")}
-            </p>
+          <div className="flex min-w-0 items-start gap-[3%]">
+            <div className="shrink-0" style={{ width: "13%", aspectRatio: "1 / 1" }}>
+              <TeamCrest
+                logo={crest.logo}
+                color={crest.color}
+                ink={crest.ink}
+                label={crest.label}
+                accent={accent}
+              />
+            </div>
+            <div className="min-w-0">
+              <p style={{ color: accent, fontSize: "2cqw", letterSpacing: "0.22em" }}>{sportEyebrow(theme, card)}</p>
+              <p
+                className="truncate"
+                style={{ fontFamily: "var(--font-display)", fontSize: "5.6cqw", fontWeight: 700, lineHeight: 1.02 }}
+              >
+                {card.player_name || "Player"}
+              </p>
+              <p
+                className="truncate"
+                style={{ color: theme.muted, fontSize: "2.2cqw", letterSpacing: "0.1em", textTransform: "uppercase" }}
+              >
+                {[card.team_name, card.positions].filter(Boolean).join(" · ")}
+              </p>
+            </div>
           </div>
           {card.qr_data ? (
             <div className="shrink-0" style={{ width: "15%" }}>
@@ -118,10 +143,10 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
         >
           <div className="flex items-baseline justify-between gap-2">
             <p style={{ color: accent, fontSize: "1.9cqw", letterSpacing: "0.2em" }}>
-              {isSeasonCard ? "SEASON TIME CAPSULE" : "SEASON BY SEASON"}
+              {singleSeason ? "SEASON TIME CAPSULE" : "SEASON BY SEASON"}
             </p>
             <p style={{ color: theme.muted, fontSize: "1.55cqw", letterSpacing: "0.1em" }}>
-              {isSeasonCard ? "LOCKED SEASON STATS" : "CAREER TOTALS & AVERAGES"}
+              {singleSeason ? "LOCKED SEASON" : picked ? `${picked} SEASONS` : "CAREER TOTALS & AVERAGES"}
             </p>
           </div>
 
@@ -167,10 +192,7 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
               )}
 
               {hasCareer ? (
-                <div
-                  className="mt-[0.6cqw] pt-[0.9cqw]"
-                  style={{ ...grid, borderTop: `1px solid ${theme.rule}` }}
-                >
+                <div className="mt-[0.6cqw] pt-[0.9cqw]" style={{ ...grid, borderTop: `1px solid ${theme.rule}` }}>
                   <span style={{ fontSize: "2.1cqw", fontWeight: 700, letterSpacing: "0.1em", color: accent }}>
                     CAREER
                   </span>
@@ -226,14 +248,8 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
           <ul className="mt-[0.9cqw] space-y-[0.5cqw]">
             {timeline.length ? (
               timeline.slice(0, 4).map((entry) => (
-                <li
-                  key={entry.id || `${entry.season}-${entry.teamName}`}
-                  className="flex items-baseline gap-[1.6cqw]"
-                >
-                  <span
-                    className="shrink-0"
-                    style={{ fontFamily: "var(--font-mono)", fontSize: "2cqw", color: accent }}
-                  >
+                <li key={entry.id || `${entry.season}-${entry.teamName}`} className="flex items-baseline gap-[1.6cqw]">
+                  <span className="shrink-0" style={{ fontFamily: "var(--font-mono)", fontSize: "2cqw", color: accent }}>
                     {entry.year || entry.season}
                   </span>
                   <span className="min-w-0 truncate" style={{ fontSize: "2.2cqw" }}>
@@ -250,18 +266,12 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
         </div>
 
         {recruitingLine ? (
-          <p
-            className="mt-[1.6%] truncate"
-            style={{ color: theme.muted, fontSize: "1.85cqw", letterSpacing: "0.08em" }}
-          >
+          <p className="mt-[1.6%] truncate" style={{ color: theme.muted, fontSize: "1.85cqw", letterSpacing: "0.08em" }}>
             {recruitingLine}
           </p>
         ) : null}
 
-        <div
-          className="mt-auto flex items-center justify-between pt-[1.6cqw]"
-          style={{ borderTop: `1px solid ${theme.rule}` }}
-        >
+        <div className="mt-auto flex items-center justify-between pt-[1.6cqw]" style={{ borderTop: `1px solid ${theme.rule}` }}>
           <span style={{ color: theme.muted, fontSize: "1.75cqw", letterSpacing: "0.16em" }}>BWBALL.CLUB</span>
           <span style={{ color: accent, fontSize: "1.75cqw", letterSpacing: "0.16em" }}>
             {card.edition || "BW Ball Club"}
@@ -269,17 +279,8 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
         </div>
       </div>
 
-      {/* Z3 — Nano overlay frame for the back, or inline SVG sports-card frame */}
-      {theme.overlay?.back ? (
-        <Image
-          src={theme.overlay.back}
-          alt=""
-          fittingType="fill"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        />
-      ) : (
-        <CardFrame themeKey={card.theme || card.style} side="back" accent={accent} />
-      )}
+      {/* Frame for the back of the card (SVG), drawn behind the printed content */}
+      <CardFrame themeKey={themeKey} side="back" accent={accent} />
     </div>
   );
 }

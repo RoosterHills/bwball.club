@@ -92,14 +92,52 @@ export function careerValues(stats = [], keys = []) {
   return values;
 }
 
-// Season cards act as time capsules: when a card is a "season" card and
-// identifies a season or year, lock the back stat rows to that season.
-export function filterStatsForCard(card = {}, stats = []) {
-  if (card?.card_type !== "season" || !stats.length) return stats;
-  const targetSeason = String(card.season || "").trim().toLowerCase();
-  const targetYear = String(card.season_year || seasonYear(card.season || card.edition) || "").trim();
-  if (!targetSeason && !targetYear) return stats;
+// A season is identified by its year and its label, e.g. "2026|Spring 2026".
+export const seasonKey = (stat = {}) =>
+  `${stat.season_year || seasonYear(stat.season) || ""}|${stat.season || ""}`;
 
+// The card stores the seasons it prints as a JSON list of season keys.
+// An empty list means every season in the vault.
+export function parseSelected(value) {
+  if (Array.isArray(value)) return value.map(String);
+  const parsed = parseJson(value, []);
+  return Array.isArray(parsed) ? parsed.map(String) : [];
+}
+
+// Every season the vault holds for this athlete, newest first. Career rows are
+// totals, not seasons, so they are left out of the picker.
+export function seasonOptionsFrom(stats = []) {
+  const map = new Map();
+  stats.forEach((stat) => {
+    const label = String(stat.season || "").trim();
+    if (!label || /career/i.test(label)) return;
+    const key = seasonKey(stat);
+    const entry =
+      map.get(key) || {
+        key,
+        label,
+        year: String(stat.season_year || seasonYear(label) || ""),
+        teams: [],
+      };
+    const team = stat.team_name || "";
+    if (team && !entry.teams.includes(team)) entry.teams.push(team);
+    map.set(key, entry);
+  });
+  return [...map.values()].sort(
+    (a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || b.label.localeCompare(a.label)
+  );
+}
+
+// The rows a card prints. A saved season selection wins; otherwise a season card
+// made before the picker locks to the season it was printed for; everything else
+// prints the whole vault.
+export function filterStatsForCard(card = {}, stats = []) {
+  const keys = parseSelected(card?.selected_seasons);
+  if (keys.length) return stats.filter((stat) => keys.includes(seasonKey(stat)));
+
+  if (card?.card_type !== "season" || !card.season || !stats.length) return stats;
+  const targetSeason = String(card.season || "").trim().toLowerCase();
+  const targetYear = String(card.season_year || seasonYear(card.season) || "").trim();
   const matched = stats.filter((stat) => {
     const statSeason = String(stat.season || "").trim().toLowerCase();
     const statYear = String(stat.season_year || seasonYear(stat.season) || "").trim();
@@ -107,7 +145,6 @@ export function filterStatsForCard(card = {}, stats = []) {
     if (targetYear && statYear && statYear === targetYear) return true;
     return false;
   });
-
   return matched.length ? matched : stats;
 }
 

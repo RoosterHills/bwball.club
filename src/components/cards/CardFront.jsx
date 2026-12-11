@@ -1,12 +1,16 @@
 import { Image } from "@/components/ui/image";
 import { useSignedImage } from "@/hooks/useSignedImage";
-import { cropStyle, sportEyebrow, themeFor } from "@/lib/cardTemplates";
-import { badgeList, statSlotsFor } from "@/lib/cardStats";
+import { photoTransform, sportEyebrow, themeFor, themeKeyFor } from "@/lib/cardTemplates";
+import { badgeList, positionAbbr, statSlotsFor } from "@/lib/cardStats";
+import { useTeamCrest } from "@/lib/teamCrest";
 import CardFrame from "./CardFrame";
+import TeamCrest from "./TeamCrest";
 
 // One renderer prints every theme on the Nano canvas (750 × 1050, 5:7). The
-// zones come from the theme's coordinate map, and the five Nano layers are
-// painted in order: Z1 background, Z2 photo, Z3 overlay frame, Z4 data, Z5 break.
+// zones come from the theme's coordinate map, and the layers are painted in
+// order: Z1 background, Z2 photo, Z3 frame, Z4 data, Z5 break.
+// The top of the card is open: a small pill names the program in the corner,
+// so the player's face is never covered by a bar.
 const parseObject = (value) => {
   if (!value) return {};
   try {
@@ -34,16 +38,22 @@ const Zone = ({ zone, className = "", style, children }) => (
 );
 
 export default function CardFront({ card = {}, className = "" }) {
-  const theme = themeFor(card.theme || card.style);
+  const themeKey = themeKeyFor(card.theme || card.style);
+  const theme = themeFor(themeKey);
   const layout = theme.layout;
   const accent = card.accent_color || theme.accent;
   const signed = useSignedImage(card.photo_uri);
   const photo = signed || card.image;
   const slots = statSlotsFor(card);
+  // Recruiting always prints its numbers; every other theme can opt in to three.
+  const barSlots = theme.showStats ? slots : card.show_front_stats ? slots.slice(0, 3) : [];
   const badges = badgeList(card.badges);
   const recruiting = parseObject(card.recruiting);
   const gradYear = recruiting.grad || "";
   const teamLine = [card.team_name, card.positions].filter(Boolean).join(" · ");
+  const crest = useTeamCrest(card);
+  const position = positionAbbr(card.positions);
+  const hasShield = Boolean(card.jersey_number || position);
 
   return (
     <div
@@ -55,7 +65,7 @@ export default function CardFront({ card = {}, className = "" }) {
         border: `1px solid ${theme.rule}`,
       }}
     >
-      {/* Z1 — background image, when the theme carries one */}
+      {/* Z1: background image, when the theme carries one */}
       {theme.background ? (
         <Image
           src={theme.background}
@@ -66,14 +76,11 @@ export default function CardFront({ card = {}, className = "" }) {
         />
       ) : null}
 
-      {/* Z2 — player photo */}
+      {/* Z2: player photo, framed by the crop plus the coach's zoom and pan */}
       <Zone zone={layout.photo} style={{ zIndex: 2 }}>
         <div className="h-full w-full overflow-hidden" style={{ background: theme.photoBase }}>
           {photo ? (
-            <div
-              className="h-full w-full"
-              style={{ transform: cropStyle(card.crop), transformOrigin: "50% 42%" }}
-            >
+            <div className="h-full w-full" style={{ transform: photoTransform(card), transformOrigin: "50% 42%" }}>
               <Image
                 src={photo}
                 alt={card.player_name || "Player card"}
@@ -96,42 +103,60 @@ export default function CardFront({ card = {}, className = "" }) {
         />
       </Zone>
 
-      {/* Z3 — overlay frame: custom Nano PNG if provided, otherwise inline SVG sports-card frame */}
-      {theme.overlay?.front ? (
-        <Image
-          src={theme.overlay.front}
-          alt=""
-          fittingType="fill"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          style={{ zIndex: 3 }}
-        />
-      ) : (
-        <CardFrame themeKey={card.theme || card.style} side="front" accent={accent} />
-      )}
+      {/* Z3: collectible frame (SVG), with its nameplate and shield */}
+      <CardFrame themeKey={themeKey} side="front" accent={accent} layout={layout} />
 
-      {/* Z4 — dynamic data */}
+      {/* Z4: dynamic data */}
       <Zone zone={layout.eyebrow} style={{ zIndex: 4 }}>
         <span
-          className="block truncate"
-          style={{ color: accent, fontSize: "2.6cqw", letterSpacing: "0.22em", fontWeight: 600 }}
+          className="inline-block max-w-full truncate"
+          style={{
+            background: "rgba(0,0,0,0.58)",
+            border: `1px solid ${accent}`,
+            borderRadius: "999px",
+            color: accent,
+            padding: "0.5cqw 2.2cqw",
+            fontSize: "2.2cqw",
+            letterSpacing: "0.2em",
+            fontWeight: 600,
+            lineHeight: 1.3,
+          }}
         >
           {sportEyebrow(theme, card)}
         </span>
       </Zone>
 
-      {card.jersey_number ? (
-        <Zone zone={layout.number} style={{ zIndex: 4, textAlign: "right" }}>
-          <span
-            style={{
-              color: accent,
-              fontFamily: "var(--font-display)",
-              fontSize: "6cqw",
-              fontWeight: 700,
-              lineHeight: 1,
-            }}
-          >
-            {card.jersey_number}
-          </span>
+      {hasShield ? (
+        <Zone
+          zone={layout.shield}
+          style={{
+            zIndex: 4,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            paddingTop: "1cqw",
+          }}
+        >
+          {position ? (
+            <span style={{ color: accent, fontSize: "2.3cqw", letterSpacing: "0.14em", fontWeight: 700, lineHeight: 1.1 }}>
+              {position}
+            </span>
+          ) : null}
+          {card.jersey_number ? (
+            <span
+              style={{
+                color: accent,
+                fontFamily: "var(--font-display)",
+                fontSize: "6.6cqw",
+                fontWeight: 700,
+                lineHeight: 1,
+              }}
+            >
+              #{card.jersey_number}
+            </span>
+          ) : null}
         </Zone>
       ) : null}
 
@@ -178,6 +203,11 @@ export default function CardFront({ card = {}, className = "" }) {
         </span>
       </Zone>
 
+      {/* Team crest: the logo, or the team's initials when no logo is uploaded */}
+      <Zone zone={layout.crest} style={{ zIndex: 4 }}>
+        <TeamCrest logo={crest.logo} color={crest.color} ink={crest.ink} label={crest.label} accent={accent} />
+      </Zone>
+
       <Zone zone={layout.team} style={{ zIndex: 4 }}>
         <span
           className="block truncate"
@@ -195,31 +225,41 @@ export default function CardFront({ card = {}, className = "" }) {
         ) : null}
       </Zone>
 
-      {/* Statistics are a theme choice, never the default: the player is the hero
-          and the numbers live on the back of the card. */}
-      {theme.showStats && slots.length ? (
-        <Zone
-          zone={layout.stats}
-          className="grid grid-cols-4 items-start overflow-hidden"
-          style={{ zIndex: 4, borderTop: `1px solid ${theme.rule}`, paddingTop: "1.4cqw" }}
+      {/* Front stat callout: a full-width band across the bottom of the photo area */}
+      {barSlots.length ? (
+        <div
+          className="absolute left-0 right-0"
+          style={{
+            zIndex: 4,
+            top: `${layout.stats.y}%`,
+            height: `${layout.stats.h}%`,
+            background: theme.statBand || "rgba(0,0,0,0.42)",
+            borderTop: `2px solid ${accent}`,
+            borderBottom: `1px solid ${theme.rule}`,
+          }}
         >
-          {slots.map((slot) => (
-            <div key={slot.key || slot.label} className="min-w-0 text-center">
-              <span
-                className="block truncate"
-                style={{ color: theme.muted, fontSize: "2.1cqw", letterSpacing: "0.1em" }}
-              >
-                {slot.short || slot.label}
-              </span>
-              <span
-                className="block truncate"
-                style={{ fontSize: "3.8cqw", fontWeight: 700, fontFamily: "var(--font-mono)", lineHeight: 1.25 }}
-              >
-                {slot.value}
-              </span>
-            </div>
-          ))}
-        </Zone>
+          <div
+            className="grid h-full items-center px-[6%]"
+            style={{ gridTemplateColumns: `repeat(${barSlots.length}, minmax(0, 1fr))`, gap: "2cqw" }}
+          >
+            {barSlots.map((slot) => (
+              <div key={slot.key || slot.label} className="min-w-0 text-center">
+                <span
+                  className="block truncate"
+                  style={{ color: theme.muted, fontSize: "2.1cqw", letterSpacing: "0.12em", textTransform: "uppercase" }}
+                >
+                  {slot.short || slot.label}
+                </span>
+                <span
+                  className="block truncate"
+                  style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: "4.6cqw", lineHeight: 1.2 }}
+                >
+                  {slot.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       ) : null}
 
       <Zone zone={layout.edition} style={{ zIndex: 4 }}>
@@ -231,7 +271,7 @@ export default function CardFront({ card = {}, className = "" }) {
         </span>
       </Zone>
 
-      {/* Z5 — optional frame break */}
+      {/* Z5: optional frame break */}
       {theme.frameBreak ? (
         <Image
           src={theme.frameBreak}

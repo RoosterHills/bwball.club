@@ -176,7 +176,7 @@ Return the 1-based position of the best photo (1 for the first attachment, 2 for
 
 The person you are helping is working on ${clip(body.name, 80) || 'a player'}, card type ${clip(body.cardType, 40) || 'career'}, positions ${clip(body.positions, 80) || 'not recorded'}.
 Statistics available in the club vault: ${listOf(body.availableStats, 20).join(', ') || 'none yet'}.
-Card types available: career, season, recruiting, milestone, record_holder, all_star, championship, senior_night.
+Card types available: career, season, recruiting, milestone, record_holder, all_star, championship, senior_night, alumni.
 Themes available: BW Ball Club signature, classic baseball, modern baseball, recruiting showcase, All-Star, record holder.
 
 Answer in plain, warm, simple language a 12-year-old and their grandparents both understand. Keep it under 90 words. Give one clear recommendation, and never invent statistics that are not in the vault. If you suggest a change, say exactly which button to use in the card studio.

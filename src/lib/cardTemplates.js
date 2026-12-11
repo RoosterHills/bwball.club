@@ -4,7 +4,7 @@
 // (750 × 1050) and converted to percentages so one renderer prints every theme
 // at any size, from a phone thumbnail to a print file. A new theme is a new row
 // here, never a new component, and never a second coordinate system.
-import { NANO, boxPct, cropTransform, CROPS as NANO_CROPS } from "./nano";
+import { NANO, boxPct, cropFor, cropTransform, CROPS as NANO_CROPS } from "./nano";
 
 export const APP_ORIGIN = "https://big-walnut-hq.base44.app";
 
@@ -17,6 +17,7 @@ export const CARD_TYPES = [
   { key: "all_star", label: "All-Star card", note: "Selected above the rest", edition: "All-Star Edition" },
   { key: "championship", label: "Championship", note: "Banner season", edition: "Championship Edition" },
   { key: "senior_night", label: "Senior night", note: "The farewell card", edition: "Senior Night" },
+  { key: "alumni", label: "Alumni card", note: "Once a Walnut, always family", edition: "Alumni Edition" },
 ];
 
 export const cardTypeFor = (key) =>
@@ -82,18 +83,33 @@ export const sportEyebrow = (theme, card = {}) => {
 // Nano boxes in, percentages out.
 const zone = (x, y, w, h) => boxPct({ x, y, w, h });
 
-const zones = (overrides = {}) => ({
-  photo: zone(0, 0, 750, 650),
-  eyebrow: zone(38, 32, 510, 42),
-  number: zone(630, 21, 82, 63),
-  badges: zone(38, 578, 465, 42),
-  name: zone(38, 672, 675, 74),
-  team: zone(38, 746, 525, 42),
-  stats: zone(38, 808, 525, 126),
-  qr: zone(623, 861, 82, 87),
-  edition: zone(38, 966, 525, 42),
-  ...overrides,
+// The team crest sits in the right end of the nameplate band, centred on it.
+// Its box is 100 × 100 Nano units, so it stays square on every theme.
+const crestZone = (name) => ({
+  x: 82.67,
+  y: name.y + name.h / 2 - 4.76,
+  w: 13.33,
+  h: 9.52,
 });
+
+// The top of the card is kept open. The eyebrow is a small corner pill, and the
+// jersey/position shield sits in the top-right corner, clear of the face.
+const zones = (overrides = {}) => {
+  const merged = {
+    photo: zone(0, 0, 750, 650),
+    eyebrow: zone(30, 28, 420, 46),
+    number: zone(630, 21, 82, 63),
+    shield: zone(606, 14, 126, 112),
+    badges: zone(38, 578, 465, 42),
+    name: zone(38, 672, 560, 74),
+    team: zone(38, 746, 525, 42),
+    stats: zone(38, 808, 525, 126),
+    qr: zone(623, 861, 82, 87),
+    edition: zone(38, 966, 525, 42),
+    ...overrides,
+  };
+  return { ...merged, crest: crestZone(merged.name) };
+};
 
 // overlay.front / overlay.back hold the Nano frame PNGs (Z3). While they are
 // empty the renderer simply skips that layer, so a theme works with or without
@@ -133,7 +149,7 @@ export const CARD_THEMES = {
     frameBreak: "",
     layout: zones({
       photo: zone(0, 0, 750, 672),
-      name: zone(38, 693, 675, 74),
+      name: zone(38, 693, 560, 74),
       team: zone(38, 766, 525, 42),
       stats: zone(38, 819, 525, 126),
     }),
@@ -166,6 +182,7 @@ export const CARD_THEMES = {
     // The one theme that prints statistics on the front: a recruiting card leads
     // with the numbers a college coach is looking for.
     showStats: true,
+    statBand: "rgba(20, 20, 20, 0.05)",
     eyebrow: "RECRUITING PROFILE",
     surface: "linear-gradient(160deg, #ffffff 0%, #f2efe8 100%)",
     ink: "#141414",
@@ -178,7 +195,7 @@ export const CARD_THEMES = {
     frameBreak: "",
     layout: zones({
       photo: zone(0, 0, 750, 588),
-      name: zone(38, 609, 675, 74),
+      name: zone(38, 609, 560, 74),
       team: zone(38, 683, 525, 42),
       stats: zone(38, 746, 525, 168),
     }),
@@ -216,7 +233,7 @@ export const CARD_THEMES = {
     frameBreak: "",
     layout: zones({
       photo: zone(0, 0, 750, 567),
-      name: zone(38, 599, 675, 84),
+      name: zone(38, 599, 560, 84),
       team: zone(38, 683, 525, 42),
       stats: zone(38, 746, 525, 168),
       badges: zone(38, 494, 465, 42),
@@ -256,3 +273,23 @@ export const CROPS = NANO_CROPS;
 export const cropStyle = (key) => cropTransform(key);
 
 export const nanoSummary = NANO;
+
+// Where the jersey / position shield sits on the front, in Nano units.
+export const NANO_SHIELD = { x: 606, y: 14, w: 126, h: 112 };
+
+// A saved or legacy theme key always resolves to a real theme, so the frame and
+// the layout are always drawn from the same theme.
+export const themeKeyFor = (key) => {
+  if (CARD_THEMES[key]) return key;
+  const mapped = LEGACY_THEME[key];
+  return mapped && CARD_THEMES[mapped] ? mapped : "bw_signature";
+};
+
+// Photo framing: the crop's own scale and shift, plus the coach's zoom and pan.
+// Pan runs from -25 (picture moves up) to 25 (picture moves down).
+export const photoTransform = (card = {}) => {
+  const crop = cropFor(card.crop);
+  const zoom = Math.min(2.2, Math.max(1, Number(card.photo_zoom) || 1));
+  const pan = Math.min(25, Math.max(-25, Number(card.photo_offset_y) || 0));
+  return `scale(${(crop.scale * zoom).toFixed(3)}) translateY(${crop.shiftY + pan}%)`;
+};

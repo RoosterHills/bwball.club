@@ -8,7 +8,10 @@ import { BTN, LABEL } from "@/lib/styles";
 import { buildCareer } from "@/lib/stats";
 import { careerTimeline } from "@/lib/career";
 import { splitLines } from "@/lib/legacy";
-import { recommendStatKeys, slotsFromKeys } from "@/lib/cardStats";
+import { recommendStatKeys, slotFor, slotsFromKeys } from "@/lib/cardStats";
+import { filterStatsForCard, parseSelected, seasonOptionsFrom } from "@/lib/cardSeasonStats";
+import { crestFor } from "@/lib/teamCrest";
+import { useSiteData } from "@/hooks/useSiteData";
 import { APP_ORIGIN, CARD_TYPES, cardTypeFor, legacyStyleFor, themeFor } from "@/lib/cardTemplates";
 import { captureCard, downloadCanvas, fileFromCanvas } from "@/lib/cardExport";
 import CardFront from "@/components/cards/CardFront";
@@ -22,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 const STEPS = ["Type", "Photo", "Stats", "Look", "Review"];
 
-function TypeStep({ draft, update }) {
+function TypeStep({ draft, onPick }) {
   return (
     <div>
       <p className={LABEL}>What is this card celebrating?</p>
@@ -31,7 +34,7 @@ function TypeStep({ draft, update }) {
           <button
             key={type.key}
             type="button"
-            onClick={() => update({ card_type: type.key })}
+            onClick={() => onPick(type.key)}
             className={cn(
               "border px-2.5 py-2 text-left transition-colors",
               draft.card_type === type.key ? "border-accent bg-accent/10" : "border-border hover:border-accent/60"
@@ -58,6 +61,7 @@ export default function CardStudio({
 }) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { teams, brands } = useSiteData();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState(null);
   const [gallery, setGallery] = useState([]);
@@ -75,7 +79,15 @@ export default function CardStudio({
   const frontRef = useRef(null);
   const backRef = useRef(null);
 
-  const career = useMemo(() => buildCareer(stats), [stats]);
+  // The seasons the creator picked decide every number on the card: the back,
+  // the career line, the front stats and the career timeline.
+  const selectionKey = draft?.selected_seasons || "";
+  const seasonChoices = useMemo(() => seasonOptionsFrom(stats), [stats]);
+  const scopedStats = useMemo(
+    () => filterStatsForCard({ card_type: draft?.card_type, selected_seasons: selectionKey }, stats),
+    [stats, draft?.card_type, selectionKey]
+  );
+  const career = useMemo(() => buildCareer(scopedStats), [scopedStats]);
   const favorites = useMemo(
     () =>
       String(player?.favorite_stats || "")
@@ -84,7 +96,7 @@ export default function CardStudio({
         .filter(Boolean),
     [player?.favorite_stats]
   );
-  const timeline = useMemo(() => careerTimeline(stats, () => teamLabel || ""), [stats, teamLabel]);
+  const timeline = useMemo(() => careerTimeline(scopedStats, () => teamLabel || ""), [scopedStats, teamLabel]);
   const recruiting = useMemo(
     () => ({
       height: player?.height || "",
@@ -102,9 +114,49 @@ export default function CardStudio({
 
   const update = useCallback((patch) => setDraft((current) => (current ? { ...current, ...patch } : current)), []);
 
+  // Changing the season selection re-reads every printed statistic from the
+  // chosen seasons, so the front and back always agree.
+  const applySeasons = useCallback(
+    (keys, type = draft?.card_type) => {
+      const nextCareer = buildCareer(
+        filterStatsForCard({ card_type: type, selected_seasons: JSON.stringify(keys) }, stats)
+      );
+      setDraft((current) =>
+        current
+          ? {
+              ...current,
+              selected_seasons: JSON.stringify(keys),
+              stat_slots: (current.stat_slots || []).flatMap((slot) => {
+                const next = slotFor(nextCareer, slot.key);
+                return next ? [next] : [];
+              }),
+            }
+          : current
+      );
+    },
+    [stats, draft?.card_type]
+  );
+
+  // Choosing a card type also sets its season rule: a season card locks to one
+  // season (the newest by default), and leaving that type returns to all seasons.
+  const chooseType = (key) => {
+    update({ card_type: key });
+    if (key === "season") {
+      applySeasons(seasonChoices[0] ? [seasonChoices[0].key] : [], key);
+    } else if (draft?.card_type === "season") {
+      applySeasons([], key);
+    }
+  };
+
   useEffect(() => {
     if (!open || !player) return;
     const cardType = prefill?.card_type || "career";
+    // A season card starts on the newest season; every other card starts on all seasons.
+    const latest = seasonOptionsFrom(stats)[0];
+    const initialSeasons = cardType === "season" && latest ? [latest.key] : [];
+    const initialCareer = buildCareer(
+      filterStatsForCard({ card_type: cardType, selected_seasons: JSON.stringify(initialSeasons) }, stats)
+    );
     setDraft({
       card_type: cardType,
       theme: "bw_signature",
@@ -114,9 +166,13 @@ export default function CardStudio({
       crop: "action",
       badges: Array.isArray(prefill?.badges) ? prefill.badges : [],
       accent_color: "",
+      selected_seasons: JSON.stringify(initialSeasons),
+      photo_zoom: 1,
+      photo_offset_y: 0,
+      show_front_stats: false,
       stat_slots: slotsFromKeys(
-        career,
-        recommendStatKeys(career, { positions: player.positions, cardType, favorites })
+        initialCareer,
+        recommendStatKeys(initialCareer, { positions: player.positions, cardType, favorites, sport: player.sport })
       ),
     });
     setStep(prefill ? 1 : 0);
@@ -294,6 +350,7 @@ export default function CardStudio({
 
       const type = cardTypeFor(draft.card_type);
       const slots = draft.stat_slots || [];
+      const crest = crestFor({ team: player.team, team_name: teamLabel }, { teams, brands });
       const record = await base44.entities.TradingCard.create({
         player: player.id,
         player_name: player.name,
@@ -323,6 +380,12 @@ export default function CardStudio({
         front_uri,
         back_uri,
         card_score: cardReview?.overall || 0,
+        selected_seasons: draft.selected_seasons || "[]",
+        photo_zoom: Number(draft.photo_zoom) || 1,
+        photo_offset_y: Number(draft.photo_offset_y) || 0,
+        show_front_stats: Boolean(draft.show_front_stats),
+        team_logo: crest.logo || "",
+        team_color: crest.color || "",
         generated_by_email: user?.email || "",
       });
 
@@ -377,6 +440,7 @@ export default function CardStudio({
     recruiting: JSON.stringify(recruiting),
     badges: (draft.badges || []).join(","),
     qr_data: qr,
+    team: player.team || "",
   };
 
   const coachContext = {
@@ -424,7 +488,7 @@ export default function CardStudio({
               </div>
 
               <div className="order-1 min-w-0 sm:order-2">
-                {step === 0 ? <TypeStep draft={draft} update={update} /> : null}
+                {step === 0 ? <TypeStep draft={draft} onPick={chooseType} /> : null}
                 {step === 1 ? (
                   <PhotoStep
                     draft={draft}
@@ -445,6 +509,10 @@ export default function CardStudio({
                     update={update}
                     career={career}
                     favorites={favorites}
+                    seasonChoices={seasonChoices}
+                    selectedSeasons={parseSelected(draft.selected_seasons)}
+                    onSeasons={(keys) => applySeasons(keys)}
+                    singleSeason={draft.card_type === "season"}
                     onAskCoach={askCoachStats}
                     asking={askingCoach}
                     coachNote={coachNote}

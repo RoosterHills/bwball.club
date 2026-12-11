@@ -31,6 +31,9 @@ export default function PhotoStep({
   const [source, setSource] = useState("player");
   const fileInput = useRef(null);
   const pool = source === "gallery" ? gallery : photos;
+  const zoom = Number(draft.photo_zoom) || 1;
+  const pan = Number(draft.photo_offset_y) || 0;
+  const panLabel = pan === 0 ? "Centred" : pan < 0 ? `Up ${-pan}` : `Down ${pan}`;
 
   return (
     <div className="space-y-5">
@@ -149,6 +152,52 @@ export default function PhotoStep({
               <span className="mt-0.5 block text-[10px] text-muted-foreground">{option.note}</span>
             </button>
           ))}
+        </div>
+      </div>
+
+      <div>
+        <p className={LABEL}>Frame the face</p>
+        <div className="space-y-3 border border-border p-3">
+          <label className="block">
+            <span className="flex items-center justify-between text-[11px] font-semibold">
+              Zoom <span className="num text-muted-foreground">{zoom.toFixed(2)}×</span>
+            </span>
+            <input
+              type="range"
+              min="1"
+              max="2.2"
+              step="0.05"
+              value={zoom}
+              onChange={(event) => update({ photo_zoom: Number(event.target.value) })}
+              className="mt-1 w-full"
+            />
+          </label>
+          <label className="block">
+            <span className="flex items-center justify-between text-[11px] font-semibold">
+              Pan <span className="text-muted-foreground">{panLabel}</span>
+            </span>
+            <span className="mt-0.5 flex justify-between text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span>Pan up</span>
+              <span>Centred</span>
+              <span>Pan down</span>
+            </span>
+            <input
+              type="range"
+              min="-25"
+              max="25"
+              step="1"
+              value={pan}
+              onChange={(event) => update({ photo_offset_y: Number(event.target.value) })}
+              className="mt-1 w-full"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => update({ photo_zoom: 1, photo_offset_y: 0 })}
+            className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}
+          >
+            Reset framing
+          </button>
         </div>
       </div>
 

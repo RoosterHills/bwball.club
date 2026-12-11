@@ -31,6 +31,7 @@ const TYPE_KEYS_BASEBALL = {
   all_star: ["avg", "ops", "rbi", "k"],
   championship: ["avg", "ops", "era", "k"],
   senior_night: ["avg", "ops", "rbi", "sb"],
+  alumni: ["avg", "ops", "rbi", "sb"],
 };
 
 const TYPE_KEYS_BASKETBALL = {
@@ -42,6 +43,7 @@ const TYPE_KEYS_BASKETBALL = {
   all_star: ["ppg", "rpg", "ast", "stl"],
   championship: ["ppg", "rpg", "ast", "fg_pct"],
   senior_night: ["ppg", "rpg", "ast", "fg_pct"],
+  alumni: ["ppg", "rpg", "ast", "fg_pct"],
 };
 
 const isBasketball = (positions = "", sport = "") =>
@@ -102,6 +104,28 @@ export function statSlotsFor(card = {}) {
       value: entry.value,
     }));
 }
+
+// Position abbreviations for the jersey shield: "Shortstop" -> "SS", "Point guard" -> "G".
+const POSITION_ABBR = [
+  [/pitch/i, "P"],
+  [/catch/i, "C"],
+  [/first/i, "1B"],
+  [/second/i, "2B"],
+  [/third/i, "3B"],
+  [/short/i, "SS"],
+  [/outfield|\bof\b/i, "OF"],
+  [/guard/i, "G"],
+  [/forward/i, "F"],
+  [/center/i, "CTR"],
+];
+
+export const positionAbbr = (positions = "") => {
+  const first = String(positions || "").split(/[,/;|]/)[0].trim();
+  if (!first) return "";
+  if (/^[A-Za-z0-9]{1,3}$/.test(first)) return first.toUpperCase();
+  const hit = POSITION_ABBR.find(([test]) => test.test(first));
+  return hit ? hit[1] : first.slice(0, 3).toUpperCase();
+};
 
 export const badgeList = (value) =>
   String(value || "")
