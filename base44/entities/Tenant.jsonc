@@ -1,0 +1,45 @@
+{
+  "name": "Tenant",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "Unique tenant identifier, e.g. bwball, crewlink, familyops, subpar, capital-canine"
+    },
+    "sender_name": {
+      "type": "string",
+      "description": "Display name used in From header, e.g. BWBall Club"
+    },
+    "reply_to_tag": {
+      "type": "string",
+      "description": "Workspace plus-addressed Reply-To tag, e.g. bogey+bwball@subpardg.com"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "slug",
+    "sender_name",
+    "reply_to_tag"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

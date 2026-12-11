@@ -2,6 +2,11 @@
   "name": "Event",
   "type": "object",
   "properties": {
+    "tenant_slug": {
+      "type": "string",
+      "default": "bwball",
+      "description": "Multi-tenant owner slug, e.g. bwball, crewlink, familyops, subpar"
+    },
     "title": {
       "type": "string"
     },
@@ -23,6 +28,26 @@
       ],
       "default": "practice"
     },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "Practice",
+        "Game",
+        "Tournament",
+        "Parent Meeting",
+        "Coach Meeting",
+        "Volunteer Meeting"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow",
+        "red",
+        "pink"
+      ],
+      "default": "Practice"
+    },
     "team": {
       "type": "string",
       "description": "Team record id; leave empty for org-wide"
@@ -32,10 +57,55 @@
     },
     "start": {
       "type": "string",
-      "description": "Start date and time, e.g. 2027-04-12T17:30"
+      "description": "Legacy start date/time kept in sync with start_at for existing widgets"
+    },
+    "start_at": {
+      "type": "string",
+      "description": "ISO start datetime, e.g. 2027-04-12T17:30:00"
+    },
+    "end_at": {
+      "type": "string",
+      "description": "ISO end datetime, e.g. 2027-04-12T19:00:00"
+    },
+    "timezone": {
+      "type": "string",
+      "default": "America/New_York"
     },
     "description": {
       "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Detailed event notes printed in modal and .ics DESCRIPTION"
+    },
+    "meeting_url": {
+      "type": "string",
+      "description": "Optional Google Meet or video link"
+    },
+    "visibility_scope": {
+      "type": "string",
+      "enum": [
+        "public",
+        "team_member",
+        "staff_only",
+        "admin_only"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "yellow",
+        "red"
+      ],
+      "default": "public"
+    },
+    "metadata": {
+      "type": "string",
+      "description": "JSON metadata: { sport, team_id, season }"
+    },
+    "sequence": {
+      "type": "number",
+      "default": 1,
+      "description": "RFC 5545 SEQUENCE counter; increments on each edit so calendar subscribers update"
     }
   },
   "required": [
@@ -43,6 +113,58 @@
     "start"
   ],
   "rls": {
-    "read": {}
+    "read": {
+      "$or": [
+        {
+          "visibility_scope": "public"
+        },
+        {
+          "visibility_scope": null
+        },
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_status": "approved"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
   }
 }

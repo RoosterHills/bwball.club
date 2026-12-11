@@ -1,0 +1,53 @@
+{
+  "name": "CalendarSubscription",
+  "type": "object",
+  "properties": {
+    "tenant_slug": {
+      "type": "string",
+      "default": "bwball"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Optional owner email for private/staff feeds; empty for public team/program feeds"
+    },
+    "feed_token": {
+      "type": "string",
+      "description": "Unique opaque token passed to getIcsFeed?token=..."
+    },
+    "label": {
+      "type": "string",
+      "description": "Human-readable feed name, e.g. Entire Program or 14U Eagles"
+    },
+    "filter_criteria": {
+      "type": "string",
+      "description": "JSON filter: { sport, team_id, season, max_visibility }"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "tenant_slug",
+    "feed_token",
+    "label"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

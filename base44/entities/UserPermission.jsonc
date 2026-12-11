@@ -1,0 +1,87 @@
+{
+  "name": "UserPermission",
+  "type": "object",
+  "properties": {
+    "tenant_slug": {
+      "type": "string",
+      "default": "bwball",
+      "description": "Tenant slug, e.g. bwball, crewlink, familyops, subpar"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Lowercase email linking to the User account"
+    },
+    "base_role": {
+      "type": "string",
+      "enum": [
+        "fan",
+        "parent",
+        "player",
+        "volunteer",
+        "coach",
+        "team_admin",
+        "org_admin"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "purple",
+        "blue",
+        "yellow",
+        "pink",
+        "red"
+      ],
+      "default": "parent"
+    },
+    "scope": {
+      "type": "string",
+      "default": "program",
+      "description": "\"program\" for entire tenant or a specific Team record id"
+    },
+    "can_create_events": {
+      "type": "boolean",
+      "default": false
+    },
+    "can_generate_meet": {
+      "type": "boolean",
+      "default": false
+    },
+    "can_send_emails": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "tenant_slug",
+    "user_email"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
