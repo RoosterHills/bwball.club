@@ -1,7 +1,8 @@
 import { Image } from "@/components/ui/image";
 import { useSignedImage } from "@/hooks/useSignedImage";
-import { cropStyle, themeFor } from "@/lib/cardTemplates";
+import { cropStyle, sportEyebrow, themeFor } from "@/lib/cardTemplates";
 import { badgeList, statSlotsFor } from "@/lib/cardStats";
+import CardFrame from "./CardFrame";
 
 // One renderer prints every theme on the Nano canvas (750 × 1050, 5:7). The
 // zones come from the theme's coordinate map, and the five Nano layers are
@@ -95,7 +96,7 @@ export default function CardFront({ card = {}, className = "" }) {
         />
       </Zone>
 
-      {/* Z3 — overlay frame PNG from the Nano package */}
+      {/* Z3 — overlay frame: custom Nano PNG if provided, otherwise inline SVG sports-card frame */}
       {theme.overlay?.front ? (
         <Image
           src={theme.overlay.front}
@@ -104,7 +105,9 @@ export default function CardFront({ card = {}, className = "" }) {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           style={{ zIndex: 3 }}
         />
-      ) : null}
+      ) : (
+        <CardFrame themeKey={card.theme || card.style} side="front" accent={accent} />
+      )}
 
       {/* Z4 — dynamic data */}
       <Zone zone={layout.eyebrow} style={{ zIndex: 4 }}>
@@ -112,7 +115,7 @@ export default function CardFront({ card = {}, className = "" }) {
           className="block truncate"
           style={{ color: accent, fontSize: "2.6cqw", letterSpacing: "0.22em", fontWeight: 600 }}
         >
-          {theme.eyebrow}
+          {sportEyebrow(theme, card)}
         </span>
       </Zone>
 

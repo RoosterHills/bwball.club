@@ -22,7 +22,7 @@ export const CARD_TYPES = [
 export const cardTypeFor = (key) =>
   CARD_TYPES.find((type) => type.key === key) || CARD_TYPES[0];
 
-export const CARD_BADGES = [
+export const BASEBALL_BADGES = [
   "Team Captain",
   "50 Hits Club",
   "100 Hits Club",
@@ -40,6 +40,44 @@ export const CARD_BADGES = [
   "Championship Team",
   "All-Star",
 ];
+
+export const BASKETBALL_BADGES = [
+  "Team Captain",
+  "100 Points Club",
+  "250 Points Club",
+  "500 Points Club",
+  "50 Assists Club",
+  "100 Rebounds Club",
+  "3-Point Leader",
+  "Defensive MVP",
+  "Record Holder",
+  "All Tournament",
+  "State Qualifier",
+  "Championship Team",
+  "All-Star",
+];
+
+export const CARD_BADGES = [...new Set([...BASEBALL_BADGES, ...BASKETBALL_BADGES])];
+
+export const detectSport = (card = {}) => {
+  const raw = [card.sport, card.team_name, card.positions, card.style]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  if (/basketball|hoops|guard|wing|forward|center|\bpg\b|\bsg\b|\bsf\b|\bpf\b/.test(raw)) {
+    return "basketball";
+  }
+  return "baseball";
+};
+
+export const badgesForSport = (sport) =>
+  sport === "basketball" ? BASKETBALL_BADGES : BASEBALL_BADGES;
+
+export const sportEyebrow = (theme, card = {}) => {
+  const sport = detectSport(card);
+  if (theme?.eyebrowBySport?.[sport]) return theme.eyebrowBySport[sport];
+  return theme?.eyebrow || "BW BALL CLUB";
+};
 
 // Nano boxes in, percentages out.
 const zone = (x, y, w, h) => boxPct({ x, y, w, h });
@@ -77,9 +115,13 @@ export const CARD_THEMES = {
     layout: zones(),
   },
   classic_baseball: {
-    label: "Classic baseball",
-    note: "Navy, gold, letterpress",
+    label: "Classic vintage",
+    note: "Cream border, navy, gold pennant",
     eyebrow: "BIG WALNUT BASEBALL",
+    eyebrowBySport: {
+      baseball: "BIG WALNUT BASEBALL",
+      basketball: "BIG WALNUT BASKETBALL",
+    },
     surface: "linear-gradient(160deg, #0d1f3a 0%, #07101f 55%, #04080f 100%)",
     ink: "#f7f2e6",
     muted: "rgba(247, 242, 230, 0.62)",
@@ -97,9 +139,13 @@ export const CARD_THEMES = {
     }),
   },
   modern_baseball: {
-    label: "Modern baseball",
-    note: "Matte black, hairline gold",
+    label: "Chrome / Prizm",
+    note: "Matte black, metallic refractor",
     eyebrow: "CLUB SERIES",
+    eyebrowBySport: {
+      baseball: "BW BASEBALL CHROME",
+      basketball: "BW BASKETBALL PRIZM",
+    },
     surface: "linear-gradient(160deg, #1c1c21 0%, #09090b 100%)",
     ink: "#f4f1ea",
     muted: "rgba(244, 241, 234, 0.55)",

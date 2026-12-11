@@ -5,13 +5,14 @@ import {
   ChevronRight,
   Download,
   Loader2,
+  Printer,
   RotateCcw,
   Share2,
   UserRound,
 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
-import { captureCard, downloadCanvas } from "@/lib/cardExport";
+import { captureCard, downloadCanvas, exportPrintSheet } from "@/lib/cardExport";
 import FlipCard from "./FlipCard";
 import CardFront from "./CardFront";
 import CardBack from "./CardBack";
@@ -28,8 +29,10 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
   const card = cards[index] || null;
   const [back, setBack] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const nodeRef = useRef(null);
+  const frontRef = useRef(null);
+  const backRef = useRef(null);
   const { toast } = useToast();
 
   useEffect(() => setBack(false), [index, open]);
@@ -60,12 +63,29 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
     if (busy) return;
     setBusy(true);
     try {
-      downloadCanvas(await captureCard(nodeRef.current, 3), `${slug}${back ? "-back" : ""}.png`);
+      const target = back ? backRef.current : frontRef.current;
+      downloadCanvas(await captureCard(target, 3), `${slug}${back ? "-back" : ""}.png`);
       toast({ title: "Card saved", description: "The image is on your device, ready to post or print." });
     } catch {
       toast({ title: "That export didn't work", description: "Try again in a moment.", variant: "destructive" });
     } finally {
       setBusy(false);
+    }
+  };
+
+  const printSheet = async () => {
+    if (printing) return;
+    setPrinting(true);
+    try {
+      await exportPrintSheet(frontRef.current, backRef.current, `${slug}-print-sheet.pdf`);
+      toast({
+        title: "Print sheet ready",
+        description: "8.5×11 cardstock PDF saved (Page 1: Fronts, Page 2: Backs).",
+      });
+    } catch {
+      toast({ title: "Print sheet failed", description: "Try again in a moment.", variant: "destructive" });
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -138,6 +158,10 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
               Save {back ? "back" : "front"}
             </button>
+            <button type="button" onClick={printSheet} disabled={printing} className={ACTION}>
+              {printing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Printer className="h-3.5 w-3.5" />}
+              Print sheet (PDF)
+            </button>
             <button type="button" onClick={() => setShareOpen(true)} className={ACTION}>
               <Share2 className="h-3.5 w-3.5" /> Post
             </button>
@@ -155,17 +179,22 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0"
-          style={{ left: -10000, width: 360 }}
+          className="pointer-events-none absolute top-0 flex gap-4"
+          style={{ left: -10000 }}
         >
-          <div ref={nodeRef}>{back ? <CardBack card={card} stats={statsFor ? statsFor(card) : []} /> : <CardFront card={card} />}</div>
+          <div ref={frontRef} style={{ width: 360 }}>
+            <CardFront card={card} />
+          </div>
+          <div ref={backRef} style={{ width: 360 }}>
+            <CardBack card={card} stats={statsFor ? statsFor(card) : []} />
+          </div>
         </div>
 
         <CardShareDialog
           open={shareOpen}
           onOpenChange={setShareOpen}
           card={card}
-          getNode={() => nodeRef.current}
+          getNode={() => (back ? backRef.current : frontRef.current)}
         />
       </DialogContent>
     </Dialog>

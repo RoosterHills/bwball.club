@@ -92,6 +92,25 @@ export function careerValues(stats = [], keys = []) {
   return values;
 }
 
+// Season cards act as time capsules: when a card is a "season" card and
+// identifies a season or year, lock the back stat rows to that season.
+export function filterStatsForCard(card = {}, stats = []) {
+  if (card?.card_type !== "season" || !stats.length) return stats;
+  const targetSeason = String(card.season || "").trim().toLowerCase();
+  const targetYear = String(card.season_year || seasonYear(card.season || card.edition) || "").trim();
+  if (!targetSeason && !targetYear) return stats;
+
+  const matched = stats.filter((stat) => {
+    const statSeason = String(stat.season || "").trim().toLowerCase();
+    const statYear = String(stat.season_year || seasonYear(stat.season) || "").trim();
+    if (targetSeason && statSeason && statSeason === targetSeason) return true;
+    if (targetYear && statYear && statYear === targetYear) return true;
+    return false;
+  });
+
+  return matched.length ? matched : stats;
+}
+
 // Archived cards whose vault rows have gone still print the numbers they were
 // generated with.
 export function slotValues(card = {}) {

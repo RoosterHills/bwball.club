@@ -22,7 +22,7 @@ export const positionKeys = (positions = "") => {
   return keys;
 };
 
-const TYPE_KEYS = {
+const TYPE_KEYS_BASEBALL = {
   career: ["avg", "ops", "rbi", "sb"],
   season: ["avg", "ops", "rbi", "sb"],
   recruiting: ["avg", "ops", "exitVelo", "sb"],
@@ -33,11 +33,30 @@ const TYPE_KEYS = {
   senior_night: ["avg", "ops", "rbi", "sb"],
 };
 
+const TYPE_KEYS_BASKETBALL = {
+  career: ["ppg", "rpg", "ast", "fg_pct"],
+  season: ["ppg", "rpg", "ast", "fg_pct"],
+  recruiting: ["ppg", "fg_pct", "three_pct", "ast"],
+  milestone: ["pts", "ppg", "ast", "reb"],
+  record_holder: ["pts", "ppg", "three_pct", "ast"],
+  all_star: ["ppg", "rpg", "ast", "stl"],
+  championship: ["ppg", "rpg", "ast", "fg_pct"],
+  senior_night: ["ppg", "rpg", "ast", "fg_pct"],
+};
+
+const isBasketball = (positions = "", sport = "") =>
+  /basketball|hoops/i.test(String(sport || "")) ||
+  /guard|\bwing\b|forward|center|\bpg\b|\bsg\b|\bsf\b|\bpf\b/i.test(String(positions || ""));
+
 // Favorites first, then the position's numbers, then the card type's, then
 // whatever else the vault actually holds.
-export function recommendStatKeys(career = [], { positions = "", cardType = "career", favorites = [] } = {}) {
+export function recommendStatKeys(
+  career = [],
+  { positions = "", cardType = "career", favorites = [], sport = "" } = {}
+) {
   const available = new Set(career.map((entry) => entry.key));
-  const wanted = [...favorites, ...positionKeys(positions), ...(TYPE_KEYS[cardType] || [])];
+  const typeTable = isBasketball(positions, sport) ? TYPE_KEYS_BASKETBALL : TYPE_KEYS_BASEBALL;
+  const wanted = [...favorites, ...positionKeys(positions), ...(typeTable[cardType] || [])];
   const picked = [];
   wanted.forEach((key) => {
     if (picked.length >= 4 || picked.includes(key) || !available.has(key)) return;
