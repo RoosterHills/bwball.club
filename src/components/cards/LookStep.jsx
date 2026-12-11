@@ -1,5 +1,6 @@
+import { Loader2, Sparkles } from "lucide-react";
 import { CARD_BADGES, CARD_THEME_LIST } from "@/lib/cardTemplates";
-import { LABEL } from "@/lib/styles";
+import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const ACCENTS = [
@@ -7,10 +8,11 @@ const ACCENTS = [
   { label: "Athletic gold", value: "#b4841d" },
   { label: "Eagle red", value: "#b23a2f" },
   { label: "Field blue", value: "#2f6f9f" },
-  { label: "Silver", value: "#b9c2ca" },
+  { label: "Emerald", value: "#1f7a4c" },
+  { label: "Chrome silver", value: "#b9c2ca" },
 ];
 
-export default function LookStep({ draft, update }) {
+export default function LookStep({ draft, update, onDraftFact, draftingFact }) {
   const badges = draft.badges || [];
 
   const toggleBadge = (badge) => {
@@ -51,6 +53,66 @@ export default function LookStep({ draft, update }) {
         </div>
       </div>
 
+      {/* Grounded creative inputs */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="card-grad-year" className={LABEL}>
+            Graduation year / class
+          </label>
+          <input
+            id="card-grad-year"
+            type="text"
+            maxLength={10}
+            placeholder="e.g. 2029"
+            value={draft.grad_year || ""}
+            onChange={(event) => update({ grad_year: event.target.value })}
+            className={INPUT}
+          />
+        </div>
+        <div>
+          <label htmlFor="card-headline" className={LABEL}>
+            Custom headline / tagline
+          </label>
+          <input
+            id="card-headline"
+            type="text"
+            maxLength={42}
+            placeholder="e.g. Big Walnut Eagles · Spring '26"
+            value={draft.headline || ""}
+            onChange={(event) => update({ headline: event.target.value })}
+            className={INPUT}
+          />
+        </div>
+      </div>
+
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="card-back-fact" className={LABEL}>
+            Back player fact / season highlight
+          </label>
+          {onDraftFact ? (
+            <button
+              type="button"
+              onClick={onDraftFact}
+              disabled={draftingFact}
+              className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}
+            >
+              {draftingFact ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+              Draft Fact with AI Coach
+            </button>
+          ) : null}
+        </div>
+        <textarea
+          id="card-back-fact"
+          rows={3}
+          maxLength={320}
+          placeholder="1–3 sentences printed on the landscape back below the stat table..."
+          value={draft.back_fact || ""}
+          onChange={(event) => update({ back_fact: event.target.value })}
+          className={cn(INPUT, "mt-1.5 min-h-[76px] resize-y")}
+        />
+      </div>
+
       <div>
         <p className={LABEL}>Achievement badges · up to three</p>
         <div className="flex flex-wrap gap-1.5">
@@ -73,7 +135,7 @@ export default function LookStep({ draft, update }) {
       </div>
 
       <div>
-        <p className={LABEL}>Accent color</p>
+        <p className={LABEL}>Accent / foil trim color</p>
         <div className="flex flex-wrap gap-2">
           {ACCENTS.map((option) => (
             <button

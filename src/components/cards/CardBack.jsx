@@ -1,5 +1,5 @@
 import { Image } from "@/components/ui/image";
-import { sportEyebrow, themeFor, themeKeyFor } from "@/lib/cardTemplates";
+import { cardTypeFor, sportEyebrow, themeFor, themeKeyFor } from "@/lib/cardTemplates";
 import { badgeList } from "@/lib/cardStats";
 import {
   careerValues,
@@ -10,18 +10,7 @@ import {
   slotValues,
 } from "@/lib/cardSeasonStats";
 import { useTeamCrest } from "@/lib/teamCrest";
-import CardFrame from "./CardFrame";
 import TeamCrest from "./TeamCrest";
-
-const parseList = (value) => {
-  if (!value) return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
 
 const parseObject = (value) => {
   if (!value) return {};
@@ -33,19 +22,18 @@ const parseObject = (value) => {
   }
 };
 
-// The back of the card is the athlete's statistical story, laid out the way a
-// baseball card has always done it: one row per season, one column per statistic
-// the family chose, and the career line underneath. Only the seasons the creator
-// selected are printed. Every number is read from the Stats Vault at the moment
-// the card is shown, so a corrected statistic corrects every card too.
+// Authentic Topps-Style Landscape Back (1050 × 750 / 7:5) on warm collector
+// cardstock (#f7f4eb) with crisp dark ink and a team-colored outer border.
 export default function CardBack({ card = {}, stats = [], className = "" }) {
   const themeKey = themeKeyFor(card.theme || card.style);
   const theme = themeFor(themeKey);
   const accent = card.accent_color || theme.accent;
-  const timeline = parseList(card.timeline);
   const recruiting = parseObject(card.recruiting);
   const badges = badgeList(card.badges);
   const crest = useTeamCrest(card);
+  const teamBg = crest.color || "#142033";
+  const gradYear = card.grad_year || recruiting.grad || "";
+  const typeInfo = cardTypeFor(card.card_type);
 
   const picked = parseSelected(card.selected_seasons).length;
   const singleSeason = card.card_type === "season" || picked === 1;
@@ -53,186 +41,279 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
 
   const columns = columnsFor(card, scopedStats);
   const keys = columns.map((column) => column.key);
-  // The printed rows are capped at the latest seven seasons so they stay legible.
-  const rows = scopedStats.length ? seasonRows(scopedStats, keys).slice(-7) : [];
+  const rows = scopedStats.length ? seasonRows(scopedStats, keys).slice(-5) : [];
   const career = scopedStats.length ? careerValues(scopedStats, keys) : slotValues(card);
   const hasCareer = !singleSeason && keys.some((key) => career[key]);
 
   const grid = {
     display: "grid",
-    gridTemplateColumns: `1.15fr repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))`,
-    columnGap: "1.2cqw",
+    gridTemplateColumns: `2.1fr repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))`,
+    columnGap: "1cqw",
   };
 
-  const recruitingLine =
-    card.card_type === "recruiting"
-      ? [
-          recruiting.height,
-          recruiting.weight,
-          recruiting.bats || recruiting.throws
-            ? [recruiting.bats, recruiting.throws].filter(Boolean).join("/")
-            : "",
-          recruiting.primary,
-          recruiting.grad ? `Class of ${recruiting.grad}` : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : "";
+  const bioParts = [
+    card.team_name || "Big Walnut Ball Club",
+    card.positions,
+    gradYear ? `Class of ${gradYear}` : "",
+    recruiting.bats || recruiting.throws
+      ? `B/T ${[recruiting.bats, recruiting.throws].filter(Boolean).join("/")}`
+      : "",
+  ].filter(Boolean);
+
+  const seriesYear =
+    String(card.season || card.edition || "").match(/20\d{2}/)?.[0] ||
+    String(new Date().getFullYear());
+
+  const defaultFact = card.honors
+    ? `${card.player_name || "This athlete"} earned ${card.honors} while representing ${card.team_name || "Big Walnut Ball Club"}.`
+    : `${card.player_name || "This athlete"} competes with pride for ${card.team_name || "Big Walnut Ball Club"} — preserved forever in the BWBall.club community archive.`;
+
+  const factText = card.back_fact?.trim() || defaultFact;
 
   return (
     <div
-      className={`relative aspect-[5/7] overflow-hidden ${className}`}
+      className={`relative aspect-[7/5] overflow-hidden ${className}`}
       style={{
         containerType: "inline-size",
-        background: theme.surface,
-        color: theme.ink,
-        border: `1px solid ${theme.rule}`,
+        background: "#f7f4eb",
+        color: "#17171a",
+        border: `10px solid ${teamBg}`,
       }}
     >
-      <div className="relative z-10 flex h-full flex-col px-[6.5%] py-[5%]">
-        <div className="flex items-start justify-between gap-[2%]">
-          <div className="flex min-w-0 items-start gap-[3%]">
-            <div className="shrink-0" style={{ width: "13%", aspectRatio: "1 / 1" }}>
+      {/* Crisp inner cardstock rule */}
+      <div
+        className="pointer-events-none absolute"
+        style={{ inset: "1.2%", border: `1.5px solid ${accent}` }}
+      />
+
+      <div className="relative z-10 flex h-full flex-col px-[3.6%] py-[3.2%]">
+        {/* Top Header Strip: Card # box | Metallic Name Ribbon + Bio | Team Logo Panel */}
+        <div className="flex items-stretch gap-[2%]">
+          {/* Top-Left: Bold Card # + Series/Year box */}
+          <div
+            className="flex shrink-0 flex-col items-center justify-center px-[1.8%] py-[1%] text-center"
+            style={{
+              width: "14%",
+              background: "#17171a",
+              color: "#f7f4eb",
+              border: `1.5px solid ${accent}`,
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "4.6cqw",
+                fontWeight: 800,
+                lineHeight: 0.95,
+                color: accent,
+              }}
+            >
+              {card.jersey_number ? `#${card.jersey_number}` : "BW"}
+            </span>
+            <span
+              className="mt-[0.4cqw] truncate"
+              style={{ fontSize: "1.3cqw", letterSpacing: "0.14em", fontWeight: 700, opacity: 0.85 }}
+            >
+              {seriesYear} SERIES
+            </span>
+          </div>
+
+          {/* Center: Metallic gradient Name Ribbon + Team / Position / Class Year bio strip */}
+          <div className="flex min-w-0 flex-1 flex-col justify-between">
+            <div
+              className="flex items-center justify-between px-[2.4%] py-[1%]"
+              style={{
+                background: "linear-gradient(90deg, #e7e2d5 0%, #ffffff 48%, #dfd8c8 100%)",
+                borderTop: `2px solid ${teamBg}`,
+                borderBottom: `2px solid ${accent}`,
+              }}
+            >
+              <span
+                className="truncate"
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "4.5cqw",
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  textTransform: "uppercase",
+                  color: "#111216",
+                }}
+              >
+                {card.player_name || "Player"}
+              </span>
+              <span
+                className="ml-2 shrink-0"
+                style={{
+                  fontSize: "1.45cqw",
+                  fontWeight: 700,
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: teamBg,
+                }}
+              >
+                {sportEyebrow(theme, card)}
+              </span>
+            </div>
+
+            <div className="mt-[0.8cqw] flex flex-wrap items-center justify-between gap-1 px-[0.6%]">
+              <span
+                className="truncate"
+                style={{
+                  fontSize: "1.7cqw",
+                  fontWeight: 700,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: "#3a3a42",
+                }}
+              >
+                {bioParts.join("  •  ")}
+              </span>
+              {card.headline?.trim() ? (
+                <span
+                  className="truncate"
+                  style={{
+                    fontSize: "1.55cqw",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    color: teamBg,
+                  }}
+                >
+                  {card.headline.trim()}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Top-Right: Team/Club Logo inside a team-colored accent panel */}
+          <div
+            className="flex shrink-0 items-center justify-center p-[1%]"
+            style={{
+              width: "12.5%",
+              background: teamBg,
+              border: `1.5px solid ${accent}`,
+            }}
+          >
+            <div style={{ width: "86%", aspectRatio: "1 / 1" }}>
               <TeamCrest
                 logo={crest.logo}
                 color={crest.color}
                 ink={crest.ink}
                 label={crest.label}
+                sport={crest.sport}
                 accent={accent}
+                size="back"
               />
             </div>
-            <div className="min-w-0">
-              <p style={{ color: accent, fontSize: "2cqw", letterSpacing: "0.22em" }}>{sportEyebrow(theme, card)}</p>
-              <p
-                className="truncate"
-                style={{ fontFamily: "var(--font-display)", fontSize: "5.6cqw", fontWeight: 700, lineHeight: 1.02 }}
-              >
-                {card.player_name || "Player"}
-              </p>
-              <p
-                className="truncate"
-                style={{ color: theme.muted, fontSize: "2.2cqw", letterSpacing: "0.1em", textTransform: "uppercase" }}
-              >
-                {[card.team_name, card.positions].filter(Boolean).join(" · ")}
-              </p>
-            </div>
           </div>
-          {card.qr_data ? (
-            <div className="shrink-0" style={{ width: "15%" }}>
-              <div className="bg-white p-[0.6cqw]">
-                <Image
-                  src={card.qr_data}
-                  alt="QR code to the full player profile"
-                  fittingType="fill"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <p
-                className="mt-[0.7cqw] text-center"
-                style={{ color: theme.muted, fontSize: "1.45cqw", letterSpacing: "0.1em" }}
-              >
-                FULL PROFILE
-              </p>
-            </div>
-          ) : null}
         </div>
 
-        <div
-          className="mt-[3%] flex-1 overflow-hidden"
-          style={{ borderTop: `1px solid ${theme.rule}`, paddingTop: "2cqw" }}
-        >
-          <div className="flex items-baseline justify-between gap-2">
-            <p style={{ color: accent, fontSize: "1.9cqw", letterSpacing: "0.2em" }}>
-              {singleSeason ? "SEASON TIME CAPSULE" : "SEASON BY SEASON"}
-            </p>
-            <p style={{ color: theme.muted, fontSize: "1.55cqw", letterSpacing: "0.1em" }}>
-              {singleSeason ? "LOCKED SEASON" : picked ? `${picked} SEASONS` : "CAREER TOTALS & AVERAGES"}
-            </p>
+        {/* Full-Width Stat Table */}
+        <div className="mt-[2.2%]" style={{ border: "1px solid rgba(23,23,26,0.22)" }}>
+          {/* Bold team-color column header bar */}
+          <div
+            className="px-[2%] py-[0.85cqw]"
+            style={{ ...grid, background: teamBg, color: "#ffffff" }}
+          >
+            <span style={{ fontSize: "1.5cqw", fontWeight: 700, letterSpacing: "0.14em" }}>
+              SEASON &amp; CLUB
+            </span>
+            {columns.map((column) => (
+              <span
+                key={column.key}
+                className="truncate text-center"
+                style={{ fontSize: "1.5cqw", fontWeight: 700, letterSpacing: "0.12em" }}
+              >
+                {column.short}
+              </span>
+            ))}
           </div>
 
-          {columns.length ? (
-            <>
-              <div className="mt-[1.4cqw]" style={grid}>
-                <span style={{ color: theme.muted, fontSize: "1.7cqw", letterSpacing: "0.1em" }}>YEAR</span>
+          {/* Alternating light rows */}
+          {columns.length && rows.length ? (
+            rows.map((row, idx) => (
+              <div
+                key={row.id}
+                className="px-[2%] py-[0.7cqw]"
+                style={{
+                  ...grid,
+                  background: idx % 2 === 0 ? "#ffffff" : "#efeae0",
+                  borderTop: "1px solid rgba(23,23,26,0.08)",
+                }}
+              >
+                <span className="truncate" style={{ fontSize: "1.75cqw", fontWeight: 600, color: "#1d1e24" }}>
+                  {[row.season || row.year, row.team_name].filter(Boolean).join(" · ") || "Season"}
+                </span>
                 {columns.map((column) => (
                   <span
                     key={column.key}
                     className="truncate text-center"
-                    style={{ color: theme.muted, fontSize: "1.7cqw", letterSpacing: "0.1em" }}
+                    style={{ fontFamily: "var(--font-mono)", fontSize: "1.85cqw", fontWeight: 600 }}
                   >
-                    {column.short}
+                    {row.values[column.key] || "—"}
                   </span>
                 ))}
               </div>
-
-              {rows.length ? (
-                rows.map((row) => (
-                  <div key={row.id} className="py-[0.55cqw]" style={grid}>
-                    <span
-                      className="truncate"
-                      style={{ fontFamily: "var(--font-mono)", fontSize: "2.1cqw", color: accent }}
-                    >
-                      {row.year || row.season || "—"}
-                    </span>
-                    {columns.map((column) => (
-                      <span
-                        key={column.key}
-                        className="truncate text-center"
-                        style={{ fontFamily: "var(--font-mono)", fontSize: "2.3cqw" }}
-                      >
-                        {row.values[column.key] || "—"}
-                      </span>
-                    ))}
-                  </div>
-                ))
-              ) : (
-                <p className="mt-[1cqw]" style={{ color: theme.muted, fontSize: "2cqw", lineHeight: 1.4 }}>
-                  Season rows print here once the vault holds this athlete's numbers.
-                </p>
-              )}
-
-              {hasCareer ? (
-                <div className="mt-[0.6cqw] pt-[0.9cqw]" style={{ ...grid, borderTop: `1px solid ${theme.rule}` }}>
-                  <span style={{ fontSize: "2.1cqw", fontWeight: 700, letterSpacing: "0.1em", color: accent }}>
-                    CAREER
-                  </span>
-                  {columns.map((column) => (
-                    <span
-                      key={column.key}
-                      className="truncate text-center"
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "2.4cqw",
-                        fontWeight: 700,
-                        color: accent,
-                      }}
-                    >
-                      {career[column.key] || "—"}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </>
+            ))
           ) : (
-            <p className="mt-[1.4cqw]" style={{ color: theme.muted, fontSize: "2.1cqw", lineHeight: 1.4 }}>
-              No statistics chosen for this card. The record and the timeline still tell the story.
-            </p>
+            <div className="bg-white px-[2%] py-[1.2cqw] text-center">
+              <span style={{ fontSize: "1.65cqw", color: "#5c5c66" }}>
+                Season statistics print here once numbers are imported into the Stats Vault.
+              </span>
+            </div>
           )}
+
+          {/* Solid dark CAREER / SELECTED TOTALS summary bar */}
+          {columns.length && (hasCareer || singleSeason) ? (
+            <div
+              className="px-[2%] py-[0.85cqw]"
+              style={{ ...grid, background: "#17171a", color: "#f7f4eb" }}
+            >
+              <span style={{ fontSize: "1.55cqw", fontWeight: 800, letterSpacing: "0.14em", color: accent }}>
+                {singleSeason ? "SEASON TOTALS" : picked ? `SELECTED TOTALS (${picked})` : "CAREER TOTALS"}
+              </span>
+              {columns.map((column) => (
+                <span
+                  key={column.key}
+                  className="truncate text-center"
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "1.9cqw",
+                    fontWeight: 800,
+                    color: "#ffffff",
+                  }}
+                >
+                  {singleSeason ? rows[0]?.values[column.key] || career[column.key] || "—" : career[column.key] || "—"}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
 
-        {badges.length ? (
-          <div className="mt-[2%]" style={{ borderTop: `1px solid ${theme.rule}`, paddingTop: "1.8cqw" }}>
-            <p style={{ color: accent, fontSize: "1.9cqw", letterSpacing: "0.2em" }}>ACHIEVEMENTS</p>
-            <div className="mt-[1cqw] flex flex-wrap gap-[0.9cqw]">
+        {/* Human-Written Player Highlight / Fact Box */}
+        <div className="mt-[2%] flex flex-1 flex-col items-center justify-center px-[4%] text-center">
+          <p
+            style={{
+              fontSize: "1.9cqw",
+              lineHeight: 1.42,
+              color: "#22232a",
+              fontStyle: "italic",
+            }}
+          >
+            {factText}
+          </p>
+          {badges.length ? (
+            <div className="mt-[1.1cqw] flex flex-wrap justify-center gap-[0.9cqw]">
               {badges.map((badge) => (
                 <span
                   key={badge}
                   style={{
+                    background: "#ece6d6",
                     border: `1px solid ${accent}`,
-                    color: accent,
-                    fontSize: "1.85cqw",
-                    padding: "0.35cqw 0.9cqw",
-                    letterSpacing: "0.08em",
+                    color: "#17171a",
+                    fontSize: "1.35cqw",
+                    fontWeight: 700,
+                    padding: "0.25cqw 0.9cqw",
+                    letterSpacing: "0.1em",
                     textTransform: "uppercase",
                   }}
                 >
@@ -240,47 +321,40 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
                 </span>
               ))}
             </div>
-          </div>
-        ) : null}
-
-        <div className="mt-[2%]" style={{ borderTop: `1px solid ${theme.rule}`, paddingTop: "1.8cqw" }}>
-          <p style={{ color: accent, fontSize: "1.9cqw", letterSpacing: "0.2em" }}>CAREER TIMELINE</p>
-          <ul className="mt-[0.9cqw] space-y-[0.5cqw]">
-            {timeline.length ? (
-              timeline.slice(0, 4).map((entry) => (
-                <li key={entry.id || `${entry.season}-${entry.teamName}`} className="flex items-baseline gap-[1.6cqw]">
-                  <span className="shrink-0" style={{ fontFamily: "var(--font-mono)", fontSize: "2cqw", color: accent }}>
-                    {entry.year || entry.season}
-                  </span>
-                  <span className="min-w-0 truncate" style={{ fontSize: "2.2cqw" }}>
-                    {entry.teamName || entry.level || "Big Walnut Ball Club"}
-                  </span>
-                </li>
-              ))
-            ) : (
-              <li style={{ color: theme.muted, fontSize: "2cqw" }}>
-                Season history appears here once statistics are imported.
-              </li>
-            )}
-          </ul>
+          ) : null}
         </div>
 
-        {recruitingLine ? (
-          <p className="mt-[1.6%] truncate" style={{ color: theme.muted, fontSize: "1.85cqw", letterSpacing: "0.08em" }}>
-            {recruitingLine}
-          </p>
-        ) : null}
+        {/* Crisp BWBALL.CLUB archive footer + optional compact QR code */}
+        <div
+          className="mt-auto flex items-center justify-between pt-[1.1cqw]"
+          style={{ borderTop: "1px solid rgba(23,23,26,0.18)" }}
+        >
+          <div className="flex items-center gap-[1.8cqw]">
+            <span style={{ fontSize: "1.45cqw", fontWeight: 800, letterSpacing: "0.16em", color: teamBg }}>
+              BWBALL.CLUB
+            </span>
+            <span style={{ fontSize: "1.35cqw", fontWeight: 600, letterSpacing: "0.12em", color: "#5c5c66", textTransform: "uppercase" }}>
+              {card.edition || typeInfo.edition} · COMMUNITY ARCHIVE
+            </span>
+          </div>
 
-        <div className="mt-auto flex items-center justify-between pt-[1.6cqw]" style={{ borderTop: `1px solid ${theme.rule}` }}>
-          <span style={{ color: theme.muted, fontSize: "1.75cqw", letterSpacing: "0.16em" }}>BWBALL.CLUB</span>
-          <span style={{ color: accent, fontSize: "1.75cqw", letterSpacing: "0.16em" }}>
-            {card.edition || "BW Ball Club"}
-          </span>
+          {card.qr_data ? (
+            <div className="flex items-center gap-[1cqw]">
+              <span style={{ fontSize: "1.2cqw", letterSpacing: "0.12em", color: "#5c5c66", fontWeight: 700 }}>
+                SCAN PROFILE
+              </span>
+              <div className="bg-white p-[0.3cqw]" style={{ width: "5.2cqw", height: "5.2cqw", border: "1px solid rgba(0,0,0,0.18)" }}>
+                <Image
+                  src={card.qr_data}
+                  alt="QR code to full player profile"
+                  fittingType="fill"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
-
-      {/* Frame for the back of the card (SVG), drawn behind the printed content */}
-      <CardFrame themeKey={themeKey} side="back" accent={accent} />
     </div>
   );
 }

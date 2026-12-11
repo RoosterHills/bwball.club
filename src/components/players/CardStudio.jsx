@@ -61,7 +61,7 @@ export default function CardStudio({
 }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { teams, brands } = useSiteData();
+  const { organization, teams, brands } = useSiteData();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState(null);
   const [gallery, setGallery] = useState([]);
@@ -71,6 +71,7 @@ export default function CardStudio({
   const [reviewingCard, setReviewingCard] = useState(false);
   const [coachNote, setCoachNote] = useState("");
   const [askingCoach, setAskingCoach] = useState(false);
+  const [draftingFact, setDraftingFact] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -170,6 +171,9 @@ export default function CardStudio({
       photo_zoom: 1,
       photo_offset_y: 0,
       show_front_stats: false,
+      grad_year: player.graduation_year || "",
+      headline: "",
+      back_fact: "",
       stat_slots: slotsFromKeys(
         initialCareer,
         recommendStatKeys(initialCareer, { positions: player.positions, cardType, favorites, sport: player.sport })
@@ -285,6 +289,31 @@ export default function CardStudio({
     }
   };
 
+  const draftFactWithCoach = async () => {
+    if (!draft || !player) return;
+    setDraftingFact(true);
+    try {
+      const response = await base44.functions.invoke("cardCoach", {
+        action: "draftFact",
+        name: player.name || "",
+        teamName: teamLabel || "",
+        positions: player.positions || "",
+        cardType: draft.card_type,
+        season: timeline[timeline.length - 1]?.season || player.season || "",
+        gradYear: draft.grad_year || player.graduation_year || "",
+        stats: (draft.stat_slots || []).map((slot) => `${slot.short}: ${slot.value}`),
+        badges: draft.badges || [],
+      });
+      if (response.data?.fact) {
+        update({ back_fact: response.data.fact });
+      }
+    } catch {
+      toast({ title: "The coach couldn't draft a fact right now", variant: "destructive" });
+    } finally {
+      setDraftingFact(false);
+    }
+  };
+
   const uploadPhoto = async (file) => {
     setUploading(true);
     try {
@@ -350,7 +379,7 @@ export default function CardStudio({
 
       const type = cardTypeFor(draft.card_type);
       const slots = draft.stat_slots || [];
-      const crest = crestFor({ team: player.team, team_name: teamLabel }, { teams, brands });
+      const crest = crestFor({ team: player.team, team_name: teamLabel }, { organization, teams, brands });
       const record = await base44.entities.TradingCard.create({
         player: player.id,
         player_name: player.name,
@@ -384,6 +413,9 @@ export default function CardStudio({
         photo_zoom: Number(draft.photo_zoom) || 1,
         photo_offset_y: Number(draft.photo_offset_y) || 0,
         show_front_stats: Boolean(draft.show_front_stats),
+        grad_year: draft.grad_year || "",
+        headline: draft.headline || "",
+        back_fact: draft.back_fact || "",
         team_logo: crest.logo || "",
         team_color: crest.color || "",
         generated_by_email: user?.email || "",
@@ -518,7 +550,14 @@ export default function CardStudio({
                     coachNote={coachNote}
                   />
                 ) : null}
-                {step === 3 ? <LookStep draft={draft} update={update} /> : null}
+                {step === 3 ? (
+                  <LookStep
+                    draft={draft}
+                    update={update}
+                    onDraftFact={draftFactWithCoach}
+                    draftingFact={draftingFact}
+                  />
+                ) : null}
                 {step === 4 ? (
                   <ReviewStep
                     review={cardReview}

@@ -129,12 +129,20 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
               <ChevronLeft className="h-6 w-6" />
             </button>
 
-            <div style={{ height: "min(70vh, 720px)", aspectRatio: "5 / 7" }} className="max-w-[92vw]">
+            <div
+              style={
+                back
+                  ? { width: "min(86vw, 760px)", aspectRatio: "7 / 5" }
+                  : { height: "min(70vh, 720px)", aspectRatio: "5 / 7" }
+              }
+              className="max-h-[72vh] max-w-[92vw] transition-all duration-200"
+            >
               <FlipCard
                 card={card}
                 stats={statsFor ? statsFor(card) : []}
                 flipped={back}
                 onFlippedChange={setBack}
+                uprightBack
                 className="h-full"
               />
             </div>
@@ -182,10 +190,10 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
           className="pointer-events-none absolute top-0 flex gap-4"
           style={{ left: -10000 }}
         >
-          <div ref={frontRef} style={{ width: 360 }}>
+          <div ref={frontRef} style={{ width: 375 }}>
             <CardFront card={card} />
           </div>
-          <div ref={backRef} style={{ width: 360 }}>
+          <div ref={backRef} style={{ width: 525 }}>
             <CardBack card={card} stats={statsFor ? statsFor(card) : []} />
           </div>
         </div>

@@ -203,6 +203,18 @@
       "default": false,
       "description": "Print three key stats across the bottom of the card front"
     },
+    "grad_year": {
+      "type": "string",
+      "description": "Graduation year / class printed on the card, e.g. 2029"
+    },
+    "headline": {
+      "type": "string",
+      "description": "Optional custom tagline or headline printed on the card"
+    },
+    "back_fact": {
+      "type": "string",
+      "description": "Short 1-3 sentence player highlight or fact printed on the landscape card back"
+    },
     "generated_by_email": {
       "type": "string",
       "description": "Family member or coach who generated the card"

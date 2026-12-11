@@ -162,6 +162,26 @@ Return the 1-based position of the best photo (1 for the first attachment, 2 for
       });
     }
 
+    if (action === 'draftFact') {
+      const statsList = listOf(body.stats, 8);
+      const badgesList = listOf(body.badges, 4);
+      const reply = await base44.asServiceRole.integrations.Core.InvokeLLM({
+        prompt: `You are writing the back-of-card highlight blurb for a youth sports trading card on BWBall.club (Big Walnut baseball & basketball).
+
+Player: ${clip(body.name, 80) || 'Player'}
+Team: ${clip(body.teamName, 80) || 'Big Walnut Ball Club'}
+Positions: ${clip(body.positions, 80) || 'Athlete'}
+Card type: ${clip(body.cardType, 40) || 'career'}
+Season / Class: ${clip(body.season, 60) || 'Current season'}${body.gradYear ? ` · Class of ${clip(body.gradYear, 12)}` : ''}
+Verified stats on this card: ${statsList.join(', ') || 'none selected'}
+Badges/honors: ${badgesList.join(', ') || 'none'}
+
+Write 1 to 2 crisp, upbeat sentences in classic Topps trading-card back style celebrating this athlete. Keep it under 42 words. Only mention numbers that appear in the verified stats list above — never invent stats, games, or awards. Return ONLY the blurb text with no quotes.`,
+      });
+      const fact = clip(typeof reply === 'string' ? reply : String(reply || ''), 320).replace(/^["']|["']$/g, '');
+      return Response.json({ fact });
+    }
+
     if (action === 'chat') {
       const messages = Array.isArray(body.messages)
         ? body.messages
@@ -172,14 +192,19 @@ Return the 1-based position of the best photo (1 for the first attachment, 2 for
       if (!messages) return Response.json({ error: 'No message' }, { status: 400 });
 
       const reply = await base44.asServiceRole.integrations.Core.InvokeLLM({
-        prompt: `You are the Trading Card Coach for BWBall.club, a youth baseball club. You help players, parents, grandparents and coaches build premium collectible trading cards.
+        prompt: `You are the Trading Card Coach for BWBall.club, a community youth baseball and basketball club. You help players, parents, grandparents and coaches build collectible trading cards.
 
 The person you are helping is working on ${clip(body.name, 80) || 'a player'}, card type ${clip(body.cardType, 40) || 'career'}, positions ${clip(body.positions, 80) || 'not recorded'}.
 Statistics available in the club vault: ${listOf(body.availableStats, 20).join(', ') || 'none yet'}.
-Card types available: career, season, recruiting, milestone, record_holder, all_star, championship, senior_night, alumni.
-Themes available: BW Ball Club signature, classic baseball, modern baseball, recruiting showcase, All-Star, record holder.
 
-Answer in plain, warm, simple language a 12-year-old and their grandparents both understand. Keep it under 90 words. Give one clear recommendation, and never invent statistics that are not in the vault. If you suggest a change, say exactly which button to use in the card studio.
+ONLY refer to the real tabs and buttons in this Card Studio (never invent controls or features):
+- 1. Type: choose from Career, Season, Recruiting, Milestone, Record holder, All-Star, Championship, Senior night, Alumni.
+- 2. Photo: pick from Profile & tagged or Gallery, Upload a photo, tap "Coach, choose", pick Crop (Headshot / Action / Full body), and adjust Zoom & Pan Up/Down sliders.
+- 3. Stats: pick Seasons on the back (single or multiple), toggle "Front of card" 3 key stats, tap "Coach's picks", or choose up to 4 stats from the vault.
+- 4. Look: choose a Card theme (BW Ball Club signature, Classic vintage, Chrome / Prizm, Recruiting showcase, All-Star, Record holder), Achievement badges (up to 3), Graduation Year / Class, Custom Headline / Tagline, Back Player Fact (or tap "Draft Fact with AI Coach"), and Accent / Foil Trim Color.
+- 5. Review: review the card score, Generate card, and download PNGs.
+
+Answer in plain, warm, simple language a 12-year-old and their grandparents both understand. Keep it under 90 words. Give one clear recommendation, and never invent statistics that are not in the vault.
 
 Conversation so far:
 ${messages}

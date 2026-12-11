@@ -66,10 +66,28 @@ const drawTrimMarks = (pdf, x, y, w, h) => {
   pdf.line(x + w, y + h + 0.02, x + w, y + h + len);
 };
 
+// Rotate a landscape canvas 90deg clockwise into a portrait canvas so the
+// 7:5 landscape back aligns 1:1 behind the 5:7 portrait front on a print sheet.
+const rotate90Clockwise = (source) => {
+  const rotated = document.createElement("canvas");
+  rotated.width = source.height;
+  rotated.height = source.width;
+  const ctx = rotated.getContext("2d");
+  ctx.translate(rotated.width, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(source, 0, 0);
+  return rotated;
+};
+
 export async function exportPrintSheet(frontNode, backNode, filename = "bwball-print-sheet.pdf") {
   const frontCanvas = await captureCard(frontNode, 4);
   const frontData = frontCanvas.toDataURL("image/png");
-  const backData = backNode ? (await captureCard(backNode, 4)).toDataURL("image/png") : null;
+  let backData = null;
+  if (backNode) {
+    const rawBack = await captureCard(backNode, 4);
+    const alignedBack = rawBack.width > rawBack.height ? rotate90Clockwise(rawBack) : rawBack;
+    backData = alignedBack.toDataURL("image/png");
+  }
 
   const pdf = new jsPDF({ orientation: "portrait", unit: "in", format: "letter" });
   const cardW = 2.5;
