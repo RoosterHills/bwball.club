@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { useSignedImage } from "@/hooks/useSignedImage";
 import { getOriginalImageUrl, parseWixMediaUrl } from "@/components/ui/image-helpers";
+import { enhanceLowResPhoto } from "@/lib/photoClarity";
 import {
   cardTypeFor,
   detectSport,
@@ -59,7 +61,21 @@ export default function CardFront({ card = {}, className = "" }) {
   const sport = detectSport(card);
   const isHeadshot = card.crop === "headshot";
   const showFieldBg = sport === "baseball" && (isHeadshot || !rawPhoto);
-  const photo = isHeadshot && card.cutout_image ? card.cutout_image : rawPhoto;
+  const [enhancedUrl, setEnhancedUrl] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    setEnhancedUrl(null);
+    if (!rawPhoto || (isHeadshot && card.cutout_image)) return undefined;
+    enhanceLowResPhoto(rawPhoto).then((result) => {
+      if (alive && result) setEnhancedUrl(result);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [rawPhoto, isHeadshot, card.cutout_image]);
+
+  const photo = isHeadshot && card.cutout_image ? card.cutout_image : enhancedUrl || rawPhoto;
   const slots = statSlotsFor(card);
   const hasFrontStats = Boolean((theme.showStats || card.show_front_stats) && slots.length);
   const barSlots = hasFrontStats ? slots.slice(0, 3) : [];

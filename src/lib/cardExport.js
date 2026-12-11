@@ -29,7 +29,7 @@ async function waitForImages(node) {
 export async function captureCard(node, scale = 3) {
   if (!node) throw new Error("The card is still rendering");
   await waitForImages(node);
-  return html2canvas(node, {
+  const canvas = await html2canvas(node, {
     scale,
     useCORS: true,
     allowTaint: false,
@@ -37,6 +37,12 @@ export async function captureCard(node, scale = 3) {
     logging: false,
     imageTimeout: 15000,
   });
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+  }
+  return canvas;
 }
 
 export const canvasToBlob = (canvas) =>

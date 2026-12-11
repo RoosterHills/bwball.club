@@ -28,6 +28,7 @@ export default function PhotoStep({
   onPickBest,
   picking,
   removingBg,
+  photoMeta,
 }) {
   const [source, setSource] = useState("player");
   const fileInput = useRef(null);
@@ -82,6 +83,11 @@ export default function PhotoStep({
             />
           </label>
         </div>
+        {photoMeta?.isLowRes ? (
+          <p className="mt-2 border border-accent/60 bg-accent/10 px-2.5 py-2 text-[11px] leading-snug text-foreground">
+            Tip: This gallery photo is low-res ({photoMeta.width}×{photoMeta.height}px)—upload the original photo here for sharpest 300-DPI printing.
+          </p>
+        ) : null}
       </div>
 
       <div>

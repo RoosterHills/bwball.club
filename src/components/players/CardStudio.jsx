@@ -15,6 +15,7 @@ import { useSiteData } from "@/hooks/useSiteData";
 import { APP_ORIGIN, CARD_TYPES, cardTypeFor, legacyStyleFor, themeFor } from "@/lib/cardTemplates";
 import { captureCard, downloadCanvas, exportPrintSheet, fileFromCanvas } from "@/lib/cardExport";
 import { removePhotoBackground } from "@/lib/photoCutout";
+import { inspectPhoto } from "@/lib/photoClarity";
 import { getOriginalImageUrl, parseWixMediaUrl } from "@/components/ui/image-helpers";
 import CardFront from "@/components/cards/CardFront";
 import CardBack from "@/components/cards/CardBack";
@@ -78,6 +79,7 @@ export default function CardStudio({
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [removingBg, setRemovingBg] = useState(false);
   const [cutout, setCutout] = useState(null);
+  const [photoMeta, setPhotoMeta] = useState(null);
   const [saving, setSaving] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [previewBack, setPreviewBack] = useState(false);
@@ -244,9 +246,27 @@ export default function CardStudio({
     };
   }, [open, photoKey]);
 
+  // Inspect natural resolution of the selected photo so Step 2 can warn when a
+  // small gallery image is picked instead of a full-resolution original.
+  const sourceImage = draft?.image || "";
+  useEffect(() => {
+    if (!open || !sourceImage) {
+      setPhotoMeta(null);
+      return undefined;
+    }
+    let alive = true;
+    const parsed = parseWixMediaUrl(sourceImage);
+    const fullUrl = parsed ? getOriginalImageUrl(sourceImage, parsed) : sourceImage;
+    inspectPhoto(fullUrl).then((meta) => {
+      if (alive) setPhotoMeta(meta);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, sourceImage]);
+
   // When Headshot crop is selected, automatically remove the photo background
   // in the browser so the player composites cleanly in front of the home field.
-  const sourceImage = draft?.image || "";
   const isHeadshotCrop = draft?.crop === "headshot";
   useEffect(() => {
     if (!open || !isHeadshotCrop || !sourceImage) {
@@ -600,6 +620,7 @@ export default function CardStudio({
                     onPickBest={pickBestPhoto}
                     picking={pickingPhoto}
                     removingBg={removingBg}
+                    photoMeta={photoMeta}
                   />
                 ) : null}
                 {step === 2 ? (
