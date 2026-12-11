@@ -2,6 +2,7 @@ import { useSignedImage } from "@/hooks/useSignedImage";
 import { getOriginalImageUrl, parseWixMediaUrl } from "@/components/ui/image-helpers";
 import {
   cardTypeFor,
+  detectSport,
   photoTransform,
   sportEyebrow,
   themeFor,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/cardTemplates";
 import { badgeList, positionAbbr, statSlotsFor } from "@/lib/cardStats";
 import { useTeamCrest } from "@/lib/teamCrest";
+import baseballFieldBg from "@/assets/card-assets/baseball-field-bg.jpg";
 import CardFrame from "./CardFrame";
 import TeamCrest from "./TeamCrest";
 
@@ -43,7 +45,11 @@ export default function CardFront({ card = {}, className = "" }) {
   const theme = themeFor(themeKey);
   const accent = card.accent_color || theme.accent;
   const signed = useSignedImage(card.photo_uri);
-  const photo = fullResUrl(signed || card.image);
+  const rawPhoto = fullResUrl(signed || card.image);
+  const sport = detectSport(card);
+  const isHeadshot = card.crop === "headshot";
+  const showFieldBg = sport === "baseball" && (isHeadshot || !rawPhoto);
+  const photo = isHeadshot && card.cutout_image ? card.cutout_image : rawPhoto;
   const slots = statSlotsFor(card);
   const hasFrontStats = Boolean((theme.showStats || card.show_front_stats) && slots.length);
   const barSlots = hasFrontStats ? slots.slice(0, 3) : [];
@@ -95,9 +101,17 @@ export default function CardFront({ card = {}, className = "" }) {
           background: theme.photoBase,
         }}
       >
+        {showFieldBg ? (
+          <img
+            src={baseballFieldBg}
+            alt=""
+            crossOrigin="anonymous"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        ) : null}
         {photo ? (
           <div
-            className="h-full w-full"
+            className="relative h-full w-full"
             style={{ transform: photoTransform(card), transformOrigin: "50% 42%" }}
           >
             <img
@@ -107,14 +121,14 @@ export default function CardFront({ card = {}, className = "" }) {
               className="h-full w-full object-cover"
             />
           </div>
-        ) : (
+        ) : !showFieldBg ? (
           <div
             className="flex h-full w-full items-center justify-center opacity-40"
             style={{ fontSize: "9cqw", fontFamily: "var(--font-display)" }}
           >
             BW
           </div>
-        )}
+        ) : null}
         {/* Subtle bottom scrim so the overlapping ribbons & badges pop cleanly */}
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0"
@@ -221,14 +235,14 @@ export default function CardFront({ card = {}, className = "" }) {
         </span>
       </div>
 
-      {/* Z5 — Bottom-Left overlapping Team/Club Logo breaking across the border corner */}
+      {/* Z5 — Bottom-Left overlapping official transparent Eagle logo breaking across the border corner */}
       <div
         className="absolute"
         style={{
           zIndex: 6,
-          left: "2.4%",
-          top: `${81.8 + shiftPct}%`,
-          width: "19.5%",
+          left: "1.6%",
+          top: `${80.6 + shiftPct}%`,
+          width: "21.8%",
           aspectRatio: "1 / 1",
         }}
       >
@@ -240,6 +254,7 @@ export default function CardFront({ card = {}, className = "" }) {
           sport={crest.sport}
           accent={accent}
           size="front"
+          frameless={crest.frameless}
         />
       </div>
 

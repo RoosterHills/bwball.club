@@ -27,6 +27,7 @@ export default function PhotoStep({
   uploading,
   onPickBest,
   picking,
+  removingBg,
 }) {
   const [source, setSource] = useState("player");
   const fileInput = useRef(null);
@@ -153,6 +154,18 @@ export default function PhotoStep({
             </button>
           ))}
         </div>
+        {draft.crop === "headshot" ? (
+          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            {removingBg ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin text-accent" />
+                Removing background to place player on the home diamond…
+              </>
+            ) : (
+              "Headshot mode removes the photo background and composites the player in front of the home field."
+            )}
+          </p>
+        ) : null}
       </div>
 
       <div>

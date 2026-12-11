@@ -14,6 +14,8 @@ import { crestFor } from "@/lib/teamCrest";
 import { useSiteData } from "@/hooks/useSiteData";
 import { APP_ORIGIN, CARD_TYPES, cardTypeFor, legacyStyleFor, themeFor } from "@/lib/cardTemplates";
 import { captureCard, downloadCanvas, exportPrintSheet, fileFromCanvas } from "@/lib/cardExport";
+import { removePhotoBackground } from "@/lib/photoCutout";
+import { getOriginalImageUrl, parseWixMediaUrl } from "@/components/ui/image-helpers";
 import CardFront from "@/components/cards/CardFront";
 import CardBack from "@/components/cards/CardBack";
 import PhotoStep from "@/components/cards/PhotoStep";
@@ -74,6 +76,8 @@ export default function CardStudio({
   const [draftingFact, setDraftingFact] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pickingPhoto, setPickingPhoto] = useState(false);
+  const [removingBg, setRemovingBg] = useState(false);
+  const [cutout, setCutout] = useState(null);
   const [saving, setSaving] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [previewBack, setPreviewBack] = useState(false);
@@ -240,6 +244,32 @@ export default function CardStudio({
     };
   }, [open, photoKey]);
 
+  // When Headshot crop is selected, automatically remove the photo background
+  // in the browser so the player composites cleanly in front of the home field.
+  const sourceImage = draft?.image || "";
+  const isHeadshotCrop = draft?.crop === "headshot";
+  useEffect(() => {
+    if (!open || !isHeadshotCrop || !sourceImage) {
+      setCutout(null);
+      setRemovingBg(false);
+      return undefined;
+    }
+    let alive = true;
+    const parsed = parseWixMediaUrl(sourceImage);
+    const fullUrl = parsed ? getOriginalImageUrl(sourceImage, parsed) : sourceImage;
+    setRemovingBg(true);
+    removePhotoBackground(fullUrl)
+      .then((result) => {
+        if (alive) setCutout(result);
+      })
+      .finally(() => {
+        if (alive) setRemovingBg(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, isHeadshotCrop, sourceImage]);
+
   const runCardReview = async () => {
     if (!draft) return;
     setReviewingCard(true);
@@ -360,7 +390,12 @@ export default function CardStudio({
     try {
       let front_uri = "";
       let back_uri = "";
+      let savedPhotoUri = draft.photo_uri || "";
       try {
+        if (draft.crop === "headshot" && cutout?.blob) {
+          const cutoutFile = new File([cutout.blob], "headshot-cutout.png", { type: "image/png" });
+          savedPhotoUri = (await base44.integrations.Core.UploadPrivateFile({ file: cutoutFile })).file_uri;
+        }
         const [frontCanvas, backCanvas] = await Promise.all([
           captureCard(frontRef.current, 2),
           captureCard(backRef.current, 2),
@@ -390,8 +425,8 @@ export default function CardStudio({
         style: legacyStyleFor(draft.theme),
         accent_color: draft.accent_color,
         media: draft.media || "",
-        image: draft.photo_uri ? "" : draft.image,
-        photo_uri: draft.photo_uri || "",
+        image: savedPhotoUri ? "" : draft.image,
+        photo_uri: savedPhotoUri,
         crop: draft.crop,
         badges: (draft.badges || []).join(","),
         stat_slots: JSON.stringify(slots),
@@ -492,6 +527,7 @@ export default function CardStudio({
     badges: (draft.badges || []).join(","),
     qr_data: qr,
     team: player.team || "",
+    cutout_image: draft.crop === "headshot" ? cutout?.objectUrl || "" : "",
   };
 
   const coachContext = {
@@ -563,6 +599,7 @@ export default function CardStudio({
                     uploading={uploading}
                     onPickBest={pickBestPhoto}
                     picking={pickingPhoto}
+                    removingBg={removingBg}
                   />
                 ) : null}
                 {step === 2 ? (

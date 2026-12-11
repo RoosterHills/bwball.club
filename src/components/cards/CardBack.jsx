@@ -196,7 +196,7 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
               border: `1.5px solid ${accent}`,
             }}
           >
-            <div style={{ width: "86%", aspectRatio: "1 / 1" }}>
+            <div style={{ width: "92%", aspectRatio: "1 / 1" }}>
               <TeamCrest
                 logo={crest.logo}
                 color={crest.color}
@@ -205,6 +205,7 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
                 sport={crest.sport}
                 accent={accent}
                 size="back"
+                frameless={crest.frameless}
               />
             </div>
           </div>
