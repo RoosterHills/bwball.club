@@ -50,6 +50,20 @@
         }
       }
     },
+    "roles": {
+      "type": "array",
+      "description": "Multi-role list: owner, admin, coach, parent, player, volunteer",
+      "items": {
+        "type": "string"
+      },
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
     "linked_teams": {
       "type": "array",
       "description": "Team record ids this member is linked to (parents, players, coaches).",

@@ -12,9 +12,9 @@ const parseEmails = (text) =>
     .map((e) => e.trim().toLowerCase())
     .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
 
-export default function SendEmailModal({ open, onOpenChange, teams = [] }) {
+export default function SendEmailModal({ open, onOpenChange, teams = [], allowProgramScope = true }) {
   const { toast } = useToast();
-  const [teamId, setTeamId] = useState("");
+  const [teamId, setTeamId] = useState(allowProgramScope ? "" : teams[0]?.id || "");
   const [recipientText, setRecipientText] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -82,7 +82,7 @@ export default function SendEmailModal({ open, onOpenChange, teams = [] }) {
               onChange={(e) => setTeamId(e.target.value)}
               className={INPUT}
             >
-              <option value="">Entire Program</option>
+              {allowProgramScope ? <option value="">Entire Program</option> : null}
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>
                   {[t.age_group, t.name].filter(Boolean).join(" ")}

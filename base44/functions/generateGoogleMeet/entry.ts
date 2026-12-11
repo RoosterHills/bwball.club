@@ -94,13 +94,23 @@ export default async function (req: Request) {
           tenant_slug: tenantSlug,
           user_email: String(user.email || '').toLowerCase(),
         })
-      ) as Array<{ can_generate_meet?: boolean; scope?: string }>;
+      ) as Array<{
+        roles?: string[];
+        team_ids?: string[];
+        can_generate_meet?: boolean;
+        scope?: string;
+      }>;
 
-      allowed = perms.some(
-        (p) =>
-          p.can_generate_meet &&
-          (p.scope === 'program' || !teamId || p.scope === teamId)
-      );
+      allowed = perms.some((p) => {
+        const roles = Array.isArray(p.roles) ? p.roles : [];
+        const teams = Array.isArray(p.team_ids) && p.team_ids.length
+          ? p.team_ids
+          : p.scope ? [p.scope] : [];
+        if (roles.includes('owner') || roles.includes('admin')) return true;
+        const inScope = !teamId || teams.includes('program') || teams.includes(teamId);
+        if (!inScope) return false;
+        return Boolean(p.can_generate_meet || roles.includes('coach'));
+      });
     }
 
     if (!allowed) {

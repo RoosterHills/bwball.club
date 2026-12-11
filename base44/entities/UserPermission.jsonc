@@ -11,32 +11,31 @@
       "type": "string",
       "description": "Lowercase email linking to the User account"
     },
+    "roles": {
+      "type": "array",
+      "description": "Multi-role list: owner, admin, coach, parent, player, volunteer",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "team_ids": {
+      "type": "array",
+      "description": "Team record ids and/or \"program\" for entire tenant",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
     "base_role": {
       "type": "string",
-      "enum": [
-        "fan",
-        "parent",
-        "player",
-        "volunteer",
-        "coach",
-        "team_admin",
-        "org_admin"
-      ],
-      "enumColors": [
-        "gray",
-        "green",
-        "purple",
-        "blue",
-        "yellow",
-        "pink",
-        "red"
-      ],
+      "description": "Optional legacy single role kept for backward compatibility",
       "default": "parent"
     },
     "scope": {
       "type": "string",
-      "default": "program",
-      "description": "\"program\" for entire tenant or a specific Team record id"
+      "description": "Optional legacy single scope kept for backward compatibility",
+      "default": "program"
     },
     "can_create_events": {
       "type": "boolean",

@@ -28,6 +28,7 @@ export default function EventEditorModal({
   onOpenChange,
   event = null,
   teams = [],
+  allowProgramScope = true,
   sports = [],
   seasons = [],
   canGenerateMeet = false,
@@ -264,7 +265,7 @@ export default function EventEditorModal({
                 onChange={(e) => set({ team_id: e.target.value })}
                 className={INPUT}
               >
-                <option value="">Entire Program</option>
+                {allowProgramScope ? <option value="">Entire Program</option> : null}
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {[t.age_group, t.name].filter(Boolean).join(" ")}

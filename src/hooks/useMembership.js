@@ -1,12 +1,16 @@
 import { useAuth } from "@/lib/AuthContext";
+import { normalizeRoles } from "@/lib/permissions";
 
 export const ACCESS_LABELS = {
   fan: "Fan",
   parent: "Parent / Guardian",
   player: "Player",
+  volunteer: "Volunteer",
   coach: "Coach",
   team_admin: "Team admin",
   org_admin: "Organization admin",
+  owner: "Owner",
+  admin: "Admin",
 };
 
 export const STATUS_LABELS = {
@@ -19,7 +23,8 @@ export const STATUS_LABELS = {
 export function useMembership() {
   const { user, isAuthenticated, isLoadingAuth } = useAuth();
 
-  const isAdmin = user?.role === "admin";
+  const roles = normalizeRoles(user || {});
+  const isAdmin = user?.role === "admin" || roles.includes("owner") || roles.includes("admin");
   const level = isAdmin ? "org_admin" : user?.access_level || "fan";
   const status = isAdmin
     ? "approved"
@@ -30,7 +35,7 @@ export function useMembership() {
 
   // Team-only content: admins, or an approved member linked to that team.
   const canViewTeam = (teamId) =>
-    !!teamId && (isAdmin || (isApproved && linkedTeams.includes(teamId)));
+    !!teamId && (isAdmin || linkedTeams.includes("program") || (isApproved && linkedTeams.includes(teamId)));
 
   return {
     user,
@@ -40,6 +45,7 @@ export function useMembership() {
     isApproved,
     status,
     level,
+    roles,
     linkedTeams,
     canViewTeam,
   };

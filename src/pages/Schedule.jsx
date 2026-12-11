@@ -9,6 +9,7 @@ import {
   MapPin,
   Plus,
   Rss,
+  ShieldCheck,
   Video,
 } from "lucide-react";
 import PageHeader from "@/components/site/PageHeader";
@@ -20,7 +21,6 @@ import { teamNameMap } from "@/lib/selectors";
 import { BTN } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
-  canViewEvent,
   eventStart,
   eventTypeColor,
   eventTypeLabel,
@@ -30,6 +30,7 @@ import EventDetailModal from "@/components/calendar/EventDetailModal";
 import SubscribeModal from "@/components/calendar/SubscribeModal";
 import EventEditorModal from "@/components/calendar/EventEditorModal";
 import SendEmailModal from "@/components/calendar/SendEmailModal";
+import PermissionsModal from "@/components/calendar/PermissionsModal";
 
 const VIEWS = [
   { key: "month", label: "Month", icon: Calendar },
@@ -68,6 +69,7 @@ export default function Schedule() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [permsOpen, setPermsOpen] = useState(false);
 
   const names = useMemo(() => teamNameMap(teams), [teams]);
   const sportById = useMemo(() => Object.fromEntries(sports.map((s) => [s.id, s.name])), [sports]);
@@ -85,7 +87,7 @@ export default function Schedule() {
   const filteredEvents = useMemo(() => {
     return events
       .filter((ev) => (ev.tenant_slug || "bwball") === "bwball")
-      .filter((ev) => canViewEvent(ev, membership))
+      .filter((ev) => perms.canViewEvent(ev))
       .filter((ev) => {
         const meta = parseMeta(ev.metadata);
         const evTeamId = meta.team_id || ev.team || "";
@@ -99,7 +101,7 @@ export default function Schedule() {
         return true;
       })
       .sort((a, b) => new Date(eventStart(a)).getTime() - new Date(eventStart(b)).getTime());
-  }, [events, membership, teamFilter, sportFilter, seasonFilter, teams, sportById]);
+  }, [events, perms, teamFilter, sportFilter, seasonFilter, teams, sportById]);
 
   const eventsByDay = useMemo(() => {
     const map = new Map();
@@ -199,6 +201,16 @@ export default function Schedule() {
             >
               <Mail className="h-3.5 w-3.5" />
               Send Team Email
+            </button>
+          ) : null}
+          {perms.isOrgAdmin ? (
+            <button
+              type="button"
+              onClick={() => setPermsOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-primary-foreground/30 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:border-accent hover:text-accent"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Permissions
             </button>
           ) : null}
         </div>
@@ -525,7 +537,8 @@ export default function Schedule() {
         open={editorOpen}
         onOpenChange={setEditorOpen}
         event={editingEvent}
-        teams={teams}
+        teams={perms.allowedTeams(teams)}
+        allowProgramScope={perms.hasProgramScope}
         sports={sports}
         seasons={seasons}
         canGenerateMeet={perms.canGenerateMeet(teamFilter === "all" ? "" : teamFilter)}
@@ -535,6 +548,13 @@ export default function Schedule() {
       <SendEmailModal
         open={emailOpen}
         onOpenChange={setEmailOpen}
+        teams={perms.allowedTeams(teams)}
+        allowProgramScope={perms.hasProgramScope}
+      />
+
+      <PermissionsModal
+        open={permsOpen}
+        onOpenChange={setPermsOpen}
         teams={teams}
       />
     </>

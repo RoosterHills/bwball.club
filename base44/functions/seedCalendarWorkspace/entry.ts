@@ -100,10 +100,50 @@ export default async function (req: Request) {
       feedsCreated += 1;
     }
 
+    // Seed/update multi-role & multi-team owner/admin permissions for bogey@subpardg.com
+    // and the invoking admin user so full program + all active teams work immediately.
+    const activeTeamIds = teams
+      .filter((t) => t.active !== false && !t.archived)
+      .map((t) => t.id);
+    const ownerEmails = [
+      'bogey@subpardg.com',
+      String(user.email || '').trim().toLowerCase(),
+    ].filter((val, idx, arr) => Boolean(val) && arr.indexOf(val) === idx);
+
+    let permissionsSeeded = 0;
+    for (const ownerEmail of ownerEmails) {
+      const existing = rows(
+        await base44.asServiceRole.entities.UserPermission.filter({
+          tenant_slug: 'bwball',
+          user_email: ownerEmail,
+        })
+      ) as Array<{ id: string }>;
+
+      const permPayload = {
+        tenant_slug: 'bwball',
+        user_email: ownerEmail,
+        roles: ['owner', 'admin', 'coach', 'parent'],
+        team_ids: ['program', ...activeTeamIds],
+        base_role: 'org_admin',
+        scope: 'program',
+        can_create_events: true,
+        can_generate_meet: true,
+        can_send_emails: true,
+      };
+
+      if (existing[0]?.id) {
+        await base44.asServiceRole.entities.UserPermission.update(existing[0].id, permPayload);
+      } else {
+        await base44.asServiceRole.entities.UserPermission.create(permPayload);
+      }
+      permissionsSeeded += 1;
+    }
+
     return Response.json({
       ok: true,
       tenants_created: tenantsCreated,
       feeds_created: feedsCreated,
+      permissions_seeded: permissionsSeeded,
     });
   } catch (error) {
     return Response.json({ error: (error as Error).message }, { status: 500 });
