@@ -1,16 +1,41 @@
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 
+// Wait for every <img> inside the capture node to finish loading & decoding so
+// html2canvas always paints the full-resolution image, never a blurry placeholder.
+async function waitForImages(node) {
+  const imgs = Array.from(node.querySelectorAll("img"));
+  await Promise.all(
+    imgs.map((img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        return typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        const done = () => {
+          img.removeEventListener("load", done);
+          img.removeEventListener("error", done);
+          resolve();
+        };
+        img.addEventListener("load", done);
+        img.addEventListener("error", done);
+      });
+    })
+  );
+}
+
 // Cards are captured from the full-resolution offscreen render (750×1050 front,
-// 1050×750 back). At scale = 2, exports are 1500×2100 (front) and 2100×1500
-// (back) — crisp 300-DPI print quality with zero graininess.
-export async function captureCard(node, scale = 2) {
+// 1050×750 back). At scale = 3, exports are 2250×3150 (front) and 3150×2250
+// (back) — true 300+ DPI print quality at 2.5"×3.5".
+export async function captureCard(node, scale = 3) {
   if (!node) throw new Error("The card is still rendering");
+  await waitForImages(node);
   return html2canvas(node, {
     scale,
     useCORS: true,
+    allowTaint: false,
     backgroundColor: null,
     logging: false,
+    imageTimeout: 15000,
   });
 }
 
@@ -47,7 +72,10 @@ export const fileFromCanvas = async (canvas, filename) => {
 };
 
 // Printable 8.5" × 11" cardstock sheet: 9 standard 2.5" × 3.5" trading cards
-// (3 × 3) with subtle corner trim marks. Page 1 = Fronts, Page 2 = Backs.
+// (3 × 3) with subtle corner trim marks.
+// Page 1 = Fronts (cols 0, 1, 2).
+// Page 2 = Landscape Backs rotated 90° clockwise into exact 2.5" × 3.5" portrait
+// slots, with columns mirrored [2, 1, 0] for long-edge duplex printing.
 const drawTrimMarks = (pdf, x, y, w, h) => {
   const len = 0.08;
   pdf.setDrawColor(165, 165, 165);
@@ -66,27 +94,31 @@ const drawTrimMarks = (pdf, x, y, w, h) => {
   pdf.line(x + w, y + h + 0.02, x + w, y + h + len);
 };
 
-// Rotate a landscape canvas 90deg clockwise into a portrait canvas so the
-// 7:5 landscape back aligns 1:1 behind the 5:7 portrait front on a print sheet.
-const rotate90Clockwise = (source) => {
+// Rotate a landscape canvas (1050×750 aspect) 90° clockwise into a portrait
+// canvas (750×1050 aspect) with high-quality image smoothing so every back fills
+// its 2.5" × 3.5" PDF slot edge-to-edge with zero blank gaps.
+const rotate90ClockwiseToPortrait = (source) => {
   const rotated = document.createElement("canvas");
   rotated.width = source.height;
   rotated.height = source.width;
   const ctx = rotated.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.translate(rotated.width, 0);
   ctx.rotate(Math.PI / 2);
-  ctx.drawImage(source, 0, 0);
+  ctx.drawImage(source, 0, 0, source.width, source.height);
   return rotated;
 };
 
 export async function exportPrintSheet(frontNode, backNode, filename = "bwball-print-sheet.pdf") {
-  const frontCanvas = await captureCard(frontNode, 2);
+  const frontCanvas = await captureCard(frontNode, 3);
   const frontData = frontCanvas.toDataURL("image/png");
+
   let backData = null;
   if (backNode) {
-    const rawBack = await captureCard(backNode, 2);
-    const alignedBack = rawBack.width > rawBack.height ? rotate90Clockwise(rawBack) : rawBack;
-    backData = alignedBack.toDataURL("image/png");
+    const rawBack = await captureCard(backNode, 3);
+    const portraitBack = rotate90ClockwiseToPortrait(rawBack);
+    backData = portraitBack.toDataURL("image/png");
   }
 
   const pdf = new jsPDF({ orientation: "portrait", unit: "in", format: "letter" });
@@ -97,22 +129,29 @@ export async function exportPrintSheet(frontNode, backNode, filename = "bwball-p
   const marginX = (8.5 - cols * cardW) / 2; // 0.5"
   const marginY = (11 - rows * cardH) / 2; // 0.25"
 
-  const renderGrid = (imgData) => {
+  // Page 1: Fronts in normal column order [0, 1, 2]
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const x = marginX + c * cardW;
+      const y = marginY + r * cardH;
+      pdf.addImage(frontData, "PNG", x, y, cardW, cardH);
+      drawTrimMarks(pdf, x, y, cardW, cardH);
+    }
+  }
+
+  // Page 2: Rotated Landscape Backs in mirrored column order [2, 1, 0] for
+  // long-edge duplex (double-sided) cardstock printing.
+  if (backData) {
+    pdf.addPage("letter", "portrait");
+    const duplexCols = [2, 1, 0];
     for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
+      for (const c of duplexCols) {
         const x = marginX + c * cardW;
         const y = marginY + r * cardH;
-        pdf.addImage(imgData, "PNG", x, y, cardW, cardH);
+        pdf.addImage(backData, "PNG", x, y, cardW, cardH);
         drawTrimMarks(pdf, x, y, cardW, cardH);
       }
     }
-  };
-
-  renderGrid(frontData);
-
-  if (backData) {
-    pdf.addPage("letter", "portrait");
-    renderGrid(backData);
   }
 
   pdf.save(filename);

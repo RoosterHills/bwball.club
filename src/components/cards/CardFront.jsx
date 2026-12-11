@@ -25,11 +25,21 @@ const parseObject = (value) => {
 };
 
 // Always resolve the full-resolution original image URL (never a small
-// compressed thumbnail) so 2x html2canvas exports stay razor-sharp at 300 DPI.
+// compressed thumbnail) so 3x html2canvas exports stay razor-sharp at 300+ DPI.
 const fullResUrl = (url) => {
   if (!url) return "";
   const parsed = parseWixMediaUrl(url);
-  return parsed ? getOriginalImageUrl(url, parsed) : url;
+  if (parsed) return getOriginalImageUrl(url, parsed);
+  try {
+    const u = new URL(url);
+    // Strip common CDN resize query params while keeping signed tokens intact
+    if (!u.searchParams.has("Signature") && !u.searchParams.has("token")) {
+      ["w", "width", "h", "height", "q", "quality", "resize"].forEach((k) => u.searchParams.delete(k));
+    }
+    return u.toString();
+  } catch {
+    return url;
+  }
 };
 
 // Authentic Topps Flagship Portrait Front (750 × 1050 / 5:7):
@@ -118,6 +128,8 @@ export default function CardFront({ card = {}, className = "" }) {
               src={photo}
               alt={card.player_name || "Player card"}
               crossOrigin="anonymous"
+              decoding="sync"
+              loading="eager"
               className="h-full w-full object-cover"
             />
           </div>
@@ -235,14 +247,14 @@ export default function CardFront({ card = {}, className = "" }) {
         </span>
       </div>
 
-      {/* Z5 — Bottom-Left overlapping official transparent Eagle logo breaking across the border corner */}
+      {/* Z5 — Bottom-Left overlapping official transparent Eagle logo (~94px on 750×1050 canvas) */}
       <div
         className="absolute"
         style={{
           zIndex: 6,
-          left: "1.6%",
-          top: `${80.6 + shiftPct}%`,
-          width: "21.8%",
+          left: "3%",
+          top: `${84.2 + shiftPct}%`,
+          width: "12.6%",
           aspectRatio: "1 / 1",
         }}
       >
@@ -263,9 +275,9 @@ export default function CardFront({ card = {}, className = "" }) {
         className="absolute flex items-center"
         style={{
           zIndex: 4,
-          left: "23.2%",
+          left: "18.8%",
           top: `${81.1 + shiftPct}%`,
-          width: "73%",
+          width: "77.2%",
           height: "8.2%",
         }}
       >
@@ -291,9 +303,9 @@ export default function CardFront({ card = {}, className = "" }) {
         className="absolute flex items-center"
         style={{
           zIndex: 4,
-          left: "23.2%",
+          left: "18.8%",
           top: `${88.8 + shiftPct}%`,
-          width: "73%",
+          width: "77.2%",
           height: "4.6%",
         }}
       >

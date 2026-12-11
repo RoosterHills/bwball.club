@@ -28,8 +28,14 @@ export default function TeamCrest({
           src={logo}
           alt={sport === "basketball" ? "Big Walnut Basketball logo" : "Big Walnut Baseball logo"}
           crossOrigin="anonymous"
+          decoding="sync"
           onError={() => setFailed(true)}
           className="h-full w-full object-contain"
+          style={
+            size === "front"
+              ? { filter: "drop-shadow(0 3px 5px rgba(0,0,0,0.55))" }
+              : undefined
+          }
         />
       </div>
     );

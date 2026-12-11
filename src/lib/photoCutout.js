@@ -25,7 +25,7 @@ const colorDist = (r1, g1, b1, r2, g2, b2) =>
 async function canvasCutout(imageUrl) {
   try {
     const img = await loadImage(imageUrl);
-    const maxDim = 900;
+    const maxDim = 2400;
     const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
     const w = Math.max(1, Math.round((img.naturalWidth || 600) * scale));
     const h = Math.max(1, Math.round((img.naturalHeight || 600) * scale));

@@ -99,14 +99,14 @@ export default function ReviewStep({
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <button
             type="button"
-            onClick={() => onDownload("front", 2)}
+            onClick={() => onDownload("front", 3)}
             className={cn(BTN.ghost, "px-2.5 py-2 text-[10px]")}
           >
             <Download className="h-3 w-3" /> Download Front (PNG)
           </button>
           <button
             type="button"
-            onClick={() => onDownload("back", 2)}
+            onClick={() => onDownload("back", 3)}
             className={cn(BTN.ghost, "px-2.5 py-2 text-[10px]")}
           >
             <Download className="h-3 w-3" /> Download Back (PNG)

@@ -64,7 +64,7 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
     setBusy(true);
     try {
       const target = side === "back" ? backRef.current : frontRef.current;
-      downloadCanvas(await captureCard(target, 2), `${slug}${side === "back" ? "-back" : "-front"}.png`);
+      downloadCanvas(await captureCard(target, 3), `${slug}${side === "back" ? "-back" : "-front"}.png`);
       toast({
         title: `${side === "back" ? "Back" : "Front"} PNG saved`,
         description: "Full 300-DPI print-ready image saved to your device.",

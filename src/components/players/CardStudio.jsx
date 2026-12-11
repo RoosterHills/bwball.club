@@ -468,7 +468,7 @@ export default function CardStudio({
     }
   };
 
-  const download = async (kind, scale = 2) => {
+  const download = async (kind, scale = 3) => {
     const slug = String(player?.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     try {
       if (kind === "back") {
