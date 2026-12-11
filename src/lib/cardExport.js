@@ -1,10 +1,10 @@
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 
-// Cards are captured from the live render, so every export matches exactly what
-// the family approved on screen. Scale sets the output size: 1 is the mobile
-// share file, 3 the full PNG, 4 the print file.
-export async function captureCard(node, scale = 3) {
+// Cards are captured from the full-resolution offscreen render (750×1050 front,
+// 1050×750 back). At scale = 2, exports are 1500×2100 (front) and 2100×1500
+// (back) — crisp 300-DPI print quality with zero graininess.
+export async function captureCard(node, scale = 2) {
   if (!node) throw new Error("The card is still rendering");
   return html2canvas(node, {
     scale,
@@ -80,11 +80,11 @@ const rotate90Clockwise = (source) => {
 };
 
 export async function exportPrintSheet(frontNode, backNode, filename = "bwball-print-sheet.pdf") {
-  const frontCanvas = await captureCard(frontNode, 4);
+  const frontCanvas = await captureCard(frontNode, 2);
   const frontData = frontCanvas.toDataURL("image/png");
   let backData = null;
   if (backNode) {
-    const rawBack = await captureCard(backNode, 4);
+    const rawBack = await captureCard(backNode, 2);
     const alignedBack = rawBack.width > rawBack.height ? rotate90Clockwise(rawBack) : rawBack;
     backData = alignedBack.toDataURL("image/png");
   }

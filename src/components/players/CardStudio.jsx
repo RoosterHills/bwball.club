@@ -13,7 +13,7 @@ import { filterStatsForCard, parseSelected, seasonOptionsFrom } from "@/lib/card
 import { crestFor } from "@/lib/teamCrest";
 import { useSiteData } from "@/hooks/useSiteData";
 import { APP_ORIGIN, CARD_TYPES, cardTypeFor, legacyStyleFor, themeFor } from "@/lib/cardTemplates";
-import { captureCard, downloadCanvas, fileFromCanvas } from "@/lib/cardExport";
+import { captureCard, downloadCanvas, exportPrintSheet, fileFromCanvas } from "@/lib/cardExport";
 import CardFront from "@/components/cards/CardFront";
 import CardBack from "@/components/cards/CardBack";
 import PhotoStep from "@/components/cards/PhotoStep";
@@ -75,6 +75,8 @@ export default function CardStudio({
   const [uploading, setUploading] = useState(false);
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [previewBack, setPreviewBack] = useState(false);
   const [generated, setGenerated] = useState(null);
   const [qr, setQr] = useState("");
   const frontRef = useRef(null);
@@ -360,8 +362,8 @@ export default function CardStudio({
       let back_uri = "";
       try {
         const [frontCanvas, backCanvas] = await Promise.all([
-          captureCard(frontRef.current, 3),
-          captureCard(backRef.current, 3),
+          captureCard(frontRef.current, 2),
+          captureCard(backRef.current, 2),
         ]);
         const [frontFile, backFile] = await Promise.all([
           fileFromCanvas(frontCanvas, "front.png"),
@@ -431,7 +433,7 @@ export default function CardStudio({
     }
   };
 
-  const download = async (kind, scale) => {
+  const download = async (kind, scale = 2) => {
     const slug = String(player?.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     try {
       if (kind === "back") {
@@ -445,6 +447,23 @@ export default function CardStudio({
         description: "Try again in a moment.",
         variant: "destructive",
       });
+    }
+  };
+
+  const printSheet = async () => {
+    if (printing) return;
+    setPrinting(true);
+    const slug = String(player?.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    try {
+      await exportPrintSheet(frontRef.current, backRef.current, `${slug}-print-sheet.pdf`);
+      toast({
+        title: "Print sheet ready",
+        description: "8.5×11 cardstock PDF saved (Page 1: Fronts, Page 2: Backs).",
+      });
+    } catch {
+      toast({ title: "Print sheet failed", description: "Try again in a moment.", variant: "destructive" });
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -509,14 +528,25 @@ export default function CardStudio({
               ))}
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
-              <div className="order-2 mx-auto w-full max-w-[280px] space-y-3 sm:order-1 sm:max-w-none">
-                <div ref={frontRef}>
-                  <CardFront card={previewCard} />
+            <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
+              <div className="order-2 mx-auto w-full max-w-[300px] space-y-2.5 sm:order-1 sm:max-w-none">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {previewBack ? "Back (Landscape)" : "Front (Portrait)"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewBack((current) => !current)}
+                    className="border border-border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/75 transition-colors hover:border-accent hover:text-accent"
+                  >
+                    Flip {previewBack ? "to Front" : "to Back"}
+                  </button>
                 </div>
-                <div ref={backRef}>
+                {previewBack ? (
                   <CardBack card={previewCard} stats={stats} />
-                </div>
+                ) : (
+                  <CardFront card={previewCard} />
+                )}
               </div>
 
               <div className="order-1 min-w-0 sm:order-2">
@@ -567,6 +597,10 @@ export default function CardStudio({
                     saving={saving}
                     generated={generated}
                     onDownload={download}
+                    onPrintSheet={printSheet}
+                    printing={printing}
+                    previewBack={previewBack}
+                    onTogglePreview={() => setPreviewBack((current) => !current)}
                   />
                 ) : null}
               </div>
@@ -595,6 +629,20 @@ export default function CardStudio({
           {/* The coach comes first on a phone: it is the way through the studio. */}
           <div className="order-1 lg:order-2">
             <CoachPanel context={coachContext} />
+          </div>
+        </div>
+
+        {/* Full-resolution offscreen Nano export nodes: 750×1050 Front, 1050×750 Back (×2 = 1500×2100 / 2100×1500) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 flex gap-6"
+          style={{ left: -12000 }}
+        >
+          <div ref={frontRef} style={{ width: 750 }}>
+            <CardFront card={previewCard} />
+          </div>
+          <div ref={backRef} style={{ width: 1050 }}>
+            <CardBack card={previewCard} stats={stats} />
           </div>
         </div>
       </DialogContent>

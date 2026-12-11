@@ -59,13 +59,16 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")}-${card.card_type || "card"}`;
 
-  const download = async () => {
+  const downloadSide = async (side) => {
     if (busy) return;
     setBusy(true);
     try {
-      const target = back ? backRef.current : frontRef.current;
-      downloadCanvas(await captureCard(target, 3), `${slug}${back ? "-back" : ""}.png`);
-      toast({ title: "Card saved", description: "The image is on your device, ready to post or print." });
+      const target = side === "back" ? backRef.current : frontRef.current;
+      downloadCanvas(await captureCard(target, 2), `${slug}${side === "back" ? "-back" : "-front"}.png`);
+      toast({
+        title: `${side === "back" ? "Back" : "Front"} PNG saved`,
+        description: "Full 300-DPI print-ready image saved to your device.",
+      });
     } catch {
       toast({ title: "That export didn't work", description: "Try again in a moment.", variant: "destructive" });
     } finally {
@@ -162,13 +165,21 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 px-4 py-4">
-            <button type="button" onClick={download} disabled={busy} className={ACTION}>
+            <button type="button" onClick={() => setBack((current) => !current)} className={ACTION}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              Flip {back ? "to Front" : "to Back"}
+            </button>
+            <button type="button" onClick={() => downloadSide("front")} disabled={busy} className={ACTION}>
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              Save {back ? "back" : "front"}
+              Download Front (PNG)
+            </button>
+            <button type="button" onClick={() => downloadSide("back")} disabled={busy} className={ACTION}>
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+              Download Back (PNG)
             </button>
             <button type="button" onClick={printSheet} disabled={printing} className={ACTION}>
               {printing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Printer className="h-3.5 w-3.5" />}
-              Print sheet (PDF)
+              Print Front &amp; Back Sheet (PDF)
             </button>
             <button type="button" onClick={() => setShareOpen(true)} className={ACTION}>
               <Share2 className="h-3.5 w-3.5" /> Post
@@ -187,13 +198,13 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 flex gap-4"
-          style={{ left: -10000 }}
+          className="pointer-events-none fixed top-0 flex gap-6"
+          style={{ left: -12000 }}
         >
-          <div ref={frontRef} style={{ width: 375 }}>
+          <div ref={frontRef} style={{ width: 750 }}>
             <CardFront card={card} />
           </div>
-          <div ref={backRef} style={{ width: 525 }}>
+          <div ref={backRef} style={{ width: 1050 }}>
             <CardBack card={card} stats={statsFor ? statsFor(card) : []} />
           </div>
         </div>

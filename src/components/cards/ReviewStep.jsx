@@ -1,4 +1,4 @@
-import { Download, Loader2, Sparkles } from "lucide-react";
+import { Download, Loader2, Printer, RotateCcw, Sparkles } from "lucide-react";
 import { BTN, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +19,27 @@ export default function ReviewStep({
   saving,
   generated,
   onDownload,
+  onPrintSheet,
+  printing,
+  previewBack,
+  onTogglePreview,
 }) {
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-secondary/30 px-3 py-2.5">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          Previewing: {previewBack ? "Landscape Back (7:5)" : "Portrait Front (5:7)"}
+        </span>
+        <button
+          type="button"
+          onClick={onTogglePreview}
+          className={cn(BTN.ghost, "px-2.5 py-1.5 text-[10px]")}
+        >
+          <RotateCcw className="h-3 w-3" />
+          Flip Front / Back
+        </button>
+      </div>
+
       <div className="border border-border bg-secondary/40 p-3">
         <div className="flex items-center justify-between gap-2">
           <p className={LABEL}>Coach's card review</p>
@@ -76,31 +94,43 @@ export default function ReviewStep({
         {saving ? "Generating card" : generated ? "Generate another copy" : "Generate the card"}
       </button>
 
-      {generated ? (
-        <div className="border border-border p-3">
-          <p className={LABEL}>Downloads</p>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              ["Front PNG", "front", 3],
-              ["Back PNG", "back", 3],
-              ["Print quality", "print", 4],
-              ["Mobile share", "share", 1],
-            ].map(([label, kind, scale]) => (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => onDownload(kind, scale)}
-                className={cn(BTN.ghost, "px-2.5 py-2 text-[10px]")}
-              >
-                <Download className="h-3 w-3" /> {label}
-              </button>
-            ))}
-          </div>
+      <div className="border border-border p-3">
+        <p className={LABEL}>Print-Ready Downloads (300 DPI)</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => onDownload("front", 2)}
+            className={cn(BTN.ghost, "px-2.5 py-2 text-[10px]")}
+          >
+            <Download className="h-3 w-3" /> Download Front (PNG)
+          </button>
+          <button
+            type="button"
+            onClick={() => onDownload("back", 2)}
+            className={cn(BTN.ghost, "px-2.5 py-2 text-[10px]")}
+          >
+            <Download className="h-3 w-3" /> Download Back (PNG)
+          </button>
+          <button
+            type="button"
+            onClick={onPrintSheet}
+            disabled={printing}
+            className={cn(BTN.primary, "px-2.5 py-2 text-[10px] sm:col-span-2")}
+          >
+            {printing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Printer className="h-3 w-3" />}
+            Print Front &amp; Back Sheet (PDF)
+          </button>
+        </div>
+        {generated ? (
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
             Saved to {generated.player_name}'s card history. Family and coaches can open it again any time.
           </p>
-        </div>
-      ) : null}
+        ) : (
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            Exports at full 1500×2100 (Front) and 2100×1500 (Back) print resolution.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
