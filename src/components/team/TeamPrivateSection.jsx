@@ -1,14 +1,28 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Lock } from "lucide-react";
+import { Lock, UserPlus } from "lucide-react";
 import { Image } from "@/components/ui/image";
-import { useCollection } from "@/hooks/useSiteData";
+import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { stageOf } from "@/lib/playerStatus";
+import InviteDrawer from "@/components/onboarding/InviteDrawer";
+import { BTN } from "@/lib/styles";
 
 export default function TeamPrivateSection({ team }) {
-  const { isApproved, canViewTeam } = useMembership();
+  const { isApproved, canViewTeam, canInviteForTeam } = useMembership();
+  const { sports } = useSiteData();
   const { items: media } = useCollection("MediaAsset", "sort_order");
   const { items: players } = useCollection("Player", "sort_order");
+  const [inviteOpen, setInviteOpen] = useState(false);
+
+  const teamSport = sports.find((s) => s.id === team.sport);
+  const sportKey = String(teamSport?.slug || teamSport?.name || "")
+    .toLowerCase()
+    .includes("basket")
+    ? "basketball"
+    : "baseball";
+  const teamLabel = [team.age_group, team.name].filter(Boolean).join(" ");
+  const showInvite = canInviteForTeam(team.id);
 
   if (!canViewTeam(team.id)) {
     return (
@@ -46,7 +60,22 @@ export default function TeamPrivateSection({ team }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
       <div>
-        <p className="eyebrow text-muted-foreground">Team roster</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="eyebrow text-muted-foreground">Team roster</p>
+          {showInvite ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                setInviteOpen(true);
+              }}
+              className={BTN.accent}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Invite Player / Family
+            </button>
+          ) : null}
+        </div>
         {roster.length ? (
           <ul className="mt-3 divide-y divide-border border border-border bg-card">
             {roster.map((player) => (
@@ -89,6 +118,13 @@ export default function TeamPrivateSection({ team }) {
           </p>
         )}
       </div>
+
+      <InviteDrawer
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        defaultSports={[sportKey]}
+        teamLabel={teamLabel}
+      />
     </div>
   );
 }

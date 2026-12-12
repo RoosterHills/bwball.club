@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Database, GitMerge, IdCard, ImagePlus, PencilLine, UserCog, UserPlus, Users } from "lucide-react";
 
 const ACTIONS = [
+  { label: "Invitations & Registration Queue", icon: UserPlus, to: "/invite" },
   { label: "Card sandbox", icon: IdCard, section: "sandbox" },
   { label: "Correct a statistic", icon: PencilLine, section: "corrections" },
   { label: "Import GameChanger stats", icon: Database, to: "/vault" },

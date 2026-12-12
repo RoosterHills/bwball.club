@@ -8,6 +8,7 @@ import {
   Database,
   DollarSign,
   Handshake,
+  MailPlus,
   MessageSquare,
   ShieldCheck,
   UserPlus,
@@ -15,10 +16,12 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteData } from "@/hooks/useSiteData";
+import { usePendingRegistrations } from "@/hooks/usePendingRegistrations";
 import { daysAway, fmtDate, fmtTime } from "@/lib/format";
 import { recordLine, teamNameMap, upcomingEvents } from "@/lib/selectors";
 import { ACCESS_LABELS } from "@/hooks/useMembership";
 import QuickActions from "@/admin/QuickActions";
+import { BTN } from "@/lib/styles";
 
 const money = (value) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(
@@ -73,6 +76,7 @@ let metricsCache = null;
 
 export default function CommandCenter({ onOpen }) {
   const { teams, sports, sponsors, events, announcements } = useSiteData();
+  const { pendingCount: pendingOnboarding } = usePendingRegistrations();
   const [stats, setStats] = useState({
     pending: null,
     registrations: null,
@@ -142,7 +146,68 @@ export default function CommandCenter({ onOpen }) {
 
   return (
     <div className="space-y-5">
+      {/* Top-level Invitations & Registration Queue card */}
+      <div className="border border-accent/50 bg-accent/5 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow text-accent">Invite &amp; Onboarding</p>
+            <h3 className="display mt-1 text-2xl">Invitations &amp; Registration Queue</h3>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted-foreground">
+              Send branded HTML email invites, copy SMS text in one click, track active invitations,
+              and approve pending family registrations — never buried in a submenu.
+            </p>
+            {pendingOnboarding > 0 ? (
+              <p className="mt-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                {pendingOnboarding} registration{pendingOnboarding === 1 ? "" : "s"} waiting for review
+              </p>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/invite" className={BTN.accent}>
+              <MailPlus className="h-3.5 w-3.5" />
+              Open Invite Workspace
+            </Link>
+            <button type="button" onClick={() => onOpen("onboarding")} className={BTN.ghost}>
+              Open in Admin
+            </button>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => onOpen("onboarding")}
+            className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+          >
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">Send Invite</p>
+            <p className="mt-1 text-xs text-muted-foreground">Email + 1-click Copy SMS</p>
+          </button>
+          <Link
+            to="/invite?tab=invites"
+            className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+          >
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">Active Invites</p>
+            <p className="mt-1 text-xs text-muted-foreground">Copy Link · Resend · Revoke</p>
+          </Link>
+          <Link
+            to="/invite?tab=queue"
+            className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+          >
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+              Pending Queue {pendingOnboarding ? `(${pendingOnboarding})` : ""}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Approve · Merge · Archive</p>
+          </Link>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <Tile
+          label="Pending registrations"
+          value={pendingOnboarding}
+          icon={MailPlus}
+          note="Invite review queue"
+          onClick={() => onOpen("onboarding")}
+        />
         <Tile
           label="Awaiting access"
           value={stats.pending}

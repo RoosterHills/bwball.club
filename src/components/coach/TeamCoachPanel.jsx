@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, UserPlus } from "lucide-react";
 import { SPORTS } from "@/lib/sportThemes";
 import { recordLine, teamPath } from "@/lib/selectors";
 import SportMark from "@/components/sport/SportMark";
 import { stageLabel, stageOf } from "@/lib/playerStatus";
+import { useMembership } from "@/hooks/useMembership";
+import InviteDrawer from "@/components/onboarding/InviteDrawer";
+import { BTN } from "@/lib/styles";
 
 function Panel({ title, children }) {
   return (
@@ -23,6 +27,8 @@ const TEAM_LINKS = [
 ];
 
 export default function TeamCoachPanel({ team, sport, sponsorName, players, events, announcements, resources }) {
+  const { canInviteForTeam } = useMembership();
+  const [inviteOpen, setInviteOpen] = useState(false);
   const theme = SPORTS[sport?.slug] || null;
   const roster = players.filter((player) => player.team === team.id && stageOf(player) === "active");
   const next = events.filter((event) => event.team === team.id).slice(0, 3);
@@ -30,6 +36,12 @@ export default function TeamCoachPanel({ team, sport, sponsorName, players, even
   const files = resources.filter((item) => !item.team || item.team === team.id);
   const links = TEAM_LINKS.filter((link) => team[link.key]);
   const displayName = [sponsorName, team.age_group, team.name].filter(Boolean).join(" ");
+  const sportKey = String(sport?.slug || sport?.name || "")
+    .toLowerCase()
+    .includes("basket")
+    ? "basketball"
+    : "baseball";
+  const showInvite = canInviteForTeam(team.id);
 
   return (
     <section className="border border-border bg-card">
@@ -44,12 +56,27 @@ export default function TeamCoachPanel({ team, sport, sponsorName, players, even
             {[recordLine(team), team.season, team.division].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <Link
-          to={teamPath(team)}
-          className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/80 hover:border-accent hover:text-accent"
-        >
-          Team hub <ArrowUpRight className="h-3 w-3" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {showInvite ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                setInviteOpen(true);
+              }}
+              className={BTN.accent}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Invite Player / Family
+            </button>
+          ) : null}
+          <Link
+            to={teamPath(team)}
+            className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/80 hover:border-accent hover:text-accent"
+          >
+            Team hub <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-6 px-5 py-5 lg:grid-cols-2">
@@ -151,6 +178,13 @@ export default function TeamCoachPanel({ team, sport, sponsorName, players, even
           ))}
         </div>
       ) : null}
+
+      <InviteDrawer
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        defaultSports={[sportKey]}
+        teamLabel={displayName}
+      />
     </section>
   );
 }

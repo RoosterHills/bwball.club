@@ -2,10 +2,10 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { useMembership } from "@/hooks/useMembership";
 
-// Team command access: organization admins, coaches and team admins.
+// Team command / invite workspace access: owners, admins, and coaches.
 export default function CoachGate() {
   const { isLoadingAuth, authChecked } = useAuth();
-  const { isAuthenticated, isAdmin, level } = useMembership();
+  const { isAuthenticated, isAdmin, isCoach, canInvite, level, roles } = useMembership();
 
   if (isLoadingAuth || !authChecked) {
     return (
@@ -17,9 +17,15 @@ export default function CoachGate() {
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  const isCoach = level === "coach" || level === "team_admin";
+  const staffOk =
+    isAdmin ||
+    isCoach ||
+    canInvite ||
+    roles.includes("owner") ||
+    level === "coach" ||
+    level === "team_admin";
 
-  if (!isAdmin && !isCoach) {
+  if (!staffOk) {
     return (
       <div className="shell py-16">
         <div className="mx-auto max-w-lg border border-border bg-card p-8 text-center">

@@ -25,7 +25,8 @@
         "inactive",
         "alumni",
         "graduated",
-        "withdrawn"
+        "withdrawn",
+        "archived"
       ],
       "enumColors": [
         "blue",
@@ -35,7 +36,8 @@
         "gray",
         "purple",
         "blue",
-        "red"
+        "red",
+        "gray"
       ],
       "default": "active"
     },
@@ -211,6 +213,99 @@
     "future_goals": {
       "type": "string",
       "description": "What the athlete is working toward"
+    },
+    "preferred_name": {
+      "type": "string",
+      "description": "Nickname or preferred first name"
+    },
+    "date_of_birth": {
+      "type": "string",
+      "description": "Athlete date of birth (YYYY-MM-DD)"
+    },
+    "current_school": {
+      "type": "string",
+      "description": "Current school attended"
+    },
+    "grade_level": {
+      "type": "string",
+      "description": "Current grade level"
+    },
+    "sports_interested": {
+      "type": "array",
+      "description": "Sports this athlete participates in or is interested in (baseball, basketball)",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "throwing_hand": {
+      "type": "string",
+      "enum": [
+        "",
+        "Right",
+        "Left"
+      ]
+    },
+    "batting_hand": {
+      "type": "string",
+      "enum": [
+        "",
+        "Right",
+        "Left",
+        "Switch"
+      ]
+    },
+    "preferred_baseball_positions": {
+      "type": "array",
+      "description": "Positions the athlete enjoys playing in baseball (preferences only)",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "preferred_basketball_positions": {
+      "type": "array",
+      "description": "Positions the athlete enjoys playing in basketball (preferences only)",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "parent1_name": {
+      "type": "string"
+    },
+    "parent1_email": {
+      "type": "string"
+    },
+    "parent1_phone": {
+      "type": "string"
+    },
+    "parent2_name": {
+      "type": "string"
+    },
+    "parent2_email": {
+      "type": "string"
+    },
+    "parent2_phone": {
+      "type": "string"
+    },
+    "player_email": {
+      "type": "string"
+    },
+    "player_phone": {
+      "type": "string"
+    },
+    "allow_photos": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_trading_cards": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_profile_visibility": {
+      "type": "boolean",
+      "default": true
     },
     "active": {
       "type": "boolean",

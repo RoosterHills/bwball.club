@@ -1,15 +1,19 @@
 import { Link } from "react-router-dom";
+import { ArrowRight, MailPlus } from "lucide-react";
 import { useMembership, ACCESS_LABELS } from "@/hooks/useMembership";
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
+import { usePendingRegistrations } from "@/hooks/usePendingRegistrations";
 import { upcomingEvents } from "@/lib/selectors";
 import { LoadingBlock } from "@/components/site/Loading";
 import TeamCoachPanel from "@/components/coach/TeamCoachPanel";
+import { BTN } from "@/lib/styles";
 
 export default function CoachDashboard() {
-  const { user, isAdmin, linkedTeams, level } = useMembership();
+  const { user, isAdmin, linkedTeams, level, canInvite } = useMembership();
   const { teams, sports, sponsors, events, announcements, loading } = useSiteData();
   const { items: players } = useCollection("Player", "sort_order");
   const { items: resources } = useCollection("Resource", "sort_order");
+  const { pendingCount } = usePendingRegistrations();
 
   const myTeams = isAdmin ? teams : teams.filter((team) => linkedTeams.includes(team.id));
   const firstName = (user?.full_name || "").trim().split(" ")[0] || "Coach";
@@ -33,10 +37,20 @@ export default function CoachDashboard() {
             <span className="rounded-[3px] border border-primary-foreground/25 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/70">
               {ACCESS_LABELS[level] || "Coach"}
             </span>
+            {canInvite ? (
+              <Link
+                to="/invite"
+                className="inline-flex items-center gap-1.5 bg-accent px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-foreground"
+              >
+                <MailPlus className="h-3.5 w-3.5" />
+                Invite
+                {pendingCount > 0 ? ` (${pendingCount})` : ""}
+              </Link>
+            ) : null}
             {isAdmin ? (
               <Link
-                to="/admin"
-                className="bg-accent px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-foreground"
+                to="/admin?section=onboarding"
+                className="border border-primary-foreground/30 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-foreground"
               >
                 Command center
               </Link>
@@ -46,6 +60,54 @@ export default function CoachDashboard() {
       </section>
 
       <div className="shell space-y-6 py-8 lg:py-10">
+        {canInvite ? (
+          <div className="border border-accent/50 bg-accent/5 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="eyebrow text-accent">Invite &amp; Onboarding</p>
+                <h2 className="display mt-1 text-2xl">Invitations &amp; Registration Queue</h2>
+                <p className="mt-1.5 max-w-xl text-xs text-muted-foreground">
+                  Quick send email / copy SMS invite, track active invitations, and review pending
+                  family registrations — Approve, Edit &amp; Approve, Merge Duplicate, Reject, Archive.
+                </p>
+              </div>
+              <Link to="/invite" className={BTN.accent}>
+                Open workspace
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <Link
+                to="/invite?tab=invites"
+                className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+              >
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+                  Send Email / Copy SMS
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Invite players &amp; families in seconds</p>
+              </Link>
+              <Link
+                to="/invite?tab=invites"
+                className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+              >
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+                  Active Invitations
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Copy Invite Link · Resend</p>
+              </Link>
+              <Link
+                to="/invite?tab=queue"
+                className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+              >
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+                  Pending Queue {pendingCount ? `(${pendingCount})` : ""}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Approve · Merge · Reject · Archive</p>
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
         {isAdmin && myTeams.length ? (
           <p className="text-xs text-muted-foreground">
             Organization view — showing all {myTeams.length} teams.

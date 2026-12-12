@@ -1,0 +1,86 @@
+{
+  "name": "ProgramAuditLog",
+  "type": "object",
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp of the historical action"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the person who performed or submitted the action"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Display name of the actor"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "Player Registered",
+        "Player Updated",
+        "Parent Updated Contact Information",
+        "Admin Edited Player",
+        "Player Merged",
+        "Player Archived",
+        "Player Restored",
+        "Invitation Sent"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "green",
+        "purple",
+        "yellow",
+        "gray",
+        "green",
+        "blue"
+      ]
+    },
+    "player_id": {
+      "type": "string",
+      "description": "Optional Player record id associated with this event"
+    },
+    "player_name": {
+      "type": "string",
+      "description": "Player or invitee display name"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Plain-English summary of what changed"
+    }
+  },
+  "required": [
+    "timestamp",
+    "action"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "create": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

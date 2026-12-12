@@ -32,16 +32,30 @@ export function useMembership() {
   const linkedTeams = Array.isArray(user?.linked_teams) ? user.linked_teams : [];
 
   const isApproved = status === "approved";
+  const isCoach =
+    roles.includes("coach") || level === "coach" || level === "team_admin";
+  // Owner / Admin / Coach can send invites and review onboarding submissions.
+  const canInvite = isAdmin || isCoach;
 
   // Team-only content: admins, or an approved member linked to that team.
   const canViewTeam = (teamId) =>
     !!teamId && (isAdmin || linkedTeams.includes("program") || (isApproved && linkedTeams.includes(teamId)));
+
+  const canInviteForTeam = (teamId) => {
+    if (!canInvite) return false;
+    if (isAdmin || linkedTeams.includes("program")) return true;
+    if (!teamId) return true;
+    return linkedTeams.includes(teamId);
+  };
 
   return {
     user,
     isAuthenticated,
     isLoadingAuth,
     isAdmin,
+    isCoach,
+    canInvite,
+    canInviteForTeam,
     isApproved,
     status,
     level,

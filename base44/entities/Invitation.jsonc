@@ -1,0 +1,116 @@
+{
+  "name": "Invitation",
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "description": "Unique secure invitation token used in /join?token=<token>"
+    },
+    "invitee_name": {
+      "type": "string",
+      "description": "Full or first name of the invited athlete, parent, coach, staff member, or alumni"
+    },
+    "invitee_email": {
+      "type": "string",
+      "description": "Optional email address for HTML invitation delivery"
+    },
+    "invitee_phone": {
+      "type": "string",
+      "description": "Optional phone number for SMS tracking"
+    },
+    "invited_roles": {
+      "type": "array",
+      "description": "Suggested program roles: player, parent, coach, staff, alumni",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "suggested_sports": {
+      "type": "array",
+      "description": "Suggested sports: baseball, basketball",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "personal_note": {
+      "type": "string",
+      "description": "Optional personal welcome note from the inviting coach or admin"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "expired",
+        "revoked"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray",
+        "red"
+      ],
+      "default": "pending"
+    },
+    "sent_via": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms",
+        "both"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "email"
+    },
+    "invited_by_email": {
+      "type": "string",
+      "description": "Email of the admin or coach who sent this invitation"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp when this invitation link expires"
+    }
+  },
+  "required": [
+    "token",
+    "invitee_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "create": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "update": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

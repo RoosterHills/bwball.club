@@ -12,6 +12,8 @@ import TeamHub from '@/pages/TeamHub';
 import SportHome from '@/pages/SportHome';
 import Dashboard from '@/pages/Dashboard';
 import Schedule from '@/pages/Schedule';
+import Join from '@/pages/Join';
+import InviteWorkspace from '@/pages/InviteWorkspace';
 import RegistrationCenter from '@/pages/RegistrationCenter';
 import GameChangerHub from '@/pages/GameChangerHub';
 import VolunteerCenter from '@/pages/VolunteerCenter';
@@ -74,6 +76,7 @@ const AuthenticatedApp = () => {
         <Route path="/baseball" element={<SportHome />} />
         <Route path="/teams" element={<Teams />} />
         <Route path="/teams/:teamId" element={<TeamHub />} />
+        <Route path="/join" element={<Join />} />
         <Route path="/:slug" element={<TeamHub />} />
         <Route path="/:sport/:slug" element={<TeamHub />} />
         <Route path="/schedule" element={<Schedule />} />
@@ -103,6 +106,7 @@ const AuthenticatedApp = () => {
         </Route>
         <Route element={<CoachGate />}>
           <Route path="/coach" element={<CoachDashboard />} />
+          <Route path="/invite" element={<InviteWorkspace />} />
         </Route>
         <Route element={<AdminGate />}>
           <Route path="/admin" element={<Admin />} />

@@ -1,6 +1,8 @@
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useMembership } from "@/hooks/useMembership";
+import { usePendingRegistrations } from "@/hooks/usePendingRegistrations";
+import InviteBadge from "@/components/onboarding/InviteBadge";
 
 const MEMBER_LINKS = [
   { to: "/my-players", label: "My players" },
@@ -19,16 +21,32 @@ const ADMIN_LINKS = [
   { to: "/admin", label: "Administration" },
 ];
 
+const STAFF_LINKS = [
+  { to: "/invite", label: "Invite", badge: true },
+  { to: "/coach", label: "Coach hub" },
+];
+
 // Primary destinations for signed-in members. Admins get the operations tools in
 // the same strip, so the vault and the card archive are never hidden away.
 export default function ClubNav() {
-  const { isAuthenticated, isAdmin } = useMembership();
+  const { isAuthenticated, isAdmin, canInvite } = useMembership();
+  const { pendingCount } = usePendingRegistrations();
 
   if (!isAuthenticated) return null;
 
-  const links = isAdmin
-    ? [MEMBER_LINKS[0], MEMBER_LINKS[1], ...ADMIN_LINKS, ...MEMBER_LINKS.slice(2)]
-    : MEMBER_LINKS;
+  let links = [...MEMBER_LINKS];
+  if (canInvite) {
+    links = [MEMBER_LINKS[0], MEMBER_LINKS[1], ...STAFF_LINKS, ...MEMBER_LINKS.slice(2)];
+  }
+  if (isAdmin) {
+    const withoutDupCoach = links.filter((l) => l.to !== "/coach");
+    links = [
+      withoutDupCoach[0],
+      withoutDupCoach[1],
+      ...ADMIN_LINKS,
+      ...withoutDupCoach.slice(2),
+    ];
+  }
 
   return (
     <div className="hidden border-t border-border/70 sm:block">
@@ -39,12 +57,13 @@ export default function ClubNav() {
             to={item.to}
             className={({ isActive }) =>
               cn(
-                "whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors",
+                "inline-flex items-center gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors",
                 isActive ? "text-accent" : "text-foreground/50 hover:text-foreground"
               )
             }
           >
             {item.label}
+            {item.badge ? <InviteBadge count={pendingCount} /> : null}
           </NavLink>
         ))}
       </div>

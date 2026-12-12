@@ -7,7 +7,9 @@ import { useAuth } from "@/lib/AuthContext";
 import { SPORT_LIST } from "@/lib/sportThemes";
 import { useHomePath } from "@/hooks/useHomePath";
 import { useMembership } from "@/hooks/useMembership";
+import { usePendingRegistrations } from "@/hooks/usePendingRegistrations";
 import ClubNav from "@/components/site/ClubNav";
+import InviteBadge, { InviteNavLink } from "@/components/onboarding/InviteBadge";
 
 const isInternal = (to) => String(to || "").startsWith("/");
 
@@ -25,7 +27,8 @@ export default function Header() {
   const { headerNav, settings } = useSiteContent();
   const { isAuthenticated } = useAuth();
   const homePath = useHomePath();
-  const { isAdmin } = useMembership();
+  const { isAdmin, canInvite } = useMembership();
+  const { pendingCount } = usePendingRegistrations();
   const siteName = settings?.site_name || "BWBALL.CLUB";
 
   return (
@@ -89,6 +92,12 @@ export default function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          {canInvite ? (
+            <InviteNavLink
+              pendingCount={pendingCount}
+              className="hidden sm:inline-flex"
+            />
+          ) : null}
           <Link
             to={isAuthenticated ? "/dashboard" : "/login"}
             className="eyebrow whitespace-nowrap px-1 text-foreground/55 transition-colors hover:text-foreground"
@@ -173,9 +182,19 @@ export default function Header() {
                 ))}
               </div>
             ) : null}
+            {canInvite ? (
+              <Link
+                to="/invite"
+                onClick={() => setOpen(false)}
+                className="col-span-full flex items-center justify-between border-b border-border/60 py-2.5 text-sm font-medium text-accent"
+              >
+                <span>Invite &amp; Onboarding</span>
+                <InviteBadge count={pendingCount} />
+              </Link>
+            ) : null}
             {isAdmin ? (
               <Link
-                to="/admin"
+                to="/admin?section=onboarding"
                 onClick={() => setOpen(false)}
                 className="col-span-full border-b border-border/60 py-2.5 text-sm font-medium text-foreground/50"
               >

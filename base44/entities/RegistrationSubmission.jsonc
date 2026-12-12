@@ -1,0 +1,201 @@
+{
+  "name": "RegistrationSubmission",
+  "type": "object",
+  "properties": {
+    "invitation_token": {
+      "type": "string",
+      "description": "Optional Invitation token used during onboarding"
+    },
+    "submission_type": {
+      "type": "string",
+      "enum": [
+        "player",
+        "parent",
+        "coach",
+        "staff",
+        "alumni"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow",
+        "gray"
+      ],
+      "default": "player"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "merged",
+        "rejected",
+        "archived"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "blue",
+        "red",
+        "gray"
+      ],
+      "default": "pending"
+    },
+    "matched_player_id": {
+      "type": "string",
+      "description": "Optional existing Player record id matched or merged during review"
+    },
+    "reviewed_by_email": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "review_notes": {
+      "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "preferred_name": {
+      "type": "string"
+    },
+    "date_of_birth": {
+      "type": "string"
+    },
+    "current_school": {
+      "type": "string"
+    },
+    "grade_level": {
+      "type": "string"
+    },
+    "graduation_year": {
+      "type": "string"
+    },
+    "height": {
+      "type": "string"
+    },
+    "weight": {
+      "type": "string"
+    },
+    "sports_interested": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "throwing_hand": {
+      "type": "string",
+      "enum": [
+        "",
+        "Right",
+        "Left"
+      ]
+    },
+    "batting_hand": {
+      "type": "string",
+      "enum": [
+        "",
+        "Right",
+        "Left",
+        "Switch"
+      ]
+    },
+    "preferred_baseball_positions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "preferred_basketball_positions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "parent1_name": {
+      "type": "string"
+    },
+    "parent1_email": {
+      "type": "string"
+    },
+    "parent1_phone": {
+      "type": "string"
+    },
+    "parent2_name": {
+      "type": "string"
+    },
+    "parent2_email": {
+      "type": "string"
+    },
+    "parent2_phone": {
+      "type": "string"
+    },
+    "player_email": {
+      "type": "string"
+    },
+    "player_phone": {
+      "type": "string"
+    },
+    "allow_photos": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_trading_cards": {
+      "type": "boolean",
+      "default": true
+    },
+    "allow_profile_visibility": {
+      "type": "boolean",
+      "default": true
+    },
+    "background_notes": {
+      "type": "string",
+      "description": "Optional background or coaching/alumni notes"
+    }
+  },
+  "required": [
+    "submission_type",
+    "first_name",
+    "last_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "create": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "update": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "team_admin" } },
+        { "user_condition": { "data.access_level": "coach" } }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

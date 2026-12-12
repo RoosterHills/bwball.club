@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
@@ -18,6 +18,7 @@ import CommandCenter from "@/admin/CommandCenter";
 import CardSandbox from "@/admin/CardSandbox";
 import StatCorrections from "@/admin/StatCorrections";
 import CoachRolesPanel from "@/admin/CoachRolesPanel";
+import OnboardingPanel from "@/admin/OnboardingPanel";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 
 const PANEL_SECTIONS = [
   { key: "command", label: "Command center", group: "Overview" },
+  { key: "onboarding", label: "Invitations & Registration Queue", group: "Overview" },
   { key: "org", label: "Organization settings", group: "Website" },
   { key: "website", label: "Website & homepage", group: "Website" },
   { key: "import", label: "Stats Vault", group: "Player legacy" },
@@ -101,10 +103,20 @@ const labelFor = (collection, values) =>
 
 export default function Admin() {
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
   const [sectionKey, setSectionKey] = useState("command");
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    const section = searchParams.get("section");
+    if (section && SECTIONS.some((s) => s.key === section)) {
+      setSectionKey(section);
+      setEditing(null);
+      setFormError("");
+    }
+  }, [searchParams]);
 
   const section = SECTIONS.find((s) => s.key === sectionKey) || SECTIONS[0];
   const collection =
@@ -287,6 +299,8 @@ export default function Admin() {
                 />
               ) : section.key === "sandbox" ? (
                 <CardSandbox />
+              ) : section.key === "onboarding" ? (
+                <OnboardingPanel />
               ) : section.key === "access" ? (
                 <AccessPanel />
               ) : section.key === "users" ? (
