@@ -303,7 +303,6 @@ export default function PlayerProfile() {
               milestones={legacy.milestones}
               milestoneRules={milestoneRules}
               onReload={legacy.reload}
-              canDelete={(card) => isAdmin || isOwner || card.created_by_id === user?.id}
             />
           ) : null}
         </div>

@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Plus, Save } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { exportCardAlbum } from "@/lib/cardExport";
@@ -8,6 +7,7 @@ import { BTN } from "@/lib/styles";
 import { fmtDate } from "@/lib/format";
 import { achievementsFor, cardOpportunities, nextAchievement, resolveRules } from "@/lib/achievements";
 import { collectionSummary, filterCards, inCareerOrder } from "@/lib/cardCollection";
+import { useCardDeleteAccess } from "@/hooks/useCardDeleteAccess";
 import CardTile from "@/components/cards/CardTile";
 import CardViewer from "@/components/cards/CardViewer";
 import CardFilters, { EMPTY_FILTERS } from "@/components/players/CardFilters";
@@ -26,15 +26,23 @@ export default function PlayerCards({
   milestones = [],
   milestoneRules = [],
   onReload,
-  canDelete,
 }) {
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [saving, setSaving] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [localCards, setLocalCards] = useState(null);
   const nodes = useRef(new Map());
   const { toast } = useToast();
+  const { canDeleteCard } = useCardDeleteAccess();
+
+  // Prefer optimistic local removals; resync when the parent reloads the shelf.
+  useEffect(() => {
+    setLocalCards(null);
+  }, [cards]);
+
+  const shelf = localCards || cards;
 
   // Which numbers this athlete's team celebrates is a coach's decision, so the
   // rules come from the team's milestone list rather than from the club defaults.
@@ -47,10 +55,10 @@ export default function PlayerCards({
     () => achievementsFor(stats, { rules, awarded }),
     [stats, rules, awarded]
   );
-  const opportunities = useMemo(() => cardOpportunities(cards, achievements), [cards, achievements]);
+  const opportunities = useMemo(() => cardOpportunities(shelf, achievements), [shelf, achievements]);
   const next = useMemo(() => nextAchievement(achievements), [achievements]);
-  const summary = useMemo(() => collectionSummary(cards), [cards]);
-  const visible = useMemo(() => inCareerOrder(filterCards(cards, filters)), [cards, filters]);
+  const summary = useMemo(() => collectionSummary(shelf), [shelf]);
+  const visible = useMemo(() => inCareerOrder(filterCards(shelf, filters)), [shelf, filters]);
 
   const create = (opportunity = null) => {
     setPrefill(
@@ -59,8 +67,8 @@ export default function PlayerCards({
     setOpen(true);
   };
 
-  const remove = async (card) => {
-    await base44.entities.TradingCard.delete(card.id);
+  const handleDeleted = (card) => {
+    setLocalCards((cur) => (cur || cards).filter((item) => item.id !== card.id));
     onReload?.();
   };
 
@@ -136,13 +144,13 @@ export default function PlayerCards({
         onGenerate={create}
       />
 
-      {cards.length ? (
+      {shelf.length ? (
         <section>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="display text-xl tracking-tight">The shelf</h3>
             <div className="flex items-center gap-2">
               <span className="eyebrow text-muted-foreground/70">
-                {visible.length} of {cards.length}
+                {visible.length} of {shelf.length}
               </span>
               <button
                 type="button"
@@ -156,7 +164,7 @@ export default function PlayerCards({
             </div>
           </div>
           <div className="mt-3">
-            <CardFilters cards={cards} value={filters} onChange={setFilters} />
+            <CardFilters cards={shelf} value={filters} onChange={setFilters} />
           </div>
 
           {visible.length ? (
@@ -168,8 +176,8 @@ export default function PlayerCards({
                   stats={stats}
                   onNode={register}
                   onOpen={() => setViewerIndex(index)}
-                  canDelete={Boolean(canDelete?.(card))}
-                  onDelete={() => remove(card)}
+                  canDelete={canDeleteCard(card, player)}
+                  onDeleted={handleDeleted}
                 />
               ))}
             </div>

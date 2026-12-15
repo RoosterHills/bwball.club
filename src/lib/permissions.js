@@ -96,3 +96,29 @@ export const legacyLevelForRoles = (roles = []) => {
   if (set.has("player")) return "player";
   return "fan";
 };
+
+/**
+ * Who may delete a saved TradingCard:
+ * - owner / admin: any card in the program
+ * - coach: only cards for players on their assigned team(s) (or "program")
+ * - parent / player / volunteer: never
+ */
+export const canDeleteTradingCard = (ctx = {}, card = {}, player = null) => {
+  const roles = new Set(Array.isArray(ctx.roles) ? ctx.roles : []);
+  const teamIds = new Set((Array.isArray(ctx.teamIds) ? ctx.teamIds : []).map(String));
+  const isOrgPower =
+    Boolean(ctx.isAdmin) || roles.has("owner") || roles.has("admin");
+
+  if (isOrgPower) return true;
+  if (!roles.has("coach") && !ctx.isCoach) return false;
+
+  if (teamIds.has("program")) return true;
+
+  const cardTeam = String(card?.team || player?.team || "").trim();
+  if (!cardTeam) {
+    // No team on the card/player — coaches with any assigned team may clean up
+    // orphaned/test cards that were never linked to a roster.
+    return teamIds.size > 0;
+  }
+  return teamIds.has(cardTeam);
+};

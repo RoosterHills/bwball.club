@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
+import { useCardDeleteAccess } from "@/hooks/useCardDeleteAccess";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import CardStarter from "@/components/cards/CardStarter";
 import CardTile from "@/components/cards/CardTile";
@@ -16,10 +17,15 @@ import { BTN } from "@/lib/styles";
 export default function TradingCards() {
   const { items: cards, loading, reload } = useCollection("TradingCard", "-created_date");
   const { isAdmin } = useMembership();
+  const { canDeleteCard } = useCardDeleteAccess();
   const [statsByPlayer, setStatsByPlayer] = useState({});
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [hiddenIds, setHiddenIds] = useState(() => new Set());
 
-  const live = useMemo(() => cards.filter((card) => card.player), [cards]);
+  const live = useMemo(
+    () => cards.filter((card) => card.player && !hiddenIds.has(card.id)),
+    [cards, hiddenIds]
+  );
   const playerKey = live.map((card) => card.player).join(",");
 
   // The back of every card reads the athlete's vault rows, so a corrected statistic
@@ -47,6 +53,16 @@ export default function TradingCards() {
   }, [playerKey]);
 
   const statsFor = (card) => statsByPlayer[card?.player] || [];
+
+  const handleDeleted = (card) => {
+    setHiddenIds((cur) => new Set([...cur, card.id]));
+    if (viewerIndex !== null) {
+      const nextLive = live.filter((c) => c.id !== card.id);
+      if (!nextLive.length) setViewerIndex(null);
+      else if (viewerIndex >= nextLive.length) setViewerIndex(nextLive.length - 1);
+    }
+    reload?.();
+  };
 
   return (
     <div className="shell py-8 sm:py-10">
@@ -81,6 +97,8 @@ export default function TradingCards() {
               card={card}
               stats={statsFor(card)}
               onOpen={() => setViewerIndex(index)}
+              canDelete={canDeleteCard(card)}
+              onDeleted={handleDeleted}
             />
           ))}
         </div>

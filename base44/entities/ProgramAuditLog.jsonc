@@ -25,7 +25,8 @@
         "Player Merged",
         "Player Archived",
         "Player Restored",
-        "Invitation Sent"
+        "Invitation Sent",
+        "delete_trading_card"
       ],
       "enumColors": [
         "blue",
@@ -35,7 +36,8 @@
         "yellow",
         "gray",
         "green",
-        "blue"
+        "blue",
+        "red"
       ]
     },
     "player_id": {

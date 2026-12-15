@@ -10,10 +10,12 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { captureCard, downloadCanvas } from "@/lib/cardExport";
+import { deleteTradingCardRecord } from "@/lib/deleteTradingCard";
 import CardFront from "./CardFront";
 import CardBack from "./CardBack";
 import FlipCard from "./FlipCard";
 import CardShareDialog from "./CardShareDialog";
+import DeleteCardDialog from "./DeleteCardDialog";
 import { cn } from "@/lib/utils";
 
 const ACTION =
@@ -24,10 +26,12 @@ const ICON = "p-1.5 text-foreground/55 transition-colors hover:text-accent disab
 // One card on the shelf. It turns over in place like a real card; the export always
 // comes from a clean, un-rotated render of whichever side is showing, so a saved
 // image never carries the flip transform.
-export default function CardTile({ card, stats = [], canDelete = false, onDelete, onNode, onOpen }) {
+export default function CardTile({ card, stats = [], canDelete = false, onDeleted, onNode, onOpen }) {
   const [back, setBack] = useState(false);
   const [busy, setBusy] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const nodeRef = useRef(null);
   const { toast } = useToast();
 
@@ -68,6 +72,28 @@ export default function CardTile({ card, stats = [], canDelete = false, onDelete
       );
       win.document.close();
     });
+
+  const confirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTradingCardRecord(card);
+      toast({
+        title: "Trading card deleted",
+        description: `${card.player_name || "Card"} removed from the archive.`,
+      });
+      setDeleteOpen(false);
+      onDeleted?.(card);
+    } catch (err) {
+      toast({
+        title: "Could not delete card",
+        description: err?.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="group relative">
@@ -132,8 +158,12 @@ export default function CardTile({ card, stats = [], canDelete = false, onDelete
         {canDelete ? (
           <button
             type="button"
-            onClick={onDelete}
+            onClick={(e) => {
+              e.preventDefault();
+              setDeleteOpen(true);
+            }}
             aria-label="Delete card"
+            title="Delete card"
             className={cn(ICON, "hover:text-destructive")}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -146,6 +176,14 @@ export default function CardTile({ card, stats = [], canDelete = false, onDelete
         onOpenChange={setShareOpen}
         card={card}
         getNode={() => nodeRef.current}
+      />
+
+      <DeleteCardDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        card={card}
+        deleting={deleting}
+        onConfirm={confirmDelete}
       />
     </div>
   );
