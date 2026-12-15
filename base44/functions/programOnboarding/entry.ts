@@ -45,10 +45,13 @@ const COMMUNITY_TO_PERM_ROLE: Record<string, string> = {
   grandparent: 'parent',
   family_member: 'parent',
   coach: 'coach',
-  alumni: 'parent',
+  alumni: 'volunteer',
   fan_supporter: 'volunteer',
   other: 'volunteer',
 };
+
+/** Roles that become Player.owner_emails (family claim / edit rights). Fans never get this. */
+const FAMILY_OWNER_ROLES = new Set(['parent_guardian', 'grandparent', 'family_member']);
 
 function combineOwnerEmails(existing: unknown, email: string) {
   const set = new Set(
@@ -131,7 +134,7 @@ async function approveUserByEmail(
   base44: { asServiceRole: { entities: Record<string, { filter: Function; update: Function }> } },
   email: string,
   accessLevel: string,
-  linkedTeamId = ''
+  linkedTeamIds: string | string[] = ''
 ) {
   const clean = email.trim().toLowerCase();
   if (!clean) return null;
@@ -143,13 +146,161 @@ async function approveUserByEmail(
   const linked = new Set(
     Array.isArray(match.linked_teams) ? (match.linked_teams as string[]).map(String) : []
   );
-  if (linkedTeamId) linked.add(linkedTeamId);
+  const ids = Array.isArray(linkedTeamIds)
+    ? linkedTeamIds
+    : linkedTeamIds
+      ? [String(linkedTeamIds)]
+      : [];
+  ids.filter(Boolean).forEach((id) => linked.add(String(id)));
   await base44.asServiceRole.entities.User.update(String(match.id), {
     access_status: 'approved',
     access_level: accessLevel || match.access_level || 'parent',
     linked_teams: [...linked],
   });
   return match;
+}
+
+async function ensureTeamFollow(
+  base44: { asServiceRole: { entities: Record<string, { filter: Function; create: Function }> } },
+  email: string,
+  teamId: string,
+  teamName = ''
+) {
+  if (!email || !teamId) return;
+  const existing = rows(
+    await base44.asServiceRole.entities.TeamFollow.filter({
+      user_email: email,
+      team: teamId,
+    })
+  ) as Array<Record<string, unknown>>;
+  if (existing[0]?.id) return;
+  await base44.asServiceRole.entities.TeamFollow.create({
+    team: teamId,
+    team_name: teamName || teamId,
+    user_email: email,
+    notify: true,
+  }).catch(() => {});
+}
+
+async function ensurePlayerFollow(
+  base44: { asServiceRole: { entities: Record<string, { filter: Function; create: Function }> } },
+  email: string,
+  playerId: string,
+  playerName = '',
+  teamId = ''
+) {
+  if (!email || !playerId) return;
+  const existing = rows(
+    await base44.asServiceRole.entities.PlayerFollow.filter({
+      user_email: email,
+      player: playerId,
+    })
+  ) as Array<Record<string, unknown>>;
+  if (existing[0]?.id) return;
+  await base44.asServiceRole.entities.PlayerFollow.create({
+    player: playerId,
+    player_name: playerName || playerId,
+    team: teamId || undefined,
+    user_email: email,
+    notify: true,
+  }).catch(() => {});
+}
+
+/** Resolve team ids + wire fan/family links after a join request is approved. */
+async function applyJoinFollowLinks(
+  base44: any,
+  opts: {
+    email: string;
+    communityRole: string;
+    accessLevel: string;
+    playerId?: string;
+    teamId?: string;
+    sportId?: string;
+  }
+) {
+  const email = opts.email.trim().toLowerCase();
+  const communityRole = opts.communityRole || 'parent_guardian';
+  const permRole = COMMUNITY_TO_PERM_ROLE[communityRole] || 'parent';
+  const accessLevel = opts.accessLevel || COMMUNITY_TO_LEVEL[communityRole] || 'parent';
+  const playerId = String(opts.playerId || '');
+  const sportId = String(opts.sportId || '');
+  let teamId = String(opts.teamId || '');
+
+  const teamIds = new Set<string>();
+  if (teamId) teamIds.add(teamId);
+
+  let playerName = '';
+  let playerTeam = '';
+  if (playerId) {
+    const players = rows(
+      await base44.asServiceRole.entities.Player.filter({ id: playerId })
+    ) as Array<Record<string, unknown>>;
+    const player = players[0];
+    if (player?.id) {
+      playerName = String(player.name || '');
+      playerTeam = String(player.team || '');
+      if (playerTeam) teamIds.add(playerTeam);
+      if (!teamId && playerTeam) teamId = playerTeam;
+    }
+  }
+
+  if (sportId) {
+    const teamsRaw = await base44.asServiceRole.entities.Team.list('name', 200);
+    const teams = rows(teamsRaw) as Array<Record<string, unknown>>;
+    teams
+      .filter((t) => String(t.sport || '') === sportId)
+      .forEach((t) => {
+        if (t.id) teamIds.add(String(t.id));
+      });
+  }
+
+  const uniqueTeams = [...teamIds];
+
+  if (uniqueTeams.length) {
+    for (const tid of uniqueTeams) {
+      await upsertPermission(base44, email, permRole, tid);
+    }
+  } else {
+    await upsertPermission(base44, email, permRole, '');
+  }
+
+  const existingUser = await approveUserByEmail(base44, email, accessLevel, uniqueTeams);
+
+  // Family roles get owner_emails (claim/edit). Fans/alumni get a PlayerFollow only.
+  if (playerId && email) {
+    if (FAMILY_OWNER_ROLES.has(communityRole)) {
+      const players = rows(
+        await base44.asServiceRole.entities.Player.filter({ id: playerId })
+      ) as Array<Record<string, unknown>>;
+      if (players[0]?.id) {
+        await base44.asServiceRole.entities.Player.update(String(players[0].id), {
+          owner_emails: combineOwnerEmails(players[0].owner_emails, email),
+        }).catch(() => {});
+      }
+    } else {
+      await ensurePlayerFollow(base44, email, playerId, playerName, playerTeam);
+    }
+  }
+
+  const teamsRaw = uniqueTeams.length
+    ? await base44.asServiceRole.entities.Team.list('name', 200)
+    : [];
+  const teamNameById = new Map(
+    (rows(teamsRaw) as Array<Record<string, unknown>>).map((t) => [
+      String(t.id),
+      [t.age_group, t.name].filter(Boolean).join(' ') || String(t.name || t.id),
+    ])
+  );
+  for (const tid of uniqueTeams) {
+    await ensureTeamFollow(base44, email, tid, String(teamNameById.get(tid) || tid));
+  }
+
+  return {
+    existingUser,
+    teamIds: uniqueTeams,
+    playerId,
+    sportId,
+  };
 }
 
 async function canManageOnboarding(base44: any, user: Record<string, unknown> | null) {
@@ -468,13 +619,30 @@ export default async function (req: Request) {
       for (const t of teams) {
         if (results.length >= 16) break;
         const label = [t.age_group, t.name].filter(Boolean).join(' · ');
-        const hay = norm(`${label} ${t.season || ''} ${sportName(t.sport)}`);
-        if (!hay.includes(q)) continue;
+        const sport = sportName(t.sport);
+        const hay = norm(`${label} ${t.season || ''} ${sport} eagles nextec big walnut`);
+        if (!hay.includes(q) && !q.split(' ').every((part) => hay.includes(part))) continue;
         results.push({
           type: 'team',
           id: String(t.id),
           label,
-          meta: [sportName(t.sport), t.season].filter(Boolean).join(' · '),
+          sport_id: String(t.sport || ''),
+          sport_label: sport,
+          meta: [sport, t.season].filter(Boolean).join(' · '),
+        });
+      }
+
+      for (const s of sports) {
+        if (results.length >= 20) break;
+        const name = String(s.name || '');
+        if (!name) continue;
+        const hay = norm(`${name} big walnut`);
+        if (!hay.includes(q) && !q.split(' ').every((part) => hay.includes(part))) continue;
+        results.push({
+          type: 'sport',
+          id: String(s.id),
+          label: name,
+          meta: 'Program-wide · all teams',
         });
       }
 
@@ -496,14 +664,15 @@ export default async function (req: Request) {
       const followLabel = cleanStr(body.follow_label || followQuery, 200);
       const followPlayerId = cleanStr(body.follow_player_id, 80);
       const followTeamId = cleanStr(body.follow_team_id, 80);
+      const followSportId = cleanStr(body.follow_sport_id, 80);
       const message = cleanStr(body.message, 1000);
 
       if (!name || !isEmail(email)) {
         return Response.json({ error: 'Name and a valid email are required.' }, { status: 400 });
       }
-      if (!followLabel && !followQuery) {
+      if (!followLabel && !followQuery && !followPlayerId && !followTeamId && !followSportId) {
         return Response.json(
-          { error: 'Tell us who you are hoping to follow (player, team, or a short note).' },
+          { error: 'Tell us who you are hoping to follow (player, team, sport, or a short note).' },
           { status: 400 }
         );
       }
@@ -520,6 +689,7 @@ export default async function (req: Request) {
         follow_query: followQuery || followLabel,
         follow_player_id: followPlayerId,
         follow_team_id: followTeamId,
+        follow_sport_id: followSportId,
         requested_level: requestedLevel,
         players: followPlayerId || followLabel || followQuery,
         team: followTeamId,
@@ -560,25 +730,20 @@ export default async function (req: Request) {
 
       const email = String(request.email || '').toLowerCase();
       const communityRole = String(request.community_role || 'parent_guardian');
-      const permRole = COMMUNITY_TO_PERM_ROLE[communityRole] || 'parent';
       const accessLevel =
         String(body.access_level || request.requested_level || COMMUNITY_TO_LEVEL[communityRole] || 'parent');
       const teamId = String(request.follow_team_id || request.team || '');
       const playerId = String(request.follow_player_id || '');
+      const sportId = String(request.follow_sport_id || '');
 
-      await upsertPermission(base44, email, permRole, teamId);
-      await approveUserByEmail(base44, email, accessLevel, teamId);
-
-      if (playerId && email) {
-        const players = rows(
-          await base44.asServiceRole.entities.Player.filter({ id: playerId })
-        ) as Array<Record<string, unknown>>;
-        if (players[0]?.id) {
-          await base44.asServiceRole.entities.Player.update(String(players[0].id), {
-            owner_emails: combineOwnerEmails(players[0].owner_emails, email),
-          }).catch(() => {});
-        }
-      }
+      const linked = await applyJoinFollowLinks(base44, {
+        email,
+        communityRole,
+        accessLevel,
+        playerId,
+        teamId,
+        sportId,
+      });
 
       await base44.asServiceRole.entities.MembershipRequest.update(String(request.id), {
         status: 'approved',
@@ -595,7 +760,9 @@ export default async function (req: Request) {
         action: 'Join Request Approved',
         player_id: playerId,
         player_name: String(request.follow_label || request.players || request.name || ''),
-        notes: `Approved ${email} as ${accessLevel}. Auto-linked permissions${playerId ? ' + owner_emails' : ''}.`,
+        notes: linked.existingUser
+          ? `Approved ${email} as ${accessLevel}. Linked teams: ${linked.teamIds.join(', ') || 'none'}. Account unlocked.`
+          : `Approved ${email} as ${accessLevel}. Linked teams: ${linked.teamIds.join(', ') || 'none'}. Unlocks on register.`,
       }).catch(() => {});
 
       return Response.json({
@@ -603,6 +770,92 @@ export default async function (req: Request) {
         email,
         name: String(request.name || ''),
         access_level: accessLevel,
+        account_exists: Boolean(linked.existingUser),
+        linked_teams: linked.teamIds,
+      });
+    }
+
+    // ── apply_approved_membership (authenticated) ──────────────────────────
+    // Grandma/fan path: coach approved MembershipRequest before User existed.
+    // Call on login/register so pending users pick up that pre-approval.
+    if (action === 'apply_approved_membership') {
+      const user = await base44.auth
+        .me()
+        .catch((e: { status?: number }) => (e?.status === 401 ? null : Promise.reject(e)));
+      if (!user) {
+        return Response.json({ error: 'Sign in to apply an approved join request.' }, { status: 401 });
+      }
+
+      const email = String(user.email || '').trim().toLowerCase();
+      if (!email) {
+        return Response.json({ ok: true, applied: false, reason: 'no_email' });
+      }
+
+      if (user.role === 'admin' || String(user.access_status || '') === 'approved') {
+        return Response.json({
+          ok: true,
+          applied: false,
+          access_status: 'approved',
+          reason: 'already_approved',
+        });
+      }
+
+      const found = rows(
+        await base44.asServiceRole.entities.MembershipRequest.filter({
+          email,
+          status: 'approved',
+        })
+      ) as Array<Record<string, unknown>>;
+
+      // Prefer the newest approved request for this email
+      const sorted = [...found].sort((a, b) => {
+        const ta = new Date(String(a.reviewed_at || a.updated_date || a.created_date || 0)).getTime();
+        const tb = new Date(String(b.reviewed_at || b.updated_date || b.created_date || 0)).getTime();
+        return tb - ta;
+      });
+      const request = sorted[0];
+      if (!request) {
+        return Response.json({
+          ok: true,
+          applied: false,
+          access_status: String(user.access_status || 'pending'),
+          reason: 'no_approved_request',
+        });
+      }
+
+      const communityRole = String(request.community_role || 'parent_guardian');
+      const accessLevel =
+        String(request.requested_level || COMMUNITY_TO_LEVEL[communityRole] || 'parent');
+      const teamId = String(request.follow_team_id || request.team || '');
+      const playerId = String(request.follow_player_id || '');
+      const sportId = String(request.follow_sport_id || '');
+
+      const linked = await applyJoinFollowLinks(base44, {
+        email,
+        communityRole,
+        accessLevel,
+        playerId,
+        teamId,
+        sportId,
+      });
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: email,
+        actor_name: String(user.full_name || email),
+        action: 'Approved Join Request Applied',
+        player_id: playerId,
+        player_name: String(request.follow_label || request.players || request.name || ''),
+        notes: `Pre-approved MembershipRequest unlocked ${email} as ${accessLevel}. Teams: ${linked.teamIds.join(', ') || 'none'}.`,
+      }).catch(() => {});
+
+      return Response.json({
+        ok: true,
+        applied: true,
+        access_status: 'approved',
+        access_level: accessLevel,
+        request_id: String(request.id || ''),
+        linked_teams: linked.teamIds,
       });
     }
 

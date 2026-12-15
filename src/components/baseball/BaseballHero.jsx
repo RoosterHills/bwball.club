@@ -72,7 +72,7 @@ export default function BaseballHero({ sport }) {
                 {tag}
               </span>
             ))}
-            <span className="eyebrow text-white/25">Invitation only</span>
+            <span className="eyebrow text-white/25">Families welcome</span>
           </div>
         </div>
 

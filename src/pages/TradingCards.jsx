@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { useCardDeleteAccess } from "@/hooks/useCardDeleteAccess";
+import { tradingCardsAllowed } from "@/lib/playerVisibility";
 import CardStarter from "@/components/cards/CardStarter";
 import CardTile from "@/components/cards/CardTile";
 import CardViewer from "@/components/cards/CardViewer";
@@ -12,18 +13,36 @@ import { LoadingBlock } from "@/components/site/Loading";
 /**
  * Club trading-card binder — pride ritual entry, not an admin collection browser.
  * Coaches/admins can delete via CardTile when useCardDeleteAccess allows.
+ * Honors Player.allow_trading_cards for non-staff viewers.
  */
 export default function TradingCards() {
   const { items: cards, loading, reload } = useCollection("TradingCard", "-created_date");
-  const { isAdmin, isCoach } = useMembership();
+  const { items: players, loading: playersLoading } = useCollection("Player", "name");
+  const { isAdmin, isCoach, canCreateKeepsakes } = useMembership();
   const { canDeleteCard } = useCardDeleteAccess();
   const [statsByPlayer, setStatsByPlayer] = useState({});
   const [viewerIndex, setViewerIndex] = useState(null);
   const [hiddenIds, setHiddenIds] = useState(() => new Set());
 
+  const isStaff = isAdmin || isCoach;
+  const playersById = useMemo(() => {
+    const map = {};
+    (players || []).forEach((p) => {
+      if (p?.id) map[p.id] = p;
+    });
+    return map;
+  }, [players]);
+
   const live = useMemo(
-    () => cards.filter((card) => card.player && !hiddenIds.has(card.id)),
-    [cards, hiddenIds]
+    () =>
+      cards.filter((card) => {
+        if (!card.player || hiddenIds.has(card.id)) return false;
+        const player = playersById[card.player];
+        // Until players load, keep cards visible for staff; hide for members if unknown
+        if (!player) return isStaff || playersLoading;
+        return tradingCardsAllowed(player, { isStaff });
+      }),
+    [cards, hiddenIds, playersById, isStaff, playersLoading]
   );
   const playerKey = live.map((card) => card.player).join(",");
 
@@ -76,7 +95,9 @@ export default function TradingCards() {
             the fridge. Every press saves to the player yearbook forever.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <CardStarter label="Press a card" onCreated={reload} />
+            {canCreateKeepsakes ? (
+              <CardStarter label="Press a card" onCreated={reload} />
+            ) : null}
             <Link
               to="/players"
               className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/60 transition-colors hover:text-accent"
@@ -84,6 +105,12 @@ export default function TradingCards() {
               Browse athletes
             </Link>
           </div>
+          {!canCreateKeepsakes ? (
+            <p className="mt-5 text-[11px] text-primary-foreground/45">
+              Supporters can view and share cards — pressing new cards is for families, players, and
+              coaches.
+            </p>
+          ) : null}
           {isAdmin || isCoach ? (
             <p className="mt-5 text-[11px] text-primary-foreground/45">
               Coaches and admins: use the trash on a card to remove mistakes from the archive.
@@ -93,7 +120,7 @@ export default function TradingCards() {
       </section>
 
       <div className="shell py-8 sm:py-10">
-        {loading ? (
+        {loading || playersLoading ? (
           <LoadingBlock label="Opening the binder" />
         ) : live.length ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -115,9 +142,15 @@ export default function TradingCards() {
               Press the first Big Walnut collector card — the one a kid would tape in a locker and a
               grandparent would share into GameChanger.
             </p>
-            <div className="mt-6 flex justify-center">
-              <CardStarter label="Press the first card" onCreated={reload} />
-            </div>
+            {canCreateKeepsakes ? (
+              <div className="mt-6 flex justify-center">
+                <CardStarter label="Press the first card" onCreated={reload} />
+              </div>
+            ) : (
+              <p className="mx-auto mt-6 max-w-sm text-center text-xs text-muted-foreground">
+                When families press the first card, it will show up here for you to cheer and share.
+              </p>
+            )}
           </div>
         )}
       </div>

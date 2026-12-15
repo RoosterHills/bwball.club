@@ -5,7 +5,7 @@ const COPY = {
   pending: {
     icon: ShieldCheck,
     title: "Your join request is being reviewed",
-    body: "A Big Walnut coach or admin will approve your account soon. While you wait, you can still browse the public schedule, news, and public player cards.",
+    body: "A Big Walnut coach or admin will approve your account soon. While you wait, the public schedule and club news stay open to everyone.",
   },
   denied: {
     icon: Lock,

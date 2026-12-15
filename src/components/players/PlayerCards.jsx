@@ -27,6 +27,7 @@ export default function PlayerCards({
   milestoneRules = [],
   onReload,
   openStudioKey = 0,
+  canPress = true,
 }) {
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
@@ -45,11 +46,11 @@ export default function PlayerCards({
 
   // Parent yearbook CTAs can bump openStudioKey to open the studio without tabs.
   useEffect(() => {
-    if (openStudioKey > 0) {
+    if (canPress && openStudioKey > 0) {
       setPrefill(null);
       setOpen(true);
     }
-  }, [openStudioKey]);
+  }, [openStudioKey, canPress]);
 
   const shelf = localCards || cards;
 
@@ -130,18 +131,22 @@ export default function PlayerCards({
               .join(" · ") || "Kept forever in career order — each card is a moment, never overwritten."}
           </p>
         </div>
-        <button type="button" onClick={() => create()} className={BTN.primary}>
-          <Plus className="h-3.5 w-3.5" /> Press a card
-        </button>
+        {canPress ? (
+          <button type="button" onClick={() => create()} className={BTN.primary}>
+            <Plus className="h-3.5 w-3.5" /> Press a card
+          </button>
+        ) : null}
       </div>
 
-      <AchievementStrip
-        achievements={achievements}
-        opportunities={opportunities}
-        next={next}
-        playerName={player?.name || "This athlete"}
-        onGenerate={create}
-      />
+      {canPress ? (
+        <AchievementStrip
+          achievements={achievements}
+          opportunities={opportunities}
+          next={next}
+          playerName={player?.name || "This athlete"}
+          onGenerate={create}
+        />
+      ) : null}
 
       {shelf.length ? (
         <section>

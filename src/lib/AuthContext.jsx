@@ -81,7 +81,29 @@ export const AuthProvider = ({ children }) => {
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
+      let currentUser = await base44.auth.me();
+
+      // Grandma/fan path: coach may have approved their MembershipRequest before
+      // they created an account. Apply that pre-approval once they're signed in.
+      const status = currentUser?.access_status || 'pending';
+      if (
+        currentUser &&
+        currentUser.role !== 'admin' &&
+        status !== 'approved' &&
+        status !== 'denied'
+      ) {
+        try {
+          const res = await base44.functions.invoke('programOnboarding', {
+            action: 'apply_approved_membership',
+          });
+          if (res?.data?.applied) {
+            currentUser = await base44.auth.me();
+          }
+        } catch (applyErr) {
+          console.warn('Approved membership apply skipped:', applyErr);
+        }
+      }
+
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);

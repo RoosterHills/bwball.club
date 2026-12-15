@@ -5,8 +5,8 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  CreditCard,
   Loader2,
+  Newspaper,
   Search,
   UserPlus,
   Users,
@@ -36,7 +36,7 @@ export default function JoinRequestForm({ highlightClaim = false }) {
   const [suggestions, setSuggestions] = useState([]);
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState(null); // player suggestion or null
-  const [mode, setMode] = useState("player"); // player | new_player | coach
+  const [mode, setMode] = useState("player"); // player | team | sport | new_player | coach
   const [form, setForm] = useState({
     community_role: "parent_guardian",
     relationship: "parent",
@@ -75,7 +75,13 @@ export default function JoinRequestForm({ highlightClaim = false }) {
           query: q,
         });
         const rows = Array.isArray(res.data?.results) ? res.data.results : [];
-        setSuggestions(rows.filter((item) => item.type === "player"));
+        // Players first, then teams, then sports — supporters can pick any of these.
+        const order = { player: 0, team: 1, sport: 2 };
+        setSuggestions(
+          [...rows]
+            .filter((item) => item.type === "player" || item.type === "team" || item.type === "sport")
+            .sort((a, b) => (order[a.type] ?? 9) - (order[b.type] ?? 9))
+        );
       } catch {
         setSuggestions([]);
       } finally {
@@ -84,13 +90,19 @@ export default function JoinRequestForm({ highlightClaim = false }) {
     }, 200);
   };
 
-  const pickPlayer = (item) => {
+  const pickFollow = (item) => {
     setSelected(item);
-    setMode("player");
+    const nextMode = item.type === "team" ? "team" : item.type === "sport" ? "sport" : "player";
+    setMode(nextMode);
     setQuery(item.label);
     setSuggestions([]);
     setClaimMatch(null);
     setEmailTouched(false);
+    if (nextMode === "team" || nextMode === "sport") {
+      set({ community_role: "fan_supporter", relationship: "family_friend" });
+    } else {
+      set({ community_role: "parent_guardian", relationship: "parent" });
+    }
     setStage("connect");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -196,7 +208,7 @@ export default function JoinRequestForm({ highlightClaim = false }) {
     if (!followLabel) {
       toast({
         title: "Tell us who you're here for",
-        description: "Pick a player or add a short note.",
+        description: "Pick a player, team, or sport — or add a short note.",
         variant: "destructive",
       });
       return;
@@ -204,7 +216,7 @@ export default function JoinRequestForm({ highlightClaim = false }) {
 
     setSubmitting(true);
     try {
-      if (selected?.id) {
+      if (selected?.type === "player" && selected?.id) {
         const match =
           claimMatch?.match &&
           String(claimMatch.invitee_email || "").toLowerCase() === form.email.trim().toLowerCase()
@@ -221,8 +233,14 @@ export default function JoinRequestForm({ highlightClaim = false }) {
         ...form,
         follow_query: selected?.label || query || followLabel,
         follow_label: followLabel,
-        follow_player_id: selected?.id || "",
-        follow_team_id: "",
+        follow_player_id: selected?.type === "player" ? selected.id || "" : "",
+        follow_team_id: selected?.type === "team" ? selected.id || "" : "",
+        follow_sport_id:
+          selected?.type === "sport"
+            ? selected.id || ""
+            : selected?.type === "team"
+              ? selected.sport_id || ""
+              : "",
       });
       if (res.data?.error) {
         toast({ title: "Could not send request", description: res.data.error, variant: "destructive" });
@@ -256,10 +274,20 @@ export default function JoinRequestForm({ highlightClaim = false }) {
               Welcome to the Big Walnut clubhouse
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              A coach will approve your request shortly. While you wait, the public schedule and
-              player cards are open — same yearbook feel, no password needed yet.
+              A coach will approve your request shortly. Create your free account with the same
+              email you just used — once a coach approves, signing in unlocks your clubhouse.
+              While you wait, the public schedule and news stay open.
             </p>
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <Link
+                to={`/register?returnTo=${encodeURIComponent("/dashboard")}`}
+                className="flex flex-col items-center gap-2 border border-accent/40 bg-accent/10 px-4 py-5 transition-colors hover:border-accent"
+              >
+                <UserPlus className="h-5 w-5 text-accent" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+                  Create account
+                </span>
+              </Link>
               <Link
                 to="/schedule"
                 className="flex flex-col items-center gap-2 border border-border bg-card px-4 py-5 transition-colors hover:border-accent"
@@ -269,13 +297,24 @@ export default function JoinRequestForm({ highlightClaim = false }) {
                   Public schedule
                 </span>
               </Link>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Link
-                to="/players"
+                to="/news"
                 className="flex flex-col items-center gap-2 border border-border bg-card px-4 py-5 transition-colors hover:border-accent"
               >
-                <CreditCard className="h-5 w-5 text-accent" />
+                <Newspaper className="h-5 w-5 text-accent" />
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">
-                  Public player cards
+                  Club news
+                </span>
+              </Link>
+              <Link
+                to="/login"
+                className="flex flex-col items-center gap-2 border border-border bg-card px-4 py-5 transition-colors hover:border-accent"
+              >
+                <Users className="h-5 w-5 text-accent" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+                  Already have an account?
                 </span>
               </Link>
             </div>
@@ -289,9 +328,29 @@ export default function JoinRequestForm({ highlightClaim = false }) {
   }
 
   if (stage === "connect") {
-    const playerName = selected?.label || "this athlete";
-    const portrait = selected?.photo || claimMatch?.player?.photo || "";
-    const matched = Boolean(claimMatch?.match);
+    const followName = selected?.label || "this athlete";
+    const portrait = selected?.type === "player" ? selected?.photo || claimMatch?.player?.photo || "" : "";
+    const matched = Boolean(claimMatch?.match) && selected?.type === "player";
+    const isTeamOrSport = mode === "team" || mode === "sport";
+    const connectEyebrow =
+      mode === "coach"
+        ? "Coach / staff"
+        : mode === "new_player"
+          ? "New player"
+          : mode === "team"
+            ? "Team supporter"
+            : mode === "sport"
+              ? "Program supporter"
+              : "Yearbook connection";
+    const connectTitle = selected
+      ? mode === "team"
+        ? `You're cheering for ${followName}`
+        : mode === "sport"
+          ? `You're following ${followName}`
+          : `You're connecting to ${followName}'s Big Walnut page`
+      : mode === "coach"
+        ? "Join as coach or staff"
+        : "Tell us about your new player";
 
     return (
       <div className="min-h-screen bg-background">
@@ -312,31 +371,21 @@ export default function JoinRequestForm({ highlightClaim = false }) {
                 {portrait ? (
                   <Image
                     src={portrait}
-                    alt={playerName}
+                    alt={followName}
                     fittingType="fill"
                     className="h-full w-full object-cover object-top"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-xs font-semibold uppercase tracking-[0.14em] text-primary-foreground/35">
-                    BW
+                    {mode === "team" ? "TEAM" : mode === "sport" ? "BW" : "BW"}
                   </div>
                 )}
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-                  {mode === "coach"
-                    ? "Coach / staff"
-                    : mode === "new_player"
-                      ? "New player"
-                      : "Yearbook connection"}
+                  {connectEyebrow}
                 </p>
-                <h1 className="display mt-1 text-2xl leading-tight sm:text-3xl">
-                  {selected
-                    ? `You're connecting to ${playerName}'s Big Walnut page`
-                    : mode === "coach"
-                      ? "Join as coach or staff"
-                      : "Tell us about your new player"}
-                </h1>
+                <h1 className="display mt-1 text-2xl leading-tight sm:text-3xl">{connectTitle}</h1>
                 {selected?.meta ? (
                   <p className="mt-2 text-sm text-primary-foreground/65">{selected.meta}</p>
                 ) : null}
@@ -346,15 +395,17 @@ export default function JoinRequestForm({ highlightClaim = false }) {
         </section>
 
         <form onSubmit={handleSubmit} className="shell max-w-lg space-y-8 py-8 sm:py-12">
-          {/* Email first — smart claim gate */}
+          {/* Email first — smart claim gate (players only) */}
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
               Your email
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {selected
+              {selected?.type === "player"
                 ? "If this email is already on their family record, we'll open their profile right away."
-                : "We'll use this to approve your request and keep you in the loop."}
+                : isTeamOrSport
+                  ? "We'll approve you as a community supporter — schedules, news, and keepsakes to cheer with. No family contact info."
+                  : "We'll use this to approve your request and keep you in the loop."}
             </p>
             <label htmlFor="join-email" className={`${LABEL} mt-4`}>
               Email *
@@ -371,7 +422,7 @@ export default function JoinRequestForm({ highlightClaim = false }) {
               }}
               onBlur={() => {
                 setEmailTouched(true);
-                if (selected?.id && form.email.trim()) {
+                if (selected?.type === "player" && selected?.id && form.email.trim()) {
                   checkSmartClaim(selected.id, form.email.trim().toLowerCase());
                 }
               }}
@@ -389,7 +440,7 @@ export default function JoinRequestForm({ highlightClaim = false }) {
           {matched ? (
             <div className="border border-accent/40 bg-accent/10 px-5 py-6">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-                We found {playerName}&apos;s profile
+                We found {followName}&apos;s profile
               </p>
               <p className="mt-2 text-sm leading-relaxed text-foreground/80">
                 This email is already linked to their Big Walnut page. Set your password next and
@@ -426,7 +477,10 @@ export default function JoinRequestForm({ highlightClaim = false }) {
             </div>
           ) : (
             <>
-              {selected && emailTouched && form.email.includes("@") && !checkingClaim ? (
+              {selected?.type === "player" &&
+              emailTouched &&
+              form.email.includes("@") &&
+              !checkingClaim ? (
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   New email for this page — that&apos;s perfect for grandparents, siblings, and
                   friends from GameChanger. Tell us who you are below.
@@ -484,11 +538,13 @@ export default function JoinRequestForm({ highlightClaim = false }) {
                   onChange={(e) => set({ message: e.target.value })}
                   className={INPUT}
                   placeholder={
-                    selected
-                      ? `e.g. ${String(selected.label).split(/\s+/)[0]}'s Grandma`
-                      : mode === "coach"
-                        ? "e.g. Assistant coach, BW Baseball"
-                        : "e.g. New 2034 baseball player"
+                    mode === "team" || mode === "sport"
+                      ? "e.g. Local Nextec supporter from GameChanger"
+                      : selected?.type === "player"
+                        ? `e.g. ${String(selected.label).split(/\s+/)[0]}'s Grandma`
+                        : mode === "coach"
+                          ? "e.g. Assistant coach, BW Baseball"
+                          : "e.g. New 2034 baseball player"
                   }
                 />
               </div>
@@ -523,8 +579,8 @@ export default function JoinRequestForm({ highlightClaim = false }) {
             Join the Big Walnut sports community
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-primary-foreground/70">
-            Find your athlete&apos;s face — then connect in one warm step. No intake form, no
-            jersey numbers, no Varsity paperwork.
+            Find your athlete, team, or sport — then connect in one warm step. Families claim kids;
+            friends and local supporters can cheer for a whole roster.
           </p>
         </div>
       </section>
@@ -546,9 +602,9 @@ export default function JoinRequestForm({ highlightClaim = false }) {
 
       <div className="shell max-w-xl py-8 sm:py-12">
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-          Whose story are you here for?
+          Who are you hoping to follow?
         </p>
-        <h2 className="display mt-2 text-2xl sm:text-3xl">Find your player</h2>
+        <h2 className="display mt-2 text-2xl sm:text-3xl">Find a player, team, or sport</h2>
 
         <div className="relative mt-6">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -561,10 +617,10 @@ export default function JoinRequestForm({ highlightClaim = false }) {
               runSearch(value);
             }}
             className="w-full rounded-[4px] border border-input bg-card py-4 pl-12 pr-12 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/15"
-            placeholder="Type a first or last name…"
+            placeholder="e.g. Miller, Nextec Eagles, Baseball…"
             autoComplete="off"
             autoFocus
-            aria-label="Search for a Big Walnut player"
+            aria-label="Search for a Big Walnut player, team, or sport"
           />
           {searching ? (
             <Loader2 className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-accent" />
@@ -574,10 +630,10 @@ export default function JoinRequestForm({ highlightClaim = false }) {
         {suggestions.length ? (
           <ul className="mt-4 space-y-2">
             {suggestions.map((item) => (
-              <li key={item.id}>
+              <li key={`${item.type}-${item.id}`}>
                 <button
                   type="button"
-                  onClick={() => pickPlayer(item)}
+                  onClick={() => pickFollow(item)}
                   className="flex w-full items-center gap-3 border border-border bg-card p-3 text-left transition-colors hover:border-accent"
                 >
                   <span className="relative h-14 w-11 shrink-0 overflow-hidden bg-secondary">
@@ -589,13 +645,18 @@ export default function JoinRequestForm({ highlightClaim = false }) {
                         className="h-full w-full object-cover object-top"
                       />
                     ) : (
-                      <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/50">
-                        BW
+                      <span className="flex h-full w-full items-center justify-center text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/50">
+                        {item.type === "team" ? "TEAM" : item.type === "sport" ? "SPORT" : "BW"}
                       </span>
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{item.label}</span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-semibold">{item.label}</span>
+                      <span className="rounded-full border border-border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        {item.type}
+                      </span>
+                    </span>
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                       {item.meta ||
                         [item.sport_label, item.team_label, item.graduation_year ? `Class of ${item.graduation_year}` : ""]
@@ -610,7 +671,7 @@ export default function JoinRequestForm({ highlightClaim = false }) {
           </ul>
         ) : query.trim().length >= 2 && !searching ? (
           <p className="mt-4 text-sm text-muted-foreground">
-            No public player matched that name — try another spelling, or use a fallback below.
+            No player, team, or sport matched that — try another spelling, or use a fallback below.
           </p>
         ) : null}
 

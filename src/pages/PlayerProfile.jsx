@@ -347,6 +347,7 @@ export default function PlayerProfile() {
               milestoneRules={milestoneRules}
               onReload={legacy.reload}
               openStudioKey={openStudioKey}
+              canPress={Boolean(isOwner || isStaff)}
             />
           </div>
         </section>

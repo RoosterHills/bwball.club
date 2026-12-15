@@ -36,6 +36,15 @@ export function useMembership() {
     roles.includes("coach") || level === "coach" || level === "team_admin";
   // Owner / Admin / Coach can send invites and review onboarding submissions.
   const canInvite = isAdmin || isCoach;
+  // Card press + photo upload: families, players, coaches — not fan/community supporters.
+  const canCreateKeepsakes =
+    isAdmin ||
+    isCoach ||
+    level === "parent" ||
+    level === "player" ||
+    level === "team_admin" ||
+    level === "org_admin";
+  const isFan = isApproved && !canCreateKeepsakes;
 
   // Team-only content: admins, or an approved member linked to that team.
   const canViewTeam = (teamId) =>
@@ -57,6 +66,8 @@ export function useMembership() {
     canInvite,
     canInviteForTeam,
     isApproved,
+    isFan,
+    canCreateKeepsakes,
     status,
     level,
     roles,

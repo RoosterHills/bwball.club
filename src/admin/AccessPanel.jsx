@@ -47,6 +47,7 @@ export default function AccessPanel() {
         setError(res.data.error);
         return;
       }
+      const accountExists = Boolean(res.data?.account_exists);
       try {
         await base44.functions.invoke("sendBrandedEmail", {
           subject: "Welcome to BWBall.club — you're approved",
@@ -54,7 +55,9 @@ export default function AccessPanel() {
             `Hi ${request.name || "there"},`,
             "",
             "Welcome to BWBall.club! Your join request was approved.",
-            "You can sign in anytime for schedules, photos, stats, trading cards, and program history.",
+            accountExists
+              ? "Sign in with this email anytime for schedules, photos, stats, trading cards, and program history."
+              : "Create your free account with this same email at https://bwball.club/register — once you verify, your access unlocks automatically.",
             "",
             "100% free — no cost to participate.",
             "",
@@ -68,7 +71,9 @@ export default function AccessPanel() {
       logAudit({ action: "Approved access", entity: "User", label: request.email });
       toast({
         title: "Access approved",
-        description: request.email,
+        description: accountExists
+          ? `${request.email} — access unlocked`
+          : `${request.email} — they'll unlock when they register`,
       });
       await Promise.all([reload(), loadUsers()]);
     } catch {

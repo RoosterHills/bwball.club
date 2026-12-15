@@ -87,7 +87,8 @@ export default function JoinRequestsTab({
         return;
       }
 
-      // Welcome email (best-effort)
+      // Welcome email (best-effort) — wording depends on whether they already have an account
+      const accountExists = Boolean(res.data?.account_exists);
       try {
         await base44.functions.invoke("sendBrandedEmail", {
           subject: "Welcome to BWBall.club — you're approved",
@@ -95,7 +96,9 @@ export default function JoinRequestsTab({
             `Hi ${request.name || "there"},`,
             "",
             "Welcome to BWBall.club! Your join request was approved.",
-            "You can sign in anytime for schedules, photos, stats, trading cards, and program history.",
+            accountExists
+              ? "Sign in with this email anytime for schedules, photos, stats, trading cards, and program history."
+              : "Create your free account with this same email at https://bwball.club/register — once you verify, your access unlocks automatically.",
             "",
             "100% free — no cost to participate.",
             "",
@@ -107,7 +110,12 @@ export default function JoinRequestsTab({
         // Non-blocking — approval already succeeded
       }
 
-      toast({ title: "Approved", description: request.email });
+      toast({
+        title: "Approved",
+        description: accountExists
+          ? `${request.email} — access unlocked`
+          : `${request.email} — they'll unlock when they register`,
+      });
       await onReload?.();
     } catch (err) {
       toast({

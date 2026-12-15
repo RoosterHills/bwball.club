@@ -144,7 +144,7 @@ export default function Register() {
     <AuthLayout
       icon={UserPlus}
       title="Create your account"
-      subtitle="Create an account to request membership"
+      subtitle="Use the same email from your join request — approved families unlock automatically"
       footer={
         <>
           Already have an account?{" "}

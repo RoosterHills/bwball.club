@@ -3,6 +3,7 @@ import {
   CalendarDays,
   IdCard,
   LayoutDashboard,
+  Newspaper,
   Search,
   UserPlus,
   Users,
@@ -24,7 +25,7 @@ const GUEST_TABS = [
   { to: "/join", label: "Join", icon: UserPlus },
   { to: "/join#claim", label: "Claim", icon: Users },
   { to: "/schedule", label: "Schedule", icon: CalendarDays },
-  { to: "/players", label: "Players", icon: Search },
+  { to: "/news", label: "News", icon: Newspaper },
 ];
 
 // The primary destinations on a phone, where a menu is a place features go to

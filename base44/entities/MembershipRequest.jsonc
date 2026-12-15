@@ -66,6 +66,10 @@
       "type": "string",
       "description": "Optional matched Team id from typeahead"
     },
+    "follow_sport_id": {
+      "type": "string",
+      "description": "Optional matched Sport id from typeahead (program-wide supporters)"
+    },
     "follow_query": {
       "type": "string",
       "description": "Raw typeahead or free-text follow query"

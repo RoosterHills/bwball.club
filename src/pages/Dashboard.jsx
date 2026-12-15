@@ -12,12 +12,12 @@ import KidNextUp from "@/components/family/KidNextUp";
 import KidMemories from "@/components/family/KidMemories";
 import CoachToolsBar from "@/components/family/CoachToolsBar";
 import FamilyEmptyHome from "@/components/family/FamilyEmptyHome";
+import TeamSupporterSpotlight from "@/components/family/TeamSupporterSpotlight";
 import BulkPhotoDialog from "@/components/players/BulkPhotoDialog";
 import CardShareDialog from "@/components/cards/CardShareDialog";
 import { nextEventFor, eventsInWindow, teamShortName } from "@/lib/selectors";
-import { filterVisiblePlayers } from "@/lib/playerVisibility";
+import { filterVisiblePlayers, tradingCardsAllowed } from "@/lib/playerVisibility";
 import { inCareerOrder } from "@/lib/cardCollection";
-import { tradingCardsAllowed } from "@/lib/playerVisibility";
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -38,10 +38,21 @@ const uniqueById = (rows = []) => {
 };
 
 export default function Dashboard() {
-  const { user, isAdmin, isCoach, canInvite, isApproved, status, linkedTeams } = useMembership();
+  const {
+    user,
+    isAdmin,
+    isCoach,
+    canInvite,
+    isApproved,
+    canCreateKeepsakes,
+    status,
+    linkedTeams,
+  } = useMembership();
   const { teams, sports, events, loading } = useSiteData();
   const { items: players } = useCollection("Player", "sort_order");
-  const { followedPlayerIds } = useFollows();
+  const { items: mediaAssets } = useCollection("MediaAsset", "-created_date");
+  const { items: allCards } = useCollection("TradingCard", "-created_date");
+  const { followedPlayerIds, followedTeamIds } = useFollows();
   const [privacyAthletes, setPrivacyAthletes] = useState([]);
   const [ownedIds, setOwnedIds] = useState(() => new Set());
   const [selectedId, setSelectedId] = useState(null);
@@ -94,13 +105,29 @@ export default function Dashboard() {
     let primary = [];
     if (owned.length) {
       primary = owned;
-    } else if (!isCoach && !isAdmin) {
+    } else if (!isCoach && !isAdmin && canCreateKeepsakes) {
+      // Parents/guardians linked by email — full privacy athlete list
       primary = privacyAthletes;
+    } else if (!isCoach && !isAdmin) {
+      // Fans/supporters: never dump a whole linked team roster into the kid switcher
+      primary = [];
     } else if (privacyAthletes.length > 0 && privacyAthletes.length <= 3) {
       primary = privacyAthletes;
     }
     return uniqueById([...primary, ...followedPlayers]);
-  }, [privacyAthletes, ownedIds, followedPlayers, isCoach, isAdmin]);
+  }, [privacyAthletes, ownedIds, followedPlayers, isCoach, isAdmin, canCreateKeepsakes]);
+
+  // Supported teams: follows + linked_teams from join approval (fan path)
+  const supportedTeams = useMemo(() => {
+    const ids = new Set([
+      ...followedTeamIds.map(String),
+      ...(Array.isArray(linkedTeams) ? linkedTeams.map(String) : []),
+    ]);
+    ids.delete("program");
+    return teams.filter((t) => ids.has(String(t.id)));
+  }, [teams, followedTeamIds, linkedTeams]);
+
+  const spotlightTeam = supportedTeams[0] || null;
 
   useEffect(() => {
     if (!kids.length) {
@@ -133,12 +160,50 @@ export default function Dashboard() {
       )
     : [];
 
-  const isOwner =
-    Boolean(selected && ownedIds.has(String(selected.id))) || isAdmin;
+  const supporterSportName = sports.find((s) => s.id === spotlightTeam?.sport)?.name || "";
+  const supporterNext = spotlightTeam ? nextEventFor(events, spotlightTeam.id) : null;
+  const supporterWeek = spotlightTeam
+    ? eventsInWindow(
+        events.filter((e) => e.team === spotlightTeam.id),
+        7
+      )
+    : [];
+
+  const supporterPhotos = useMemo(() => {
+    if (!spotlightTeam) return [];
+    return (mediaAssets || [])
+      .filter(
+        (m) =>
+          String(m.team || "") === String(spotlightTeam.id) &&
+          m.image &&
+          (m.privacy === "public" || m.privacy === "members" || !m.privacy)
+      )
+      .slice(0, 8);
+  }, [mediaAssets, spotlightTeam]);
+
+  const supporterCards = useMemo(() => {
+    if (!spotlightTeam) return [];
+    const rosterIds = new Set(
+      visiblePlayers
+        .filter(
+          (p) =>
+            String(p.team || "") === String(spotlightTeam.id) &&
+            tradingCardsAllowed(p, { isStaff: false })
+        )
+        .map((p) => String(p.id))
+    );
+    return (allCards || [])
+      .filter((c) => c.player && rosterIds.has(String(c.player)))
+      .slice(0, 8);
+  }, [allCards, visiblePlayers, spotlightTeam]);
+
+  const isOwner = Boolean(selected && ownedIds.has(String(selected.id))) || isAdmin;
   const isStaff = isAdmin || isCoach;
   const featuredCard = inCareerOrder(legacy.cards || [])[0] || null;
   const canShare =
     Boolean(featuredCard) && tradingCardsAllowed(selected, { isStaff, isOwner });
+  // Add photo only for family owners / coaches — never plain fans
+  const canAddPhoto = Boolean(canCreateKeepsakes && (isOwner || isStaff));
 
   const registerCardNode = useCallback((id, node) => {
     if (node) cardNodes.current.set(id, node);
@@ -147,6 +212,9 @@ export default function Dashboard() {
 
   const firstName = (user?.full_name || "").trim().split(" ")[0] || "there";
   const hello = greeting();
+
+  const showSupporterHome = isApproved && !selected && Boolean(spotlightTeam);
+  const showEmptyHome = isApproved && !selected && !spotlightTeam;
 
   if (loading) return <LoadingBlock label="Opening your clubhouse" />;
 
@@ -172,8 +240,19 @@ export default function Dashboard() {
         </div>
       ) : null}
 
-      {isApproved && !selected ? (
-        <FamilyEmptyHome firstName={firstName} greeting={hello} />
+      {showEmptyHome ? <FamilyEmptyHome firstName={firstName} greeting={hello} /> : null}
+
+      {showSupporterHome ? (
+        <TeamSupporterSpotlight
+          firstName={firstName}
+          greeting={hello}
+          team={spotlightTeam}
+          sportName={supporterSportName}
+          nextEvent={supporterNext}
+          thisWeek={supporterWeek}
+          photos={supporterPhotos}
+          cards={supporterCards}
+        />
       ) : null}
 
       {selected ? (
@@ -197,9 +276,9 @@ export default function Dashboard() {
             tags={legacy.tags}
             cards={legacy.cards}
             stats={legacy.stats}
-            isOwner={isOwner || isStaff}
+            isOwner={canAddPhoto}
             isStaff={isStaff}
-            onAddPhoto={() => setBulkOpen(true)}
+            onAddPhoto={canAddPhoto ? () => setBulkOpen(true) : undefined}
             onShareCard={() => setShareOpen(true)}
             onCardNode={registerCardNode}
           />

@@ -19,7 +19,7 @@ const UNFILED = "unfiled";
 
 export default function Gallery() {
   const { items, loading, reload } = useCollection("MediaAsset", "sort_order");
-  const { isApproved, isAdmin, level } = useMembership();
+  const { isApproved, isAdmin, level, canCreateKeepsakes } = useMembership();
   const { items: tagRows, reload: reloadTags } = useCollection("PlayerPhotoTag", "-created_date");
   const { items: playerRows } = useCollection("Player", "sort_order");
   const { items: albumRows, reload: reloadAlbums } = useCollection("PhotoAlbum", "sort_order");
@@ -106,15 +106,13 @@ export default function Gallery() {
       </div>
 
       <div className="shell py-8 sm:py-10">
-        {isApproved ? (
+        {isApproved && canCreateKeepsakes ? (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-border bg-card px-4 py-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold">Upload photos to the gallery</p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                Club members can upload a whole album, file it under an organization album, tag
-                athletes from the roster and add the album's tags. Every tagged photo also lands in
-                that athlete's collection, recruiting page and card builder. The club admins are
-                notified of every batch.
+                Families, players, and coaches can upload a whole album, tag athletes, and file
+                photos under a club album. Admins are notified of every batch.
               </p>
             </div>
             <button type="button" onClick={() => setBulkOpen(true)} className={BTN.accent}>

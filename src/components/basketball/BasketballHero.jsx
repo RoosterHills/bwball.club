@@ -84,7 +84,7 @@ export default function BasketballHero({ sport }) {
             className="mx-auto h-[300px] w-full max-w-[460px] sm:h-[400px] lg:h-[500px]"
           />
           <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-[0.24em] text-white/35">
-            Invitation only · One standard
+            Families welcome · One standard
           </p>
         </div>
       </div>
