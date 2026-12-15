@@ -4,18 +4,18 @@ import { Lock, ShieldCheck } from "lucide-react";
 const COPY = {
   pending: {
     icon: ShieldCheck,
-    title: "Your access request is being reviewed",
-    body: "An administrator approves every account by hand so player and family information stays protected. You'll be able to open member content as soon as your request is approved.",
+    title: "Your join request is being reviewed",
+    body: "A Big Walnut coach or admin will approve your account soon. While you wait, you can still browse the public schedule, news, and public player cards.",
   },
   denied: {
     icon: Lock,
     title: "Member access was not approved",
-    body: "If you believe this was a mistake, reach out to the organization and an administrator can review your account again.",
+    body: "If you believe this was a mistake, send another join request or reach out to a coach so they can review your account again.",
   },
   public: {
     icon: Lock,
-    title: "Sign in to see member content",
-    body: "Rosters, private galleries, travel details, documents and team communication are only visible to approved families, coaches and staff.",
+    title: "Join the Big Walnut community",
+    body: "Rosters, private galleries, travel details, documents and team communication are only visible to approved families, coaches and staff. Public schedules stay open to everyone.",
   },
 };
 
@@ -34,16 +34,16 @@ export default function MemberNotice({ status = "pending", action = true }) {
         {action ? (
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Link
-              to="/membership"
+              to="/join"
               className="bg-primary px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground"
             >
-              My access
+              Join / Claim
             </Link>
             <Link
-              to="/"
+              to="/schedule"
               className="border border-border px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/80 hover:border-accent hover:text-accent"
             >
-              Back to site
+              Public schedule
             </Link>
           </div>
         ) : null}

@@ -94,9 +94,13 @@ const SPORT_LABELS: Record<string, string> = {
   basketball: 'Basketball',
 };
 
-function buildSmsText(name: string, joinUrl: string, note: string) {
+function buildSmsText(name: string, joinUrl: string, note: string, isClaim: boolean, playerName: string) {
   const first = name.trim().split(/\s+/)[0] || 'there';
   const notePart = note ? ` ${note.trim()}` : '';
+  if (isClaim) {
+    const who = playerName ? ` for ${playerName}` : '';
+    return `Hi ${first}! Welcome to BWBall.club. Your player profile${who} has been created. Claim your free account here: ${joinUrl}${notePart}`;
+  }
   return `Hi ${first}! You're invited to join BWBall.club (Big Walnut Baseball & Basketball) — 100% free, no cost to participate. Get schedules, photos, stats, trading cards & program history.${notePart} Create your free account here: ${joinUrl}`;
 }
 
@@ -107,6 +111,8 @@ function buildHtmlEmail({
   personalNote,
   joinUrl,
   senderName,
+  isClaim,
+  playerName,
 }: {
   inviteeName: string;
   roles: string[];
@@ -114,6 +120,8 @@ function buildHtmlEmail({
   personalNote: string;
   joinUrl: string;
   senderName: string;
+  isClaim: boolean;
+  playerName: string;
 }) {
   const firstName = escapeHtml(inviteeName.trim().split(/\s+/)[0] || 'Friend');
   const roleLine = roles.length
@@ -130,12 +138,23 @@ function buildHtmlEmail({
        </div>`
     : '';
 
-  return `<!DOCTYPE html>
+  const headline = isClaim
+    ? 'Welcome to BWBall.club — Claim Your Account'
+    : "You're Invited to BWBall.club";
+  const bodyLead = isClaim
+    ? `Welcome to <strong>BWBall.club</strong>. Your player profile${playerName ? ` for <strong>${escapeHtml(playerName)}</strong>` : ''} has been created. Click below to claim your free account — no lengthy form, and no second admin approval.`
+    : `You're invited to join <strong>BWBall.club</strong> as a <strong>${escapeHtml(roleLine)}</strong> (${escapeHtml(sportLine)}) — our community archive and program hub for Big Walnut athletes, families, coaches, and alumni.`;
+  const ctaLabel = isClaim ? 'Claim Your Account' : 'View Program &amp; Create Free Account';
+  const subjectTitle = isClaim ? 'Claim Your BWBall.club Account' : "You're Invited to BWBall.club";
+
+  return {
+    subject: `${subjectTitle} — Big Walnut Baseball & Basketball`,
+    html: `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>You're Invited to BWBall.club</title>
+  <title>${escapeHtml(headline)}</title>
 </head>
 <body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f4f6;padding:24px 12px;">
@@ -145,14 +164,14 @@ function buildHtmlEmail({
           <tr>
             <td style="background:#0f172a;padding:28px 24px;text-align:left;border-bottom:4px solid #c59b27;">
               <div style="font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#e5c158;">Big Walnut Baseball &amp; Basketball</div>
-              <h1 style="margin:8px 0 0;font-size:26px;line-height:1.15;color:#ffffff;font-weight:800;">One Program. Every Season. Every Player.</h1>
+              <h1 style="margin:8px 0 0;font-size:26px;line-height:1.15;color:#ffffff;font-weight:800;">${escapeHtml(headline)}</h1>
             </td>
           </tr>
           <tr>
             <td style="padding:26px 24px;">
               <p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#111827;">Hi ${firstName},</p>
               <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">
-                You're invited to join <strong>BWBall.club</strong> as a <strong>${escapeHtml(roleLine)}</strong> (${escapeHtml(sportLine)}) — our community archive and program hub for Big Walnut athletes, families, coaches, and alumni.
+                ${bodyLead}
               </p>
 
               <div style="margin:18px 0;padding:12px 16px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:4px;color:#065f46;font-size:14px;line-height:1.5;">
@@ -174,7 +193,7 @@ function buildHtmlEmail({
                 <tr>
                   <td align="center" style="border-radius:4px;background:#c59b27;">
                     <a href="${escapeHtml(joinUrl)}" target="_blank" style="display:inline-block;padding:14px 26px;font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0f172a;text-decoration:none;">
-                      View Program &amp; Create Free Account
+                      ${ctaLabel}
                     </a>
                   </td>
                 </tr>
@@ -196,7 +215,8 @@ function buildHtmlEmail({
     </tr>
   </table>
 </body>
-</html>`;
+</html>`,
+  };
 }
 
 export default async function (req: Request) {
@@ -256,9 +276,12 @@ export default async function (req: Request) {
       invitation.status = 'pending';
       invitation.expires_at = newExpiry;
     } else {
+      const inviteKind = String(body.invite_kind || 'program').toLowerCase() === 'claim' ? 'claim' : 'program';
       const inviteeName = String(body.invitee_name || '').trim();
       const inviteeEmail = String(body.invitee_email || '').trim().toLowerCase();
       const inviteePhone = String(body.invitee_phone || '').trim();
+      const playerId = String(body.player_id || '').trim();
+      const claimRelationship = String(body.claim_relationship || 'parent').trim().toLowerCase() || 'parent';
       const invitedRoles = Array.isArray(body.invited_roles)
         ? body.invited_roles.map((r: unknown) => String(r).toLowerCase()).filter(Boolean)
         : [];
@@ -277,19 +300,43 @@ export default async function (req: Request) {
       if (!inviteeName) {
         return Response.json({ error: 'Invitee name is required.' }, { status: 400 });
       }
+      if (inviteKind === 'claim' && !playerId) {
+        return Response.json({ error: 'A player profile is required for Claim Account invites.' }, { status: 400 });
+      }
       if ((sentVia === 'email' || sentVia === 'both') && !isEmail(inviteeEmail)) {
         return Response.json({ error: 'A valid invitee email is required to send via email.' }, { status: 400 });
+      }
+
+      if (inviteKind === 'claim') {
+        const players = rows(
+          await base44.asServiceRole.entities.Player.filter({ id: playerId })
+        ) as Array<Record<string, unknown>>;
+        if (!players.length) {
+          return Response.json({ error: 'Player profile not found for this claim invite.' }, { status: 404 });
+        }
       }
 
       const token = `${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
+      const defaultRoles =
+        inviteKind === 'claim'
+          ? claimRelationship === 'self' || claimRelationship === 'player'
+            ? ['player']
+            : claimRelationship === 'coach'
+              ? ['coach']
+              : ['parent']
+          : ['player', 'parent'];
+
       invitation = (await base44.asServiceRole.entities.Invitation.create({
         token,
+        invite_kind: inviteKind,
+        player_id: playerId,
+        claim_relationship: inviteKind === 'claim' ? claimRelationship : '',
         invitee_name: inviteeName,
         invitee_email: inviteeEmail,
         invitee_phone: inviteePhone,
-        invited_roles: invitedRoles.length ? invitedRoles : ['player', 'parent'],
+        invited_roles: invitedRoles.length ? invitedRoles : defaultRoles,
         suggested_sports: suggestedSports.length ? suggestedSports : ['baseball', 'basketball'],
         personal_note: personalNote,
         status: 'pending',
@@ -300,6 +347,8 @@ export default async function (req: Request) {
     }
 
     const token = String(invitation.token || '');
+    const inviteKind = String(invitation.invite_kind || 'program').toLowerCase() === 'claim' ? 'claim' : 'program';
+    const isClaim = inviteKind === 'claim';
     const inviteeName = String(invitation.invitee_name || '');
     const inviteeEmail = String(invitation.invitee_email || '').trim().toLowerCase();
     const invitedRoles = Array.isArray(invitation.invited_roles)
@@ -310,9 +359,20 @@ export default async function (req: Request) {
       : [];
     const personalNote = String(invitation.personal_note || '');
     const sentVia = String(invitation.sent_via || 'email');
+    const playerId = String(invitation.player_id || '');
 
-    const joinUrl = `${rawOrigin}/join?token=${encodeURIComponent(token)}`;
-    const smsText = buildSmsText(inviteeName, joinUrl, personalNote);
+    let playerName = '';
+    if (playerId) {
+      const players = rows(
+        await base44.asServiceRole.entities.Player.filter({ id: playerId })
+      ) as Array<{ name?: string }>;
+      playerName = String(players[0]?.name || '');
+    }
+
+    const joinUrl = isClaim
+      ? `${rawOrigin}/join?claim=${encodeURIComponent(token)}`
+      : `${rawOrigin}/join?token=${encodeURIComponent(token)}`;
+    const smsText = buildSmsText(inviteeName, joinUrl, personalNote, isClaim, playerName);
 
     let emailSent = false;
     let emailError = '';
@@ -338,34 +398,48 @@ export default async function (req: Request) {
           .filter((val, idx, arr) => arr.indexOf(val) === idx);
 
         const boundary = `bwball_${crypto.randomUUID().replace(/-/g, '')}`;
-        const plainText = [
-          `Hi ${inviteeName.trim().split(/\s+/)[0] || 'there'},`,
-          '',
-          `You're invited to join BWBall.club (Big Walnut Baseball & Basketball).`,
-          '100% Free — No Cost to Participate.',
-          '',
-          personalNote ? `Personal Note: ${personalNote}\n` : '',
-          'Inside BWBall.club: Schedules & Calendars, Photo Galleries, Player Trading Cards, Season Stats, Awards & Records, Family Access, and our Alumni Archive.',
-          '',
-          `View the program & create your free account: ${joinUrl}`,
-          '',
-          `-- ${senderName}`,
-        ].join('\r\n');
+        const plainText = isClaim
+          ? [
+              `Hi ${inviteeName.trim().split(/\s+/)[0] || 'there'},`,
+              '',
+              `Welcome to BWBall.club. Your player profile${playerName ? ` for ${playerName}` : ''} has been created.`,
+              'Click below to claim your free account — no lengthy form required.',
+              '',
+              personalNote ? `Personal Note: ${personalNote}\n` : '',
+              `Claim your account: ${joinUrl}`,
+              '',
+              `-- ${senderName}`,
+            ].join('\r\n')
+          : [
+              `Hi ${inviteeName.trim().split(/\s+/)[0] || 'there'},`,
+              '',
+              `You're invited to join BWBall.club (Big Walnut Baseball & Basketball).`,
+              '100% Free — No Cost to Participate.',
+              '',
+              personalNote ? `Personal Note: ${personalNote}\n` : '',
+              'Inside BWBall.club: Schedules & Calendars, Photo Galleries, Player Trading Cards, Season Stats, Awards & Records, Family Access, and our Alumni Archive.',
+              '',
+              `View the program & create your free account: ${joinUrl}`,
+              '',
+              `-- ${senderName}`,
+            ].join('\r\n');
 
-        const htmlBody = buildHtmlEmail({
+        const built = buildHtmlEmail({
           inviteeName,
           roles: invitedRoles,
           sports: suggestedSports,
           personalNote,
           joinUrl,
           senderName,
+          isClaim,
+          playerName,
         });
 
         const mimeLines = [
           `From: "${senderName}" <${fromAddress}>`,
           `To: ${inviteeEmail}`,
           `Reply-To: ${replyToList.join(', ')}`,
-          `Subject: You're Invited to BWBall.club — Big Walnut Baseball & Basketball`,
+          `Subject: ${built.subject}`,
           'MIME-Version: 1.0',
           `Content-Type: multipart/alternative; boundary="${boundary}"`,
           '',
@@ -377,7 +451,7 @@ export default async function (req: Request) {
           `--${boundary}`,
           'Content-Type: text/html; charset="UTF-8"',
           '',
-          htmlBody,
+          built.html,
           '',
           `--${boundary}--`,
         ];
@@ -409,10 +483,10 @@ export default async function (req: Request) {
       timestamp: new Date().toISOString(),
       actor_email: String(user.email || '').toLowerCase(),
       actor_name: String(user.full_name || user.email || 'Admin'),
-      action: 'Invitation Sent',
-      player_id: '',
-      player_name: inviteeName,
-      notes: `${resendId ? 'Resent' : 'Sent'} invitation via ${sentVia}${inviteeEmail ? ` to ${inviteeEmail}` : ''} (roles: ${invitedRoles.join(', ') || 'member'}).`,
+      action: isClaim ? 'Claim Invite Sent' : 'Invitation Sent',
+      player_id: playerId,
+      player_name: playerName || inviteeName,
+      notes: `${resendId ? 'Resent' : 'Sent'} ${isClaim ? 'claim' : 'program'} invitation via ${sentVia}${inviteeEmail ? ` to ${inviteeEmail}` : ''} (roles: ${invitedRoles.join(', ') || 'member'}).`,
     }).catch(() => {});
 
     return Response.json({

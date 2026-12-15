@@ -1,27 +1,62 @@
-import React from 'react';
+import { Link } from "react-router-dom";
+import { ArrowRight, CalendarDays, HeartHandshake, UserPlus, Users } from "lucide-react";
 
 const UserNotRegisteredError = () => {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-white to-slate-50">
-      <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg border border-slate-100">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-6 rounded-full bg-orange-100">
-            <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-4">Access Restricted</h1>
-          <p className="text-slate-600 mb-8">
-            You are not registered to use this application. Please contact the app administrator to request access.
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-primary px-4 py-16 text-primary-foreground">
+      <div className="stitch absolute inset-0 opacity-40" aria-hidden="true" />
+      <div className="absolute -right-24 top-1/3 h-72 w-72 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
+
+      <div className="relative w-full max-w-lg border border-primary-foreground/15 bg-primary-foreground/[0.04] p-8 backdrop-blur-sm sm:p-10">
+        <p className="eyebrow text-accent">Big Walnut Baseball &amp; Basketball</p>
+        <h1 className="display mt-3 text-3xl leading-tight sm:text-4xl">
+          Welcome to the Big Walnut sports community
+        </h1>
+        <p className="mt-4 text-sm leading-relaxed text-primary-foreground/75">
+          This account isn&apos;t linked to BWBall.club yet. You can join the community, claim a
+          player profile that coaches already created for your family, or browse public schedules
+          while you get set up — 100% free.
+        </p>
+
+        <div className="mt-7 space-y-2">
+          <Link
+            to="/join"
+            className="flex items-center justify-between gap-3 bg-accent px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-foreground transition-opacity hover:opacity-90"
+          >
+            <span className="inline-flex items-center gap-2">
+              <UserPlus className="h-4 w-4" />
+              Join the Community
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            to="/join#claim"
+            className="flex items-center justify-between gap-3 border border-primary-foreground/25 px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/90 transition-colors hover:border-accent hover:text-accent"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Claim Your Profile
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            to="/schedule"
+            className="flex items-center justify-between gap-3 border border-primary-foreground/25 px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/90 transition-colors hover:border-accent hover:text-accent"
+          >
+            <span className="inline-flex items-center gap-2">
+              <CalendarDays className="h-4 w-4" />
+              Browse Public Schedule
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-6 flex items-start gap-2 border-t border-primary-foreground/10 pt-5 text-xs leading-relaxed text-primary-foreground/60">
+          <HeartHandshake className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          <p>
+            Already have an invite link from a coach? Open it from your email or text — it will
+            bring you straight into the right onboarding path.
           </p>
-          <div className="p-4 bg-slate-50 rounded-md text-sm text-slate-600">
-            <p>If you believe this is an error, you can:</p>
-            <ul className="list-disc list-inside mt-2 space-y-1">
-              <li>Verify you are logged in with the correct account</li>
-              <li>Contact the app administrator for access</li>
-              <li>Try logging out and back in again</li>
-            </ul>
-          </div>
         </div>
       </div>
     </div>

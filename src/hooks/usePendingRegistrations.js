@@ -17,10 +17,11 @@ export function usePendingRegistrations(pollMs = 60000) {
     }
     setLoading(true);
     try {
-      const res = await base44.entities.RegistrationSubmission.filter({ status: "pending" }).catch(
-        () => []
-      );
-      setPendingCount(rows(res).length);
+      const [regs, joins] = await Promise.all([
+        base44.entities.RegistrationSubmission.filter({ status: "pending" }).catch(() => []),
+        base44.entities.MembershipRequest.filter({ status: "pending" }).catch(() => []),
+      ]);
+      setPendingCount(rows(regs).length + rows(joins).length);
     } catch {
       setPendingCount(0);
     } finally {

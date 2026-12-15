@@ -1,8 +1,17 @@
 import { NavLink } from "react-router-dom";
-import { BarChart3, IdCard, LayoutDashboard, Search, Users } from "lucide-react";
+import {
+  CalendarDays,
+  IdCard,
+  LayoutDashboard,
+  Search,
+  UserPlus,
+  Users,
+  BarChart3,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useMembership } from "@/hooks/useMembership";
 
-const TABS = [
+const MEMBER_TABS = [
   { to: "/dashboard", label: "Club", icon: LayoutDashboard },
   { to: "/my-players", label: "My players", icon: Users },
   { to: "/players", label: "Players", icon: Search },
@@ -10,15 +19,26 @@ const TABS = [
   { to: "/cards", label: "Cards", icon: IdCard },
 ];
 
+const GUEST_TABS = [
+  { to: "/", label: "Home", icon: LayoutDashboard },
+  { to: "/join", label: "Join", icon: UserPlus },
+  { to: "/join#claim", label: "Claim", icon: Users },
+  { to: "/schedule", label: "Schedule", icon: CalendarDays },
+  { to: "/players", label: "Players", icon: Search },
+];
+
 // The primary destinations on a phone, where a menu is a place features go to
 // die. Five thumb-sized targets, always in the same place.
 export default function MobileTabBar() {
+  const { isApproved, isLoadingAuth } = useMembership();
+  const tabs = !isLoadingAuth && isApproved ? MEMBER_TABS : GUEST_TABS;
+
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
       <div className="grid grid-cols-5">
-        {TABS.map(({ to, label, icon: Icon }) => (
+        {tabs.map(({ to, label, icon: Icon }) => (
           <NavLink
-            key={to}
+            key={`${to}-${label}`}
             to={to}
             className={({ isActive }) =>
               cn(

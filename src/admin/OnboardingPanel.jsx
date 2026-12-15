@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { ClipboardCheck, History, MailPlus } from "lucide-react";
+import { ClipboardCheck, History, MailPlus, UserPlus } from "lucide-react";
 import { useCollection } from "@/hooks/useSiteData";
 import { cn } from "@/lib/utils";
 import SendInviteTab from "@/components/onboarding/SendInviteTab";
 import ReviewQueueTab from "@/components/onboarding/ReviewQueueTab";
+import JoinRequestsTab from "@/components/onboarding/JoinRequestsTab";
 import LifecycleAuditTab from "@/components/onboarding/LifecycleAuditTab";
 
 export default function OnboardingPanel({ initialTab = "invites", defaultSports = null }) {
-  const [tab, setTab] = useState(initialTab === "queue" || initialTab === "lifecycle" ? initialTab : "invites");
+  const allowed = new Set(["invites", "joins", "queue", "lifecycle"]);
+  const [tab, setTab] = useState(allowed.has(initialTab) ? initialTab : "invites");
 
   useEffect(() => {
-    if (initialTab === "queue" || initialTab === "lifecycle" || initialTab === "invites") {
-      setTab(initialTab);
-    }
+    if (allowed.has(initialTab)) setTab(initialTab);
   }, [initialTab]);
 
   const { items: invitations, reload: reloadInvites } = useCollection("Invitation", "-created_date");
@@ -20,19 +20,43 @@ export default function OnboardingPanel({ initialTab = "invites", defaultSports 
     "RegistrationSubmission",
     "-created_date"
   );
+  const { items: joinRequests, reload: reloadJoins } = useCollection(
+    "MembershipRequest",
+    "-created_date"
+  );
   const { items: players, reload: reloadPlayers } = useCollection("Player", "name");
   const { items: sports } = useCollection("Sport", "sort_order");
   const { items: auditLogs, reload: reloadAudit } = useCollection("ProgramAuditLog", "-timestamp");
 
-  const pendingCount = submissions.filter((s) => (s.status || "pending") === "pending").length;
+  const pendingRegs = submissions.filter((s) => (s.status || "pending") === "pending").length;
+  const pendingJoins = joinRequests.filter((s) => (s.status || "pending") === "pending").length;
 
   const reloadAll = async () => {
-    await Promise.all([reloadInvites(), reloadSubmissions(), reloadPlayers(), reloadAudit()]);
+    await Promise.all([
+      reloadInvites(),
+      reloadSubmissions(),
+      reloadJoins(),
+      reloadPlayers(),
+      reloadAudit(),
+    ]);
   };
 
   const tabs = [
     { key: "invites", label: "Send Invitations", icon: MailPlus, count: invitations.length },
-    { key: "queue", label: "Review Queue", icon: ClipboardCheck, count: pendingCount, highlight: pendingCount > 0 },
+    {
+      key: "joins",
+      label: "Join Requests",
+      icon: UserPlus,
+      count: pendingJoins,
+      highlight: pendingJoins > 0,
+    },
+    {
+      key: "queue",
+      label: "Registration Queue",
+      icon: ClipboardCheck,
+      count: pendingRegs,
+      highlight: pendingRegs > 0,
+    },
     { key: "lifecycle", label: "Lifecycle & Audit Trail", icon: History, count: players.length },
   ];
 
@@ -79,9 +103,12 @@ export default function OnboardingPanel({ initialTab = "invites", defaultSports 
       {tab === "invites" ? (
         <SendInviteTab
           invitations={invitations}
+          players={players}
           onReload={reloadAll}
           defaultSports={defaultSports}
         />
+      ) : tab === "joins" ? (
+        <JoinRequestsTab requests={joinRequests} players={players} onReload={reloadAll} />
       ) : tab === "queue" ? (
         <ReviewQueueTab
           submissions={submissions}

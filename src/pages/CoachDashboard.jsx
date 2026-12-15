@@ -65,10 +65,10 @@ export default function CoachDashboard() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="eyebrow text-accent">Invite &amp; Onboarding</p>
-                <h2 className="display mt-1 text-2xl">Invitations &amp; Registration Queue</h2>
+                <h2 className="display mt-1 text-2xl">Invitations, Join Requests &amp; Registration</h2>
                 <p className="mt-1.5 max-w-xl text-xs text-muted-foreground">
-                  Quick send email / copy SMS invite, track active invitations, and review pending
-                  family registrations — Approve, Edit &amp; Approve, Merge Duplicate, Reject, Archive.
+                  Send Claim Account or program invites, approve community join requests in seconds,
+                  and review family registrations — Approve, Merge, Reject, Archive.
                 </p>
               </div>
               <Link to="/invite" className={BTN.accent}>
@@ -82,25 +82,25 @@ export default function CoachDashboard() {
                 className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
               >
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
-                  Send Email / Copy SMS
+                  Claim / Program Invite
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">Invite players &amp; families in seconds</p>
+                <p className="mt-1 text-xs text-muted-foreground">Email + ready-to-copy SMS</p>
               </Link>
               <Link
-                to="/invite?tab=invites"
+                to="/invite?tab=joins"
                 className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
               >
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
-                  Active Invitations
+                  Join Requests {pendingCount ? `(${pendingCount})` : ""}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">Copy Invite Link · Resend</p>
+                <p className="mt-1 text-xs text-muted-foreground">Approve · Deny · Message</p>
               </Link>
               <Link
                 to="/invite?tab=queue"
                 className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
               >
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
-                  Pending Queue {pendingCount ? `(${pendingCount})` : ""}
+                  Registration Queue
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">Approve · Merge · Reject · Archive</p>
               </Link>

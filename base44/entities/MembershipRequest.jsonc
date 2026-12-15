@@ -8,6 +8,68 @@
     "email": {
       "type": "string"
     },
+    "phone": {
+      "type": "string",
+      "description": "Optional phone number for follow-up"
+    },
+    "community_role": {
+      "type": "string",
+      "description": "Who they are in the community",
+      "enum": [
+        "parent_guardian",
+        "grandparent",
+        "family_member",
+        "coach",
+        "alumni",
+        "fan_supporter",
+        "other"
+      ],
+      "enumColors": [
+        "green",
+        "purple",
+        "blue",
+        "yellow",
+        "pink",
+        "gray",
+        "gray"
+      ],
+      "default": "parent_guardian"
+    },
+    "relationship": {
+      "type": "string",
+      "description": "Relationship to the player or team they hope to follow",
+      "enum": [
+        "parent",
+        "grandparent",
+        "family_friend",
+        "coach",
+        "other"
+      ],
+      "enumColors": [
+        "green",
+        "purple",
+        "blue",
+        "yellow",
+        "gray"
+      ],
+      "default": "parent"
+    },
+    "follow_label": {
+      "type": "string",
+      "description": "Human-readable follow target (player/team/free text)"
+    },
+    "follow_player_id": {
+      "type": "string",
+      "description": "Optional matched Player id from typeahead"
+    },
+    "follow_team_id": {
+      "type": "string",
+      "description": "Optional matched Team id from typeahead"
+    },
+    "follow_query": {
+      "type": "string",
+      "description": "Raw typeahead or free-text follow query"
+    },
     "requested_level": {
       "type": "string",
       "enum": [
@@ -50,6 +112,16 @@
         "red"
       ],
       "default": "pending"
+    },
+    "reviewed_by_email": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "review_notes": {
+      "type": "string"
     }
   },
   "required": [
@@ -66,16 +138,59 @@
           "user_condition": {
             "role": "admin"
           }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "org_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "team_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "coach"
+          }
         }
       ]
     },
     "create": {
-      "created_by_id": "{{user.id}}"
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "org_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "team_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "coach"
+          }
+        }
+      ]
     },
     "delete": {
       "user_condition": {

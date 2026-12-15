@@ -26,21 +26,25 @@ const CLUB_VALUES = [
   },
   {
     title: "Belonging",
-    text: "Membership is approved by hand so families, players, and coaches know who is in the room.",
+    text: "Families join or claim a profile, then coaches approve community requests so everyone knows who is in the room.",
   },
 ];
 
 export default function Home() {
   const { teams, sponsors, events, announcements } = useSiteData();
   const { settings } = useSiteContent();
-  const { user, isAuthenticated, status, linkedTeams } = useMembership();
+  const { user, isAuthenticated, isApproved, status, linkedTeams } = useMembership();
 
   const myTeams = teams.filter((team) => linkedTeams.includes(team.id));
   const nextEvent = myTeams.length ? nextEventFor(events, myTeams[0].id) : null;
 
   return (
     <>
-      <ClubHero siteName={settings?.site_name} authenticated={isAuthenticated} />
+      <ClubHero
+        siteName={settings?.site_name}
+        authenticated={isAuthenticated}
+        isApproved={isApproved}
+      />
 
       <SplashFeed />
 

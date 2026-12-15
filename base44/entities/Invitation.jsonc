@@ -4,7 +4,29 @@
   "properties": {
     "token": {
       "type": "string",
-      "description": "Unique secure invitation token used in /join?token=<token>"
+      "description": "Unique secure invitation token used in /join?token=<token> or /join?claim=<token>"
+    },
+    "invite_kind": {
+      "type": "string",
+      "description": "program = full onboarding invite; claim = zero-friction Claim Account link",
+      "enum": [
+        "program",
+        "claim"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ],
+      "default": "program"
+    },
+    "player_id": {
+      "type": "string",
+      "description": "Optional Player record id pre-linked for Claim Account invites"
+    },
+    "claim_relationship": {
+      "type": "string",
+      "description": "Suggested relationship for claim invites: self, parent, guardian, family, coach, staff",
+      "default": "parent"
     },
     "invitee_name": {
       "type": "string",

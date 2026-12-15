@@ -38,21 +38,37 @@ export default function AccessPanel() {
     setBusy(request.id);
     setError("");
     try {
-      const match = users.find(
-        (u) => String(u.email).toLowerCase() === String(request.email).toLowerCase()
-      );
-      if (match) {
-        await base44.entities.User.update(match.id, {
-          access_level: grant[request.id] || request.requested_level || "parent",
-          access_status: "approved",
-          ...(request.team ? { linked_teams: [request.team] } : {}),
-        });
+      const res = await base44.functions.invoke("programOnboarding", {
+        action: "approve_join_request",
+        request_id: request.id,
+        access_level: grant[request.id] || request.requested_level || "parent",
+      });
+      if (res.data?.error) {
+        setError(res.data.error);
+        return;
       }
-      await base44.entities.MembershipRequest.update(request.id, { status: "approved" });
+      try {
+        await base44.functions.invoke("sendBrandedEmail", {
+          subject: "Welcome to BWBall.club — you're approved",
+          body: [
+            `Hi ${request.name || "there"},`,
+            "",
+            "Welcome to BWBall.club! Your join request was approved.",
+            "You can sign in anytime for schedules, photos, stats, trading cards, and program history.",
+            "",
+            "100% free — no cost to participate.",
+            "",
+            "— Big Walnut Baseball & Basketball",
+          ].join("\n"),
+          recipients: [request.email],
+        });
+      } catch {
+        // Non-blocking
+      }
       logAudit({ action: "Approved access", entity: "User", label: request.email });
       toast({
-        title: match ? "Access approved" : "Request approved — no account yet",
-        description: match ? request.email : "They can create an account with this email to get in.",
+        title: "Access approved",
+        description: request.email,
       });
       await Promise.all([reload(), loadUsers()]);
     } catch {
@@ -65,12 +81,13 @@ export default function AccessPanel() {
   const deny = async (request) => {
     setBusy(request.id);
     try {
-      await base44.entities.MembershipRequest.update(request.id, { status: "denied" });
-      const match = users.find(
-        (u) => String(u.email).toLowerCase() === String(request.email).toLowerCase()
-      );
-      if (match) {
-        await base44.entities.User.update(match.id, { access_status: "denied" });
+      const res = await base44.functions.invoke("programOnboarding", {
+        action: "deny_join_request",
+        request_id: request.id,
+      });
+      if (res.data?.error) {
+        setError(res.data.error);
+        return;
       }
       logAudit({ action: "Denied access", entity: "User", label: request.email });
       toast({ title: "Request denied" });

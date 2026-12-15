@@ -6,7 +6,13 @@ import { BTN } from "@/lib/styles";
 
 export default function InviteWorkspace() {
   const [params] = useSearchParams();
-  const initialTab = params.get("tab") || "invites";
+  const rawTab = params.get("tab") || "invites";
+  const initialTab =
+    rawTab === "access" || rawTab === "joins" || rawTab === "join"
+      ? "joins"
+      : rawTab === "queue" || rawTab === "lifecycle"
+        ? rawTab
+        : "invites";
   const sport = String(params.get("sport") || "").toLowerCase();
   const defaultSports = sport === "basketball" || sport === "baseball" ? [sport] : null;
   const { pendingCount } = usePendingRegistrations();
@@ -18,11 +24,11 @@ export default function InviteWorkspace() {
           <div>
             <p className="eyebrow text-accent">Invite &amp; Onboarding</p>
             <h1 className="display mt-2 text-3xl sm:text-4xl">
-              Invitations &amp; Registration Queue
+              Invitations, Join Requests &amp; Registration
             </h1>
             <p className="mt-2 max-w-xl text-sm text-primary-foreground/65">
-              Send email or SMS invites, review pending family registrations, and keep the Big Walnut
-              archive accurate — all in one place.
+              Send Claim Account or program invites, approve community join requests in seconds, and
+              review family registrations — all in one place.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

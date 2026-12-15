@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -29,6 +29,8 @@ import {
   ROLE_LABEL_MAP,
   SPORT_OPTIONS,
 } from "@/lib/onboarding";
+import ClaimAccountFlow from "@/components/onboarding/ClaimAccountFlow";
+import JoinRequestForm from "@/components/onboarding/JoinRequestForm";
 
 const FEATURE_CARDS = [
   {
@@ -106,8 +108,25 @@ const INITIAL_FORM = {
 export default function Join() {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const token = searchParams.get("token") || "";
+  const claimToken = searchParams.get("claim") || "";
+  const highlightClaim = !token && !claimToken && location.hash === "#claim";
 
+  // Path 1 — Claim Account invite
+  if (claimToken) {
+    return <ClaimAccountFlow claimToken={claimToken} />;
+  }
+
+  // Path 2 — Public join request (no invite token)
+  if (!token) {
+    return <JoinRequestForm highlightClaim={highlightClaim} />;
+  }
+
+  return <ProgramInviteJoin token={token} toast={toast} />;
+}
+
+function ProgramInviteJoin({ token, toast }) {
   const [inviteInfo, setInviteInfo] = useState(null);
   const [inviteNotice, setInviteNotice] = useState("");
   const [step, setStep] = useState(0); // 0 = Value-first landing, 1..4 = Wizard, 5 = Confirmation

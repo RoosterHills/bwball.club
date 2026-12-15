@@ -6,10 +6,217 @@ const cleanArr = (val: unknown, maxItems = 20) =>
   Array.isArray(val)
     ? [...new Set(val.map((v) => cleanStr(v, 60)).filter(Boolean))].slice(0, maxItems)
     : [];
+const isEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+const norm = (s: unknown) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const ALLOWED_TYPES = new Set(['player', 'parent', 'coach', 'staff', 'alumni']);
 const ALLOWED_THROW = new Set(['', 'Right', 'Left']);
 const ALLOWED_BAT = new Set(['', 'Right', 'Left', 'Switch']);
+
+const COMMUNITY_ROLES = new Set([
+  'parent_guardian',
+  'grandparent',
+  'family_member',
+  'coach',
+  'alumni',
+  'fan_supporter',
+  'other',
+]);
+
+const RELATIONSHIPS = new Set(['parent', 'grandparent', 'family_friend', 'coach', 'other']);
+
+const COMMUNITY_TO_LEVEL: Record<string, string> = {
+  parent_guardian: 'parent',
+  grandparent: 'parent',
+  family_member: 'parent',
+  coach: 'coach',
+  alumni: 'fan',
+  fan_supporter: 'fan',
+  other: 'fan',
+};
+
+const COMMUNITY_TO_PERM_ROLE: Record<string, string> = {
+  parent_guardian: 'parent',
+  grandparent: 'parent',
+  family_member: 'parent',
+  coach: 'coach',
+  alumni: 'parent',
+  fan_supporter: 'volunteer',
+  other: 'volunteer',
+};
+
+function combineOwnerEmails(existing: unknown, email: string) {
+  const set = new Set(
+    String(existing || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  if (email) set.add(email);
+  return [...set].join(', ');
+}
+
+function legacyLevelForRoles(roles: string[] = []) {
+  const set = new Set(roles);
+  if (set.has('owner') || set.has('admin')) return 'org_admin';
+  if (set.has('coach')) return 'coach';
+  if (set.has('parent')) return 'parent';
+  if (set.has('player')) return 'player';
+  return 'fan';
+}
+
+function deriveCapabilities(roles: string[] = [], current: Record<string, unknown> = {}) {
+  const set = new Set(roles);
+  const isOrgPower = set.has('owner') || set.has('admin');
+  const isCoach = set.has('coach');
+  if (isOrgPower || isCoach) {
+    return { can_create_events: true, can_generate_meet: true, can_send_emails: true };
+  }
+  return {
+    can_create_events: Boolean(current.can_create_events),
+    can_generate_meet: Boolean(current.can_generate_meet),
+    can_send_emails: Boolean(current.can_send_emails),
+  };
+}
+
+async function upsertPermission(
+  base44: { asServiceRole: { entities: Record<string, { filter: Function; create: Function; update: Function }> } },
+  email: string,
+  roleToAdd: string,
+  teamId = ''
+) {
+  const clean = email.trim().toLowerCase();
+  if (!clean) return;
+  const mappedRole =
+    roleToAdd === 'staff' || roleToAdd === 'alumni'
+      ? 'parent'
+      : roleToAdd === 'fan_supporter' || roleToAdd === 'other'
+        ? 'volunteer'
+        : roleToAdd;
+  const existing = rows(
+    await base44.asServiceRole.entities.UserPermission.filter({
+      tenant_slug: 'bwball',
+      user_email: clean,
+    })
+  ) as Array<Record<string, unknown>>;
+  const current = existing[0];
+  const nextRoles = [...new Set([...(Array.isArray(current?.roles) ? (current.roles as string[]) : []), mappedRole])];
+  const teamIds = new Set(
+    Array.isArray(current?.team_ids) ? (current.team_ids as string[]).map(String) : []
+  );
+  if (teamId) teamIds.add(teamId);
+  const caps = deriveCapabilities(nextRoles, current || {});
+  const payload = {
+    tenant_slug: 'bwball',
+    user_email: clean,
+    roles: nextRoles,
+    team_ids: [...teamIds],
+    base_role: legacyLevelForRoles(nextRoles),
+    scope: current?.scope || 'program',
+    ...caps,
+  };
+  if (current?.id) {
+    await base44.asServiceRole.entities.UserPermission.update(String(current.id), payload);
+  } else {
+    await base44.asServiceRole.entities.UserPermission.create(payload);
+  }
+}
+
+async function approveUserByEmail(
+  base44: { asServiceRole: { entities: Record<string, { filter: Function; update: Function }> } },
+  email: string,
+  accessLevel: string,
+  linkedTeamId = ''
+) {
+  const clean = email.trim().toLowerCase();
+  if (!clean) return null;
+  const users = rows(
+    await base44.asServiceRole.entities.User.filter({ email: clean })
+  ) as Array<Record<string, unknown>>;
+  const match = users[0];
+  if (!match?.id) return null;
+  const linked = new Set(
+    Array.isArray(match.linked_teams) ? (match.linked_teams as string[]).map(String) : []
+  );
+  if (linkedTeamId) linked.add(linkedTeamId);
+  await base44.asServiceRole.entities.User.update(String(match.id), {
+    access_status: 'approved',
+    access_level: accessLevel || match.access_level || 'parent',
+    linked_teams: [...linked],
+  });
+  return match;
+}
+
+async function canManageOnboarding(base44: any, user: Record<string, unknown> | null) {
+  if (!user) return false;
+  if (user.role === 'admin' || user.access_level === 'org_admin') return true;
+  const perms = rows(
+    await base44.asServiceRole.entities.UserPermission.filter({
+      tenant_slug: 'bwball',
+      user_email: String(user.email || '').toLowerCase(),
+    })
+  ) as Array<{ roles?: string[] }>;
+  return perms.some((p) => {
+    const roles = Array.isArray(p.roles) ? p.roles : [];
+    return roles.includes('owner') || roles.includes('admin') || roles.includes('coach');
+  });
+}
+
+function inviteExpired(inv: Record<string, unknown>) {
+  return inv.expires_at && !Number.isNaN(new Date(String(inv.expires_at)).getTime())
+    ? new Date(String(inv.expires_at)).getTime() < Date.now()
+    : false;
+}
+
+async function loadInviteByToken(base44: any, token: string) {
+  const found = rows(
+    await base44.asServiceRole.entities.Invitation.filter({ token })
+  ) as Array<Record<string, unknown>>;
+  return found[0] || null;
+}
+
+async function safePlayerPreview(base44: any, playerId: string) {
+  if (!playerId) return null;
+  const players = rows(
+    await base44.asServiceRole.entities.Player.filter({ id: playerId })
+  ) as Array<Record<string, unknown>>;
+  const player = players[0];
+  if (!player) return null;
+
+  let teamName = '';
+  let sportName = '';
+  if (player.team) {
+    const teams = rows(
+      await base44.asServiceRole.entities.Team.filter({ id: String(player.team) })
+    ) as Array<{ name?: string; age_group?: string }>;
+    const team = teams[0];
+    teamName = [team?.age_group, team?.name].filter(Boolean).join(' · ');
+  }
+  if (player.sport) {
+    const sports = rows(
+      await base44.asServiceRole.entities.Sport.filter({ id: String(player.sport) })
+    ) as Array<{ name?: string }>;
+    sportName = String(sports[0]?.name || '');
+  } else if (Array.isArray(player.sports_interested) && player.sports_interested.length) {
+    sportName = (player.sports_interested as string[]).join(', ');
+  }
+
+  // Youth safety: never expose jersey, Varsity/JV, awards, captain, guardian contacts
+  return {
+    id: String(player.id || ''),
+    name: String(player.name || ''),
+    preferred_name: String(player.preferred_name || ''),
+    graduation_year: String(player.graduation_year || ''),
+    team_label: teamName,
+    sport_label: sportName,
+    season: String(player.season || ''),
+  };
+}
 
 export default async function (req: Request) {
   try {
@@ -17,28 +224,18 @@ export default async function (req: Request) {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || '').trim().toLowerCase();
 
+    // ── validate (program invite) ──────────────────────────────────────────
     if (action === 'validate') {
       const token = cleanStr(body.token, 120);
       if (!token) return Response.json({ valid: false, reason: 'missing' });
 
-      const found = rows(
-        await base44.asServiceRole.entities.Invitation.filter({ token })
-      ) as Array<Record<string, unknown>>;
+      const inv = await loadInviteByToken(base44, token);
+      if (!inv) return Response.json({ valid: false, reason: 'not_found' });
 
-      if (!found.length) {
-        return Response.json({ valid: false, reason: 'not_found' });
-      }
-
-      const inv = found[0];
       const status = String(inv.status || 'pending');
-      const expired =
-        inv.expires_at && !Number.isNaN(new Date(String(inv.expires_at)).getTime())
-          ? new Date(String(inv.expires_at)).getTime() < Date.now()
-          : false;
+      const expired = inviteExpired(inv);
 
-      if (status === 'revoked') {
-        return Response.json({ valid: false, reason: 'revoked' });
-      }
+      if (status === 'revoked') return Response.json({ valid: false, reason: 'revoked' });
       if (expired && status === 'pending') {
         await base44.asServiceRole.entities.Invitation.update(String(inv.id), {
           status: 'expired',
@@ -46,19 +243,403 @@ export default async function (req: Request) {
         return Response.json({ valid: false, reason: 'expired' });
       }
 
-      // Return only safe, non-sensitive invite metadata
       return Response.json({
         valid: true,
         invite: {
+          invite_kind: String(inv.invite_kind || 'program'),
           invitee_name: String(inv.invitee_name || ''),
+          invitee_email: String(inv.invitee_email || ''),
           invited_roles: Array.isArray(inv.invited_roles) ? inv.invited_roles : [],
           suggested_sports: Array.isArray(inv.suggested_sports) ? inv.suggested_sports : [],
           personal_note: String(inv.personal_note || ''),
+          player_id: String(inv.player_id || ''),
+          claim_relationship: String(inv.claim_relationship || ''),
           status,
         },
       });
     }
 
+    // ── validate_claim ─────────────────────────────────────────────────────
+    if (action === 'validate_claim') {
+      const token = cleanStr(body.token || body.claim, 120);
+      if (!token) return Response.json({ valid: false, reason: 'missing' });
+
+      const inv = await loadInviteByToken(base44, token);
+      if (!inv) return Response.json({ valid: false, reason: 'not_found' });
+
+      const inviteKind = String(inv.invite_kind || 'program').toLowerCase();
+      if (inviteKind !== 'claim') {
+        return Response.json({ valid: false, reason: 'not_claim' });
+      }
+
+      const status = String(inv.status || 'pending');
+      const expired = inviteExpired(inv);
+      if (status === 'revoked') return Response.json({ valid: false, reason: 'revoked' });
+      if (status === 'accepted') return Response.json({ valid: false, reason: 'accepted' });
+      if (expired && status === 'pending') {
+        await base44.asServiceRole.entities.Invitation.update(String(inv.id), {
+          status: 'expired',
+        }).catch(() => {});
+        return Response.json({ valid: false, reason: 'expired' });
+      }
+
+      const player = await safePlayerPreview(base44, String(inv.player_id || ''));
+      if (!player) return Response.json({ valid: false, reason: 'player_missing' });
+
+      return Response.json({
+        valid: true,
+        invite: {
+          invitee_name: String(inv.invitee_name || ''),
+          invitee_email: String(inv.invitee_email || ''),
+          claim_relationship: String(inv.claim_relationship || 'parent'),
+          personal_note: String(inv.personal_note || ''),
+          invited_roles: Array.isArray(inv.invited_roles) ? inv.invited_roles : [],
+        },
+        player,
+      });
+    }
+
+    // ── complete_claim (authenticated, auto-approve) ───────────────────────
+    if (action === 'complete_claim') {
+      const user = await base44.auth
+        .me()
+        .catch((e: { status?: number }) => (e?.status === 401 ? null : Promise.reject(e)));
+      if (!user) return Response.json({ error: 'Sign in to claim your account.' }, { status: 401 });
+
+      const token = cleanStr(body.token || body.claim, 120);
+      if (!token) return Response.json({ error: 'Missing claim token.' }, { status: 400 });
+
+      const inv = await loadInviteByToken(base44, token);
+      if (!inv) return Response.json({ error: 'Claim invite not found.' }, { status: 404 });
+      if (String(inv.invite_kind || '').toLowerCase() !== 'claim') {
+        return Response.json({ error: 'This link is not a Claim Account invite.' }, { status: 400 });
+      }
+
+      const status = String(inv.status || 'pending');
+      if (status === 'revoked' || status === 'expired') {
+        return Response.json({ error: 'This claim invite is no longer active.' }, { status: 400 });
+      }
+      if (inviteExpired(inv) && status === 'pending') {
+        await base44.asServiceRole.entities.Invitation.update(String(inv.id), { status: 'expired' });
+        return Response.json({ error: 'This claim invite has expired.' }, { status: 400 });
+      }
+
+      const inviteEmail = String(inv.invitee_email || '').trim().toLowerCase();
+      const userEmail = String(user.email || '').trim().toLowerCase();
+      if (inviteEmail && userEmail && inviteEmail !== userEmail) {
+        return Response.json(
+          {
+            error: `Please sign in with ${inviteEmail} to claim this profile.`,
+          },
+          { status: 403 }
+        );
+      }
+
+      const playerId = String(inv.player_id || '');
+      const player = await safePlayerPreview(base44, playerId);
+      if (!player) return Response.json({ error: 'Linked player profile was not found.' }, { status: 404 });
+
+      const claimRelationship = String(inv.claim_relationship || 'parent').toLowerCase();
+      const roleToAdd =
+        claimRelationship === 'self' || claimRelationship === 'player'
+          ? 'player'
+          : claimRelationship === 'coach'
+            ? 'coach'
+            : 'parent';
+      const accessLevel = roleToAdd === 'coach' ? 'coach' : roleToAdd === 'player' ? 'player' : 'parent';
+
+      const fullPlayers = rows(
+        await base44.asServiceRole.entities.Player.filter({ id: playerId })
+      ) as Array<Record<string, unknown>>;
+      const fullPlayer = fullPlayers[0];
+      if (fullPlayer?.id) {
+        await base44.asServiceRole.entities.Player.update(String(fullPlayer.id), {
+          owner_emails: combineOwnerEmails(fullPlayer.owner_emails, userEmail),
+        });
+      }
+
+      await upsertPermission(base44, userEmail, roleToAdd, String(fullPlayer?.team || ''));
+
+      await base44.asServiceRole.entities.User.update(String(user.id), {
+        access_status: 'approved',
+        access_level: accessLevel,
+        full_name: user.full_name || inv.invitee_name || user.email,
+        ...(fullPlayer?.team
+          ? {
+              linked_teams: [
+                ...new Set([
+                  ...(Array.isArray(user.linked_teams) ? (user.linked_teams as string[]) : []),
+                  String(fullPlayer.team),
+                ]),
+              ],
+            }
+          : {}),
+      });
+
+      // Record approved PlayerClaim for audit trail (reuse existing entity)
+      await base44.asServiceRole.entities.PlayerClaim.create({
+        player: playerId,
+        player_name: player.name,
+        claimant_name: String(user.full_name || inv.invitee_name || userEmail),
+        claimant_email: userEmail,
+        relationship:
+          claimRelationship === 'self'
+            ? 'self'
+            : claimRelationship === 'guardian'
+              ? 'guardian'
+              : claimRelationship === 'family'
+                ? 'family'
+                : claimRelationship === 'coach'
+                  ? 'coach'
+                  : 'parent',
+        message: 'Auto-approved via Claim Account invite',
+        status: 'approved',
+        review_note: 'Zero-friction claim invite — no second admin approval',
+      }).catch(() => {});
+
+      if (status === 'pending') {
+        await base44.asServiceRole.entities.Invitation.update(String(inv.id), {
+          status: 'accepted',
+        }).catch(() => {});
+      }
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: userEmail,
+        actor_name: String(user.full_name || userEmail),
+        action: 'Claim Account Completed',
+        player_id: playerId,
+        player_name: player.name,
+        notes: `Auto-approved claim for ${userEmail} (${claimRelationship}). Linked owner_emails + UserPermission.`,
+      }).catch(() => {});
+
+      return Response.json({ ok: true, player, access_status: 'approved' });
+    }
+
+    // ── search_follow (public typeahead for join request) ──────────────────
+    if (action === 'search_follow') {
+      const q = norm(body.query);
+      if (q.length < 2) return Response.json({ results: [] });
+
+      const [playersRaw, teamsRaw, sportsRaw] = await Promise.all([
+        base44.asServiceRole.entities.Player.list('name', 400),
+        base44.asServiceRole.entities.Team.list('name', 200),
+        base44.asServiceRole.entities.Sport.list('sort_order', 50),
+      ]);
+
+      const players = rows(playersRaw) as Array<Record<string, unknown>>;
+      const teams = rows(teamsRaw) as Array<Record<string, unknown>>;
+      const sports = rows(sportsRaw) as Array<Record<string, unknown>>;
+      const sportName = (id: unknown) =>
+        String(sports.find((s) => String(s.id) === String(id))?.name || '');
+
+      const results: Array<Record<string, unknown>> = [];
+
+      for (const p of players) {
+        if (results.length >= 12) break;
+        const name = String(p.name || '');
+        const grad = String(p.graduation_year || '');
+        const sport = sportName(p.sport) || (Array.isArray(p.sports_interested) ? (p.sports_interested as string[]).join(' ') : '');
+        const hay = norm(`${name} ${grad} ${sport} ${p.preferred_name || ''}`);
+        if (!hay.includes(q) && !q.split(' ').every((part) => hay.includes(part))) continue;
+        results.push({
+          type: 'player',
+          id: String(p.id),
+          label: name,
+          meta: [grad ? `Class of ${grad}` : '', sport].filter(Boolean).join(' · '),
+        });
+      }
+
+      for (const t of teams) {
+        if (results.length >= 16) break;
+        const label = [t.age_group, t.name].filter(Boolean).join(' · ');
+        const hay = norm(`${label} ${t.season || ''} ${sportName(t.sport)}`);
+        if (!hay.includes(q)) continue;
+        results.push({
+          type: 'team',
+          id: String(t.id),
+          label,
+          meta: [sportName(t.sport), t.season].filter(Boolean).join(' · '),
+        });
+      }
+
+      return Response.json({ results });
+    }
+
+    // ── submit_join_request (public, no login required) ────────────────────
+    if (action === 'submit_join_request') {
+      const name = cleanStr(body.name, 120);
+      const email = cleanStr(body.email, 160).toLowerCase();
+      const phone = cleanStr(body.phone, 40);
+      const communityRole = COMMUNITY_ROLES.has(String(body.community_role || ''))
+        ? String(body.community_role)
+        : 'parent_guardian';
+      const relationship = RELATIONSHIPS.has(String(body.relationship || ''))
+        ? String(body.relationship)
+        : 'parent';
+      const followQuery = cleanStr(body.follow_query, 200);
+      const followLabel = cleanStr(body.follow_label || followQuery, 200);
+      const followPlayerId = cleanStr(body.follow_player_id, 80);
+      const followTeamId = cleanStr(body.follow_team_id, 80);
+      const message = cleanStr(body.message, 1000);
+
+      if (!name || !isEmail(email)) {
+        return Response.json({ error: 'Name and a valid email are required.' }, { status: 400 });
+      }
+      if (!followLabel && !followQuery) {
+        return Response.json(
+          { error: 'Tell us who you are hoping to follow (player, team, or a short note).' },
+          { status: 400 }
+        );
+      }
+
+      const requestedLevel = COMMUNITY_TO_LEVEL[communityRole] || 'parent';
+
+      const created = (await base44.asServiceRole.entities.MembershipRequest.create({
+        name,
+        email,
+        phone,
+        community_role: communityRole,
+        relationship,
+        follow_label: followLabel || followQuery,
+        follow_query: followQuery || followLabel,
+        follow_player_id: followPlayerId,
+        follow_team_id: followTeamId,
+        requested_level: requestedLevel,
+        players: followPlayerId || followLabel || followQuery,
+        team: followTeamId,
+        message,
+        status: 'pending',
+      })) as Record<string, unknown>;
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: email,
+        actor_name: name,
+        action: 'Join Request Submitted',
+        player_id: followPlayerId,
+        player_name: followLabel || followQuery,
+        notes: `${communityRole} / ${relationship} requested access. Following: ${followLabel || followQuery}.`,
+      }).catch(() => {});
+
+      return Response.json({ ok: true, id: created.id || '' });
+    }
+
+    // ── approve_join_request ───────────────────────────────────────────────
+    if (action === 'approve_join_request') {
+      const user = await base44.auth
+        .me()
+        .catch((e: { status?: number }) => (e?.status === 401 ? null : Promise.reject(e)));
+      if (!(await canManageOnboarding(base44, user))) {
+        return Response.json({ error: 'Only admins and coaches can approve join requests.' }, { status: 403 });
+      }
+
+      const requestId = cleanStr(body.request_id, 80);
+      if (!requestId) return Response.json({ error: 'request_id is required.' }, { status: 400 });
+
+      const found = rows(
+        await base44.asServiceRole.entities.MembershipRequest.filter({ id: requestId })
+      ) as Array<Record<string, unknown>>;
+      const request = found[0];
+      if (!request) return Response.json({ error: 'Join request not found.' }, { status: 404 });
+
+      const email = String(request.email || '').toLowerCase();
+      const communityRole = String(request.community_role || 'parent_guardian');
+      const permRole = COMMUNITY_TO_PERM_ROLE[communityRole] || 'parent';
+      const accessLevel =
+        String(body.access_level || request.requested_level || COMMUNITY_TO_LEVEL[communityRole] || 'parent');
+      const teamId = String(request.follow_team_id || request.team || '');
+      const playerId = String(request.follow_player_id || '');
+
+      await upsertPermission(base44, email, permRole, teamId);
+      await approveUserByEmail(base44, email, accessLevel, teamId);
+
+      if (playerId && email) {
+        const players = rows(
+          await base44.asServiceRole.entities.Player.filter({ id: playerId })
+        ) as Array<Record<string, unknown>>;
+        if (players[0]?.id) {
+          await base44.asServiceRole.entities.Player.update(String(players[0].id), {
+            owner_emails: combineOwnerEmails(players[0].owner_emails, email),
+          }).catch(() => {});
+        }
+      }
+
+      await base44.asServiceRole.entities.MembershipRequest.update(String(request.id), {
+        status: 'approved',
+        reviewed_by_email: String(user?.email || '').toLowerCase(),
+        reviewed_at: new Date().toISOString(),
+        review_notes: cleanStr(body.notes, 500),
+        requested_level: accessLevel,
+      });
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: String(user?.email || '').toLowerCase(),
+        actor_name: String(user?.full_name || user?.email || 'Admin'),
+        action: 'Join Request Approved',
+        player_id: playerId,
+        player_name: String(request.follow_label || request.players || request.name || ''),
+        notes: `Approved ${email} as ${accessLevel}. Auto-linked permissions${playerId ? ' + owner_emails' : ''}.`,
+      }).catch(() => {});
+
+      return Response.json({
+        ok: true,
+        email,
+        name: String(request.name || ''),
+        access_level: accessLevel,
+      });
+    }
+
+    // ── deny_join_request ──────────────────────────────────────────────────
+    if (action === 'deny_join_request') {
+      const user = await base44.auth
+        .me()
+        .catch((e: { status?: number }) => (e?.status === 401 ? null : Promise.reject(e)));
+      if (!(await canManageOnboarding(base44, user))) {
+        return Response.json({ error: 'Only admins and coaches can deny join requests.' }, { status: 403 });
+      }
+
+      const requestId = cleanStr(body.request_id, 80);
+      if (!requestId) return Response.json({ error: 'request_id is required.' }, { status: 400 });
+
+      const found = rows(
+        await base44.asServiceRole.entities.MembershipRequest.filter({ id: requestId })
+      ) as Array<Record<string, unknown>>;
+      const request = found[0];
+      if (!request) return Response.json({ error: 'Join request not found.' }, { status: 404 });
+
+      const email = String(request.email || '').toLowerCase();
+      const users = rows(
+        await base44.asServiceRole.entities.User.filter({ email })
+      ) as Array<Record<string, unknown>>;
+      if (users[0]?.id) {
+        await base44.asServiceRole.entities.User.update(String(users[0].id), {
+          access_status: 'denied',
+        }).catch(() => {});
+      }
+
+      await base44.asServiceRole.entities.MembershipRequest.update(String(request.id), {
+        status: 'denied',
+        reviewed_by_email: String(user?.email || '').toLowerCase(),
+        reviewed_at: new Date().toISOString(),
+        review_notes: cleanStr(body.notes, 500),
+      });
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: String(user?.email || '').toLowerCase(),
+        actor_name: String(user?.full_name || user?.email || 'Admin'),
+        action: 'Join Request Denied',
+        player_id: String(request.follow_player_id || ''),
+        player_name: String(request.follow_label || request.name || ''),
+        notes: `Denied join request from ${email}.`,
+      }).catch(() => {});
+
+      return Response.json({ ok: true });
+    }
+
+    // ── submit (legacy RegistrationSubmission wizard) ──────────────────────
     if (action === 'submit') {
       const submissionType = ALLOWED_TYPES.has(String(body.submission_type || '').toLowerCase())
         ? String(body.submission_type).toLowerCase()
@@ -137,7 +718,6 @@ export default async function (req: Request) {
         payload
       )) as Record<string, unknown>;
 
-      // If submitted with a valid pending invitation token, mark invitation accepted
       if (invitationToken) {
         const invs = rows(
           await base44.asServiceRole.entities.Invitation.filter({ token: invitationToken })

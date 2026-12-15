@@ -151,14 +151,14 @@ export default function CommandCenter({ onOpen }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="eyebrow text-accent">Invite &amp; Onboarding</p>
-            <h3 className="display mt-1 text-2xl">Invitations &amp; Registration Queue</h3>
+            <h3 className="display mt-1 text-2xl">Invitations, Join Requests &amp; Registration</h3>
             <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted-foreground">
-              Send branded HTML email invites, copy SMS text in one click, track active invitations,
-              and approve pending family registrations — never buried in a submenu.
+              Send Claim Account or program invites, approve community join requests in seconds, and
+              review family registrations — never buried in a submenu.
             </p>
             {pendingOnboarding > 0 ? (
               <p className="mt-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
-                {pendingOnboarding} registration{pendingOnboarding === 1 ? "" : "s"} waiting for review
+                {pendingOnboarding} item{pendingOnboarding === 1 ? "" : "s"} waiting for review
               </p>
             ) : null}
           </div>
@@ -173,27 +173,26 @@ export default function CommandCenter({ onOpen }) {
           </div>
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => onOpen("onboarding")}
-            className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
-          >
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">Send Invite</p>
-            <p className="mt-1 text-xs text-muted-foreground">Email + 1-click Copy SMS</p>
-          </button>
           <Link
             to="/invite?tab=invites"
             className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
           >
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">Active Invites</p>
-            <p className="mt-1 text-xs text-muted-foreground">Copy Link · Resend · Revoke</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">Claim / Program Invite</p>
+            <p className="mt-1 text-xs text-muted-foreground">Email + 1-click Copy SMS</p>
+          </Link>
+          <Link
+            to="/invite?tab=joins"
+            className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
+          >
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">Join Requests</p>
+            <p className="mt-1 text-xs text-muted-foreground">Approve · Deny · Message</p>
           </Link>
           <Link
             to="/invite?tab=queue"
             className="border border-border bg-card px-3 py-3 text-left transition-colors hover:border-accent"
           >
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
-              Pending Queue {pendingOnboarding ? `(${pendingOnboarding})` : ""}
+              Registration Queue {pendingOnboarding ? `(${pendingOnboarding})` : ""}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">Approve · Merge · Archive</p>
           </Link>
