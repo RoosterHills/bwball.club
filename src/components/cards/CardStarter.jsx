@@ -20,7 +20,7 @@ import CardStudio from "@/components/players/CardStudio";
 const rows = (result) => (Array.isArray(result) ? result : result?.items || []);
 
 /** Pride-ritual entry: pick a face, then open the studio — not a cold collection dialog. */
-export default function CardStarter({ label = "Make a card", onCreated, className }) {
+export default function CardStarter({ label = "Press a card", onCreated, className }) {
   const { items: playersRaw, loading } = useCollection("Player", "sort_order");
   const players = (playersRaw || []).filter((p) => p.allow_trading_cards !== false);
   const { teams, sponsors } = useSiteData();
@@ -92,11 +92,11 @@ export default function CardStarter({ label = "Make a card", onCreated, classNam
         <DialogContent className="max-w-lg rounded-none border-border">
           <DialogHeader>
             <DialogTitle className="display text-2xl tracking-tight">
-              Who gets the locker card?
+              Who gets the collector card?
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-              Pick the athlete. We&apos;ll open the studio with their photos and numbers already
-              loaded — gold foil swagger, share-ready when you&apos;re done.
+              Pick the athlete. We&apos;ll open the press with their photos and numbers loaded —
+              official Big Walnut gold, share-ready when you save to their yearbook.
             </DialogDescription>
           </DialogHeader>
 
@@ -153,7 +153,7 @@ export default function CardStarter({ label = "Make a card", onCreated, classNam
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" />
                     ) : (
                       <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
-                        Make card
+                        Press card
                       </span>
                     )}
                   </button>

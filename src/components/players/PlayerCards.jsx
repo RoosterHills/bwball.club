@@ -131,7 +131,7 @@ export default function PlayerCards({
           </p>
         </div>
         <button type="button" onClick={() => create()} className={BTN.primary}>
-          <Plus className="h-3.5 w-3.5" /> Create a card
+          <Plus className="h-3.5 w-3.5" /> Press a card
         </button>
       </div>
 
@@ -188,10 +188,18 @@ export default function PlayerCards({
           )}
         </section>
       ) : (
-        <p className="bg-secondary/50 px-5 py-8 text-center text-sm leading-relaxed text-muted-foreground">
-          The shelf is waiting for its first card. Pull a photo from the club archive and make one
-          the family can share into GameChanger.
-        </p>
+        <div className="bg-secondary/50 px-5 py-8 text-center">
+          <p className="display text-xl leading-tight">
+            No card pressed for {player?.name?.split(/\s+/)[0] || "this athlete"} yet
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            Create their first Big Walnut collector card — share-ready for GameChanger and saved to
+            their yearbook forever.
+          </p>
+          <button type="button" onClick={() => create()} className={`${BTN.accent} mt-5`}>
+            <Plus className="h-3.5 w-3.5" /> Press their first card
+          </button>
+        </div>
       )}
 
       {milestones.length ? (
@@ -229,6 +237,10 @@ export default function PlayerCards({
         }}
         onIndexChange={setViewerIndex}
         statsFor={() => stats}
+        canDelete={
+          viewerIndex !== null ? canDeleteCard(visible[viewerIndex], player) : false
+        }
+        onDeleted={handleDeleted}
       />
 
       <CardStudio

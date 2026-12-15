@@ -484,8 +484,8 @@ export default function CardStudio({
       setGenerated(record);
       onCreated?.();
       toast({
-        title: "Locker-ready",
-        description: `${player.name} · ${type.edition} — share it to GameChanger or print it.`,
+        title: "Saved to yearbook",
+        description: `${player.name} · ${type.edition} — share to GameChanger or print for the locker.`,
       });
       setShareOpen(true);
     } catch {
@@ -569,10 +569,10 @@ export default function CardStudio({
       <DialogContent className="max-h-[94vh] max-w-6xl overflow-y-auto rounded-none border-border">
         <DialogHeader className="space-y-2 text-left">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-            Pride ritual · Big Walnut gold
+            Official press · Big Walnut gold
           </p>
           <DialogTitle className="display text-2xl leading-tight sm:text-3xl">
-            Make the card you&apos;d tape in a locker
+            Press an official Big Walnut collector card
           </DialogTitle>
           <p className="text-sm text-muted-foreground">
             {player.name}
@@ -603,8 +603,8 @@ export default function CardStudio({
             <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
               <div className="order-2 mx-auto w-full max-w-[300px] space-y-2.5 sm:order-1 sm:max-w-none">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    {previewBack ? "Back (Landscape)" : "Front (Portrait)"}
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
+                    Live press preview
                   </span>
                   <button
                     type="button"
@@ -614,11 +614,22 @@ export default function CardStudio({
                     Flip {previewBack ? "to Front" : "to Back"}
                   </button>
                 </div>
-                {previewBack ? (
-                  <CardBack card={previewCard} stats={stats} />
-                ) : (
-                  <CardFront card={previewCard} />
-                )}
+                <div className="relative bg-primary p-2.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.55)]">
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-40"
+                    style={{
+                      background:
+                        "radial-gradient(ellipse at 30% 20%, hsl(var(--accent) / 0.45), transparent 55%)",
+                    }}
+                  />
+                  <div className="relative border border-accent/35 bg-background">
+                    {previewBack ? (
+                      <CardBack card={previewCard} stats={stats} />
+                    ) : (
+                      <CardFront card={previewCard} />
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="order-1 min-w-0 sm:order-2">

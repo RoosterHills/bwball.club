@@ -69,14 +69,14 @@ export default function TradingCards() {
             Trading card studio
           </p>
           <h1 className="display mt-3 max-w-2xl text-4xl leading-[0.9] sm:text-5xl lg:text-[3.4rem]">
-            Make the card you&apos;d tape in a locker
+            Press an official Big Walnut collector card
           </h1>
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-primary-foreground/70">
-            Big Walnut gold foil swagger — flip, share to GameChanger, print for the fridge. Every
-            card stays in the yearbook forever.
+            The card you&apos;d tape in a locker — gold foil swagger, share to GameChanger, print for
+            the fridge. Every press saves to the player yearbook forever.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <CardStarter label="Make a card" onCreated={reload} />
+            <CardStarter label="Press a card" onCreated={reload} />
             <Link
               to="/players"
               className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/60 transition-colors hover:text-accent"
@@ -110,13 +110,13 @@ export default function TradingCards() {
           </div>
         ) : (
           <div className="bg-secondary/50 px-6 py-14 text-center">
-            <p className="display text-2xl leading-tight">The binder is waiting</p>
+            <p className="display text-2xl leading-tight">No cards pressed yet</p>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Make the first Big Walnut card — the one a kid would tape in a locker and a grandparent
-              would screenshot into the family chat.
+              Press the first Big Walnut collector card — the one a kid would tape in a locker and a
+              grandparent would share into GameChanger.
             </p>
             <div className="mt-6 flex justify-center">
-              <CardStarter label="Make the first card" onCreated={reload} />
+              <CardStarter label="Press the first card" onCreated={reload} />
             </div>
           </div>
         )}
@@ -131,6 +131,8 @@ export default function TradingCards() {
         }}
         onIndexChange={setViewerIndex}
         statsFor={statsFor}
+        canDelete={viewerIndex !== null ? canDeleteCard(live[viewerIndex]) : false}
+        onDeleted={handleDeleted}
       />
     </div>
   );

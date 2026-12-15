@@ -121,8 +121,8 @@ export default function KidMemories({
             ) : (
               <div className="mt-5 bg-secondary/50 px-4 py-6 text-center">
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  No card on the shelf yet — open the yearbook to make one the family can send to
-                  GameChanger.
+                  No card pressed for {name} yet — open the yearbook to create their first Big
+                  Walnut collector card.
                 </p>
                 <Link
                   to={`/players/${player.id}`}

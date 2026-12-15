@@ -125,7 +125,7 @@ export default function CardTile({ card, stats = [], canDelete = false, onDelete
         </button>
         <button type="button" onClick={() => setShareOpen(true)} className={ACTION}>
           <Share2 className="h-3 w-3" />
-          Post
+          Share
         </button>
         {onOpen ? (
           <button

@@ -8,15 +8,18 @@ import {
   Printer,
   RotateCcw,
   Share2,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { captureCard, downloadCanvas, exportPrintSheet } from "@/lib/cardExport";
+import { deleteTradingCardRecord } from "@/lib/deleteTradingCard";
 import FlipCard from "./FlipCard";
 import CardFront from "./CardFront";
 import CardBack from "./CardBack";
 import CardShareDialog from "./CardShareDialog";
+import DeleteCardDialog from "./DeleteCardDialog";
 import { cn } from "@/lib/utils";
 
 const ACTION =
@@ -25,12 +28,23 @@ const ACTION =
 // Full screen is where a card is actually looked at: one card at a time, flipped
 // with a tap, walked through the collection with the arrows, and never a page
 // navigation. The profile is one deliberate step away, at the QR's destination.
-export default function CardViewer({ cards = [], index = 0, onIndexChange, open, onOpenChange, statsFor }) {
+export default function CardViewer({
+  cards = [],
+  index = 0,
+  onIndexChange,
+  open,
+  onOpenChange,
+  statsFor,
+  canDelete = false,
+  onDeleted,
+}) {
   const card = cards[index] || null;
   const [back, setBack] = useState(false);
   const [busy, setBusy] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const frontRef = useRef(null);
   const backRef = useRef(null);
   const { toast } = useToast();
@@ -89,6 +103,28 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
       toast({ title: "Print sheet failed", description: "Try again in a moment.", variant: "destructive" });
     } finally {
       setPrinting(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!card || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTradingCardRecord(card);
+      toast({
+        title: "Trading card deleted",
+        description: `${card.player_name || "Card"} removed from the archive.`,
+      });
+      setDeleteOpen(false);
+      onDeleted?.(card);
+    } catch (err) {
+      toast({
+        title: "Could not delete card",
+        description: err?.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -182,12 +218,21 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
               Print Front &amp; Back Sheet (PDF)
             </button>
             <button type="button" onClick={() => setShareOpen(true)} className={ACTION}>
-              <Share2 className="h-3.5 w-3.5" /> Post
+              <Share2 className="h-3.5 w-3.5" /> Share card
             </button>
             {card.player ? (
               <Link to={`/players/${card.player}`} className={ACTION}>
-                <UserRound className="h-3.5 w-3.5" /> Full profile
+                <UserRound className="h-3.5 w-3.5" /> Yearbook
               </Link>
+            ) : null}
+            {canDelete ? (
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className={cn(ACTION, "hover:border-[hsl(var(--destructive))] hover:text-[hsl(var(--destructive))]")}
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </button>
             ) : null}
           </div>
 
@@ -214,6 +259,14 @@ export default function CardViewer({ cards = [], index = 0, onIndexChange, open,
           onOpenChange={setShareOpen}
           card={card}
           getNode={() => (back ? backRef.current : frontRef.current)}
+        />
+
+        <DeleteCardDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          card={card}
+          deleting={deleting}
+          onConfirm={confirmDelete}
         />
       </DialogContent>
     </Dialog>

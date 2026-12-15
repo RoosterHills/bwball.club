@@ -30,14 +30,14 @@ export default function ReviewStep({
       {generated ? (
         <div className="border border-accent/40 bg-gradient-to-br from-accent/15 via-secondary/40 to-background px-4 py-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-            Ready for the locker
+            Saved to player yearbook
           </p>
           <p className="display mt-2 text-2xl leading-tight">
-            {generated.player_name || "This card"} is share-ready
+            {generated.player_name || "This card"} is pressed &amp; share-ready
           </p>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            The card you&apos;d tape inside a locker — send it to GameChanger, Messages, or print it
-            for the fridge.
+            Official Big Walnut collector card — share to GameChanger or iMessage, or print for the
+            locker.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {onShare ? (
@@ -75,12 +75,12 @@ export default function ReviewStep({
       {!generated ? (
         <button type="button" onClick={onGenerate} disabled={saving} className={cn(BTN.accent, "w-full")}>
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-          {saving ? "Making the card…" : "Make the card"}
+          {saving ? "Pressing the card…" : "Press card & save to yearbook"}
         </button>
       ) : (
         <button type="button" onClick={onGenerate} disabled={saving} className={cn(BTN.ghost, "w-full")}>
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          Generate another copy
+          Press another copy
         </button>
       )}
 

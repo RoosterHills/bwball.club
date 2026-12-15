@@ -78,13 +78,13 @@ export default function YearbookCardShowcase({
               </div>
             ) : (
               <WarmEmpty
-                title={`No card for ${firstName(player.name)} yet`}
-                body="When the first trading card is made, it will live right here — ready to share with the team chat."
+                title={`No card pressed for ${firstName(player.name)} yet`}
+                body={`Create ${firstName(player.name)}'s first Big Walnut collector card — the one you'd tape in a locker and share into GameChanger.`}
                 action={
                   onOpenStudio ? (
                     <button type="button" onClick={onOpenStudio} className={BTN.accent}>
                       <Share2 className="h-3.5 w-3.5" />
-                      Make their first card
+                      Press their first card
                     </button>
                   ) : null
                 }
