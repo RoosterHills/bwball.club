@@ -33,8 +33,8 @@ export default function LatestNews({ announcements = [], teams = [], title }) {
           ))}
         </div>
       ) : (
-        <p className="border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
-          No announcements yet.
+        <p className="bg-secondary/50 px-5 py-10 text-center text-sm leading-relaxed text-muted-foreground">
+          Nothing posted yet — when coaches share a club update, it will land here first.
         </p>
       )}
     </Section>

@@ -96,24 +96,21 @@ export default function ClubMemories({ title, intro, limit = 6 }) {
           <Link
             key={card.id}
             to={card.to}
-            className="group w-[240px] shrink-0 snap-start border border-border bg-card sm:w-[280px]"
+            className="group relative w-[220px] shrink-0 snap-start overflow-hidden bg-secondary sm:w-[260px]"
           >
-            <span className="block aspect-[4/3] overflow-hidden bg-secondary">
+            <span className="block aspect-[4/5] overflow-hidden">
               <Image
                 src={card.image}
                 alt={card.title}
                 fittingType="fill"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
               />
             </span>
-            <span className="block px-4 py-3">
-              <span className="eyebrow block text-accent">{card.label}</span>
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary via-primary/70 to-transparent px-4 pb-4 pt-16 text-primary-foreground">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+                {card.label}
+              </span>
               <span className="mt-1.5 block truncate text-sm font-semibold">{card.title}</span>
-              {card.meta ? (
-                <span className="mt-1 block truncate text-[11px] text-muted-foreground">
-                  {card.meta}
-                </span>
-              ) : null}
             </span>
           </Link>
         ))}

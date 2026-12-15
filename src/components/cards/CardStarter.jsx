@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Image } from "@/components/ui/image";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useToast } from "@/components/ui/use-toast";
 import { teamDisplayName } from "@/lib/selectors";
@@ -18,9 +19,8 @@ import CardStudio from "@/components/players/CardStudio";
 
 const rows = (result) => (Array.isArray(result) ? result : result?.items || []);
 
-// Start a card without leaving the card archive: pick the athlete, and the studio
-// opens with the Trading Card Coach, their photos and their numbers already there.
-export default function CardStarter({ label = "Create a trading card", onCreated, className }) {
+/** Pride-ritual entry: pick a face, then open the studio — not a cold collection dialog. */
+export default function CardStarter({ label = "Make a card", onCreated, className }) {
   const { items: playersRaw, loading } = useCollection("Player", "sort_order");
   const players = (playersRaw || []).filter((p) => p.allow_trading_cards !== false);
   const { teams, sponsors } = useSiteData();
@@ -52,7 +52,6 @@ export default function CardStarter({ label = "Create a trading card", onCreated
         base44.entities.PlayerPhotoTag.filter({ player: row.id, status: "approved" }, { limit: 40 }),
       ]);
       const profilePhoto = row.card_photo || row.profile_photo || row.photo;
-      // Every tagged photo is a card candidate; flagged picks lead the list.
       const tagged = rows(tagRows)
         .filter((tag) => tag.image)
         .sort((a, b) => Number(b.card_candidate === true) - Number(a.card_candidate === true))
@@ -90,12 +89,14 @@ export default function CardStarter({ label = "Create a trading card", onCreated
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg rounded-none border-border">
           <DialogHeader>
-            <DialogTitle className="display text-2xl tracking-tight">Who is the card for?</DialogTitle>
+            <DialogTitle className="display text-2xl tracking-tight">
+              Who gets the locker card?
+            </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-              Pick the athlete. The Trading Card Coach opens with their photos, statistics and record
-              already loaded.
+              Pick the athlete. We&apos;ll open the studio with their photos and numbers already
+              loaded — gold foil swagger, share-ready when you&apos;re done.
             </DialogDescription>
           </DialogHeader>
 
@@ -104,44 +105,62 @@ export default function CardStarter({ label = "Create a trading card", onCreated
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search players"
+              placeholder="Search by name…"
               className={cn(INPUT, "pl-9")}
+              autoFocus
             />
           </div>
 
-          <div className="max-h-[52vh] divide-y divide-border overflow-y-auto border border-border">
+          <div className="max-h-[52vh] space-y-2 overflow-y-auto">
             {loading ? (
-              <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading players
+              <div className="flex items-center gap-2 px-1 py-4 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading athletes
               </div>
             ) : roster.length ? (
-              roster.map((row) => (
-                <button
-                  key={row.id}
-                  type="button"
-                  onClick={() => choose(row)}
-                  disabled={Boolean(preparing)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-secondary/60 disabled:opacity-60"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{row.name}</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
-                      {[row.jersey_number ? `#${row.jersey_number}` : "", row.positions || ""]
-                        .filter(Boolean)
-                        .join(" · ") || "Club player"}
+              roster.map((row) => {
+                const portrait = row.card_photo || row.profile_photo || row.photo || "";
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    onClick={() => choose(row)}
+                    disabled={Boolean(preparing)}
+                    className="flex w-full items-center gap-3 border border-border bg-card p-2.5 text-left transition-colors hover:border-accent disabled:opacity-60"
+                  >
+                    <span className="relative h-12 w-10 shrink-0 overflow-hidden bg-secondary">
+                      {portrait ? (
+                        <Image
+                          src={portrait}
+                          alt=""
+                          fittingType="fill"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/50">
+                          BW
+                        </span>
+                      )}
                     </span>
-                  </span>
-                  {preparing === row.id ? (
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" />
-                  ) : (
-                    <span className="eyebrow shrink-0 text-accent">Build</span>
-                  )}
-                </button>
-              ))
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{row.name}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {[row.jersey_number ? `#${row.jersey_number}` : "", row.positions || ""]
+                          .filter(Boolean)
+                          .join(" · ") || "Club player"}
+                      </span>
+                    </span>
+                    {preparing === row.id ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" />
+                    ) : (
+                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
+                        Make card
+                      </span>
+                    )}
+                  </button>
+                );
+              })
             ) : (
-              <p className="px-3 py-4 text-sm text-muted-foreground">
-                No player matches that name.
-              </p>
+              <p className="px-1 py-4 text-sm text-muted-foreground">No athlete matches that name.</p>
             )}
           </div>
         </DialogContent>

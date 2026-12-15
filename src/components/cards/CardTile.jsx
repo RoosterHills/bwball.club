@@ -162,8 +162,8 @@ export default function CardTile({ card, stats = [], canDelete = false, onDelete
               e.preventDefault();
               setDeleteOpen(true);
             }}
-            aria-label="Delete card"
-            title="Delete card"
+            aria-label="Remove card from archive"
+            title="Remove from archive (coach / admin)"
             className={cn(ICON, "hover:text-destructive")}
           >
             <Trash2 className="h-3.5 w-3.5" />

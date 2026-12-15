@@ -4,19 +4,18 @@ import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { useCardDeleteAccess } from "@/hooks/useCardDeleteAccess";
-import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import CardStarter from "@/components/cards/CardStarter";
 import CardTile from "@/components/cards/CardTile";
 import CardViewer from "@/components/cards/CardViewer";
-import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
-import { BTN } from "@/lib/styles";
+import { LoadingBlock } from "@/components/site/Loading";
 
-// The collection is browsed the way a binder is: cards in a grid, each one turning
-// over in place, opening full screen to be looked at properly. Nothing here
-// navigates away from the card.
+/**
+ * Club trading-card binder — pride ritual entry, not an admin collection browser.
+ * Coaches/admins can delete via CardTile when useCardDeleteAccess allows.
+ */
 export default function TradingCards() {
   const { items: cards, loading, reload } = useCollection("TradingCard", "-created_date");
-  const { isAdmin } = useMembership();
+  const { isAdmin, isCoach } = useMembership();
   const { canDeleteCard } = useCardDeleteAccess();
   const [statsByPlayer, setStatsByPlayer] = useState({});
   const [viewerIndex, setViewerIndex] = useState(null);
@@ -28,14 +27,11 @@ export default function TradingCards() {
   );
   const playerKey = live.map((card) => card.player).join(",");
 
-  // The back of every card reads the athlete's vault rows, so a corrected statistic
-  // shows up on cards already in the binder.
   useEffect(() => {
     const ids = [...new Set(live.map((card) => card.player))].filter(Boolean);
     if (!ids.length) return undefined;
     let alive = true;
-    base44.entities.PlayerStat
-      .filter({ player: { $in: ids } }, { sort: "-created_date", limit: 500 })
+    base44.entities.PlayerStat.filter({ player: { $in: ids } }, { sort: "-created_date", limit: 500 })
       .then((page) => {
         const rows = Array.isArray(page) ? page : page.items || [];
         const map = {};
@@ -65,50 +61,66 @@ export default function TradingCards() {
   };
 
   return (
-    <div className="shell py-8 sm:py-10">
-      <AdminBreadcrumbs items={[{ label: "My club", to: "/dashboard" }, { label: "Trading cards" }]} />
-
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-accent">Club archive</p>
-          <h1 className="display mt-2 text-4xl leading-none sm:text-5xl">Trading cards</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Tap a card to turn it over. The front is the player; the back is every season, the
-            career line, the achievements and the timeline. Hold a card to open it full screen.
+    <div>
+      <section className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_0%,hsl(var(--accent)/0.28),transparent_50%)]" />
+        <div className="shell relative py-10 sm:py-14">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
+            Trading card studio
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <CardStarter onCreated={reload} />
-          {isAdmin ? (
-            <Link to="/players" className={BTN.ghost}>
-              Player records
+          <h1 className="display mt-3 max-w-2xl text-4xl leading-[0.9] sm:text-5xl lg:text-[3.4rem]">
+            Make the card you&apos;d tape in a locker
+          </h1>
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-primary-foreground/70">
+            Big Walnut gold foil swagger — flip, share to GameChanger, print for the fridge. Every
+            card stays in the yearbook forever.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <CardStarter label="Make a card" onCreated={reload} />
+            <Link
+              to="/players"
+              className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/60 transition-colors hover:text-accent"
+            >
+              Browse athletes
             </Link>
+          </div>
+          {isAdmin || isCoach ? (
+            <p className="mt-5 text-[11px] text-primary-foreground/45">
+              Coaches and admins: use the trash on a card to remove mistakes from the archive.
+            </p>
           ) : null}
         </div>
-      </div>
+      </section>
 
-      {loading ? (
-        <LoadingBlock label="Loading cards" />
-      ) : live.length ? (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {live.map((card, index) => (
-            <CardTile
-              key={card.id}
-              card={card}
-              stats={statsFor(card)}
-              onOpen={() => setViewerIndex(index)}
-              canDelete={canDeleteCard(card)}
-              onDeleted={handleDeleted}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-8">
-          <EmptyBlock>
-            No cards yet. Choose a player above and the coach will build the first one.
-          </EmptyBlock>
-        </div>
-      )}
+      <div className="shell py-8 sm:py-10">
+        {loading ? (
+          <LoadingBlock label="Opening the binder" />
+        ) : live.length ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {live.map((card, index) => (
+              <CardTile
+                key={card.id}
+                card={card}
+                stats={statsFor(card)}
+                onOpen={() => setViewerIndex(index)}
+                canDelete={canDeleteCard(card)}
+                onDeleted={handleDeleted}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-secondary/50 px-6 py-14 text-center">
+            <p className="display text-2xl leading-tight">The binder is waiting</p>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Make the first Big Walnut card — the one a kid would tape in a locker and a grandparent
+              would screenshot into the family chat.
+            </p>
+            <div className="mt-6 flex justify-center">
+              <CardStarter label="Make the first card" onCreated={reload} />
+            </div>
+          </div>
+        )}
+      </div>
 
       <CardViewer
         cards={live}

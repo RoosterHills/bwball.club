@@ -7,11 +7,20 @@ import PlayerTimeline from "./PlayerTimeline";
 import CareerTimeline from "./CareerTimeline";
 import PlayerStats from "./PlayerStats";
 
-const Block = ({ title, children }) => (
+const firstName = (name = "") => String(name).trim().split(/\s+/)[0] || "this athlete";
+
+const Chapter = ({ eyebrow, title, children }) => (
   <section>
-    <h2 className="display text-lg tracking-tight">{title}</h2>
-    <div className="mt-3">{children}</div>
+    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>
+    <h2 className="display mt-2 text-2xl leading-none sm:text-3xl">{title}</h2>
+    <div className="mt-5">{children}</div>
   </section>
+);
+
+const WarmNote = ({ children }) => (
+  <p className="bg-secondary/50 px-5 py-7 text-center text-sm leading-relaxed text-muted-foreground">
+    {children}
+  </p>
 );
 
 export default function PlayerStory({
@@ -29,41 +38,33 @@ export default function PlayerStory({
 }) {
   const together = seasonsTogether(team);
   const timeline = buildTimeline(player, milestones, team);
-
-  // Career totals are a view: they add up only the seasons the viewer put in
-  // scope, so middle school and high school never blend on their own.
   const scopedStats = applyScope(stats, scope, sportName);
-
-  const facts = [
-    ["Team", teamShortName(team)],
-    ["Sport", sport?.name],
-    ["Jersey", player.jersey_number ? `#${player.jersey_number}` : ""],
-    ["Positions", player.positions],
-    ["First season", player.first_season],
-    ["Seasons together", together ? `${together.season} seasons` : ""],
-    ["Graduation", player.graduation_year],
-    ["Coaches", player.coaches],
-  ].filter(([, value]) => value);
-
   const awards = splitLines(player.awards);
   const achievements = splitLines(player.achievements);
   const documents = canSeeDocuments ? splitLines(player.documents) : [];
+  const name = firstName(player.name);
+
+  const heritageBits = [
+    teamShortName(team),
+    sport?.name,
+    player.jersey_number ? `#${player.jersey_number}` : "",
+    player.positions,
+    player.first_season ? `First season ${player.first_season}` : "",
+    together ? `${together.season} seasons together` : "",
+    player.graduation_year ? `Class of ${player.graduation_year}` : "",
+    player.coaches ? `Coaches: ${player.coaches}` : "",
+  ].filter(Boolean);
 
   return (
-    <div className="space-y-8">
-      {facts.length ? (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border border-border bg-card p-5 sm:grid-cols-4">
-          {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt className="eyebrow text-muted-foreground/70">{label}</dt>
-              <dd className="mt-1 text-sm font-semibold leading-snug">{value}</dd>
-            </div>
-          ))}
-        </dl>
+    <div className="space-y-12">
+      {heritageBits.length ? (
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {heritageBits.join(" · ")}
+        </p>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-8">
+      <div className="grid gap-12 lg:grid-cols-[1fr_300px]">
+        <div className="space-y-12">
           <StatScopeBar
             stats={stats}
             scope={scope}
@@ -72,62 +73,76 @@ export default function PlayerStory({
             teamName={teamName}
           />
 
-          <Block title="Season timeline">
-            <CareerTimeline entries={careerTimeline(scopedStats, teamName)} />
-          </Block>
+          <Chapter eyebrow="Season by season" title={`${name}'s chapters`}>
+            {careerTimeline(scopedStats, teamName).length ? (
+              <CareerTimeline entries={careerTimeline(scopedStats, teamName)} />
+            ) : (
+              <WarmNote>
+                {name}&apos;s season chapters will fill in as coaches vault box scores — every year
+                in the club becomes a page in the yearbook.
+              </WarmNote>
+            )}
+          </Chapter>
 
-          <Block title="Career timeline">
-            <PlayerTimeline entries={timeline} />
-          </Block>
+          <Chapter eyebrow="Career timeline" title="Moments that stuck">
+            {timeline.length ? (
+              <PlayerTimeline entries={timeline} />
+            ) : (
+              <WarmNote>
+                Milestones, firsts, and coach notes land here — the kind of stuff grandparents
+                save screenshots of.
+              </WarmNote>
+            )}
+          </Chapter>
 
-          <Block title="Statistics history">
+          <Chapter eyebrow="The numbers" title="Varsity lines &amp; club stats">
             <PlayerStats stats={scopedStats} teamName={teamName} ranks={ranks} />
-          </Block>
+          </Chapter>
         </div>
 
-        <div className="space-y-8">
+        <aside className="space-y-10">
           {awards.length ? (
-            <Block title="Awards">
-              <ul className="space-y-2 border-l border-border pl-4">
+            <Chapter eyebrow="Hardware" title="Awards">
+              <ul className="space-y-2.5 border-l-2 border-accent/40 pl-4">
                 {awards.map((award) => (
                   <li key={award} className="text-sm leading-snug">
                     {award}
                   </li>
                 ))}
               </ul>
-            </Block>
+            </Chapter>
           ) : null}
 
           {achievements.length ? (
-            <Block title="Achievements">
-              <ul className="space-y-2 border-l border-border pl-4">
+            <Chapter eyebrow="On the record" title="Achievements">
+              <ul className="space-y-2.5 border-l border-border pl-4">
                 {achievements.map((item) => (
                   <li key={item} className="text-sm leading-snug">
                     {item}
                   </li>
                 ))}
               </ul>
-            </Block>
+            </Chapter>
           ) : null}
 
           {player.team_history ? (
-            <Block title="Team history">
+            <Chapter eyebrow="Where they&apos;ve been" title="Team history">
               <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                 {player.team_history}
               </p>
-            </Block>
+            </Chapter>
           ) : null}
 
           {player.seasons_played ? (
-            <Block title="Seasons in the club">
+            <Chapter eyebrow="In the club" title="Seasons">
               <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                 {player.seasons_played}
               </p>
-            </Block>
+            </Chapter>
           ) : null}
 
           {documents.length ? (
-            <Block title="Documents">
+            <Chapter eyebrow="Family files" title="Documents">
               <ul className="space-y-2">
                 {documents.map((doc) => (
                   <li key={doc}>
@@ -142,9 +157,20 @@ export default function PlayerStory({
                   </li>
                 ))}
               </ul>
-            </Block>
+            </Chapter>
           ) : null}
-        </div>
+
+          {!awards.length &&
+          !achievements.length &&
+          !player.team_history &&
+          !player.seasons_played &&
+          !documents.length ? (
+            <WarmNote>
+              Coach notes, awards, and season memories will sit here as the record grows — quiet
+              until there&apos;s something worth keeping.
+            </WarmNote>
+          ) : null}
+        </aside>
       </div>
     </div>
   );

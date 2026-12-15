@@ -49,9 +49,9 @@ function PhotoGrid({ tags, isFavorite, onToggleFavorite }) {
 export default function PlayerCollection({ tags = [], favorites = [], onToggleFavorite }) {
   if (!tags.length) {
     return (
-      <p className="border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-        No photos are connected to this player yet. Open any photo in the club gallery and choose
-        “I'm in this photo” to start the collection.
+      <p className="bg-secondary/50 px-5 py-8 text-center text-sm leading-relaxed text-muted-foreground">
+        Every season starts with swing one — open a club gallery photo and choose “I&apos;m in this
+        photo” to start this athlete&apos;s Big Walnut wall.
       </p>
     );
   }

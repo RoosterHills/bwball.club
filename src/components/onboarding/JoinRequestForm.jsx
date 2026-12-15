@@ -1,72 +1,68 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  CreditCard,
   Loader2,
-  Newspaper,
   Search,
-  Sparkles,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
 import { useToast } from "@/components/ui/use-toast";
 import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const WHO_OPTIONS = [
-  { key: "parent_guardian", label: "Parent / Guardian" },
-  { key: "grandparent", label: "Grandparent" },
-  { key: "family_member", label: "Family Member" },
-  { key: "coach", label: "Coach" },
-  { key: "alumni", label: "Alumni" },
-  { key: "fan_supporter", label: "Fan / Supporter" },
-  { key: "other", label: "Other" },
+  { key: "grandparent", label: "Grandparent", relationship: "grandparent" },
+  { key: "parent_guardian", label: "Parent / Guardian", relationship: "parent" },
+  { key: "family_member", label: "Sibling / Family", relationship: "other" },
+  { key: "alumni", label: "Alumni", relationship: "other" },
+  { key: "fan_supporter", label: "Friend / Fan", relationship: "family_friend" },
 ];
 
-const RELATIONSHIP_OPTIONS = [
-  { key: "parent", label: "Parent" },
-  { key: "grandparent", label: "Grandparent" },
-  { key: "family_friend", label: "Family Friend" },
-  { key: "coach", label: "Coach" },
-  { key: "other", label: "Other" },
-];
-
+/**
+ * Face-first /join arrival — find your kid, then smart claim or a light join request.
+ * Preserves check_email_claim, mint_claim_for_match, and submit_join_request.
+ */
 export default function JoinRequestForm({ highlightClaim = false }) {
   const { toast } = useToast();
+  const [stage, setStage] = useState("find"); // find | connect | done
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [selected, setSelected] = useState(null); // player suggestion or null
+  const [mode, setMode] = useState("player"); // player | new_player | coach
   const [form, setForm] = useState({
     community_role: "parent_guardian",
     relationship: "parent",
-    follow_query: "",
-    follow_label: "",
-    follow_player_id: "",
-    follow_team_id: "",
     message: "",
     name: "",
     email: "",
     phone: "",
   });
-  const [suggestions, setSuggestions] = useState([]);
-  const [searching, setSearching] = useState(false);
-  const [showSuggest, setShowSuggest] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
   const [claimMatch, setClaimMatch] = useState(null);
   const [checkingClaim, setCheckingClaim] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
   const debounceRef = useRef(null);
-  const claimRef = useRef(null);
+  const claimHintRef = useRef(null);
 
   useEffect(() => {
-    if (highlightClaim && claimRef.current) {
-      claimRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (highlightClaim && claimHintRef.current) {
+      claimHintRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [highlightClaim]);
 
   const set = (patch) => setForm((cur) => ({ ...cur, ...patch }));
 
-  const runSearch = (query) => {
+  const runSearch = (value) => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
-    const q = String(query || "").trim();
+    const q = String(value || "").trim();
     if (q.length < 2) {
       setSuggestions([]);
       return;
@@ -78,24 +74,50 @@ export default function JoinRequestForm({ highlightClaim = false }) {
           action: "search_follow",
           query: q,
         });
-        setSuggestions(Array.isArray(res.data?.results) ? res.data.results : []);
-        setShowSuggest(true);
+        const rows = Array.isArray(res.data?.results) ? res.data.results : [];
+        setSuggestions(rows.filter((item) => item.type === "player"));
       } catch {
         setSuggestions([]);
       } finally {
         setSearching(false);
       }
-    }, 220);
+    }, 200);
   };
 
-  const pickSuggestion = (item) => {
-    set({
-      follow_query: item.label,
-      follow_label: item.meta ? `${item.label} (${item.meta})` : item.label,
-      follow_player_id: item.type === "player" ? item.id : "",
-      follow_team_id: item.type === "team" ? item.id : "",
-    });
-    setShowSuggest(false);
+  const pickPlayer = (item) => {
+    setSelected(item);
+    setMode("player");
+    setQuery(item.label);
+    setSuggestions([]);
+    setClaimMatch(null);
+    setEmailTouched(false);
+    setStage("connect");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const startNewPlayer = () => {
+    setSelected(null);
+    setMode("new_player");
+    setClaimMatch(null);
+    set({ community_role: "parent_guardian", relationship: "parent" });
+    setStage("connect");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const startCoach = () => {
+    setSelected(null);
+    setMode("coach");
+    setClaimMatch(null);
+    set({ community_role: "coach", relationship: "coach" });
+    setStage("connect");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const backToFind = () => {
+    setStage("find");
+    setClaimMatch(null);
+    setSelected(null);
+    setMode("player");
   };
 
   const checkSmartClaim = async (playerId, email) => {
@@ -125,14 +147,14 @@ export default function JoinRequestForm({ highlightClaim = false }) {
   };
 
   const startSmartClaim = async () => {
-    if (!form.follow_player_id || !form.email.trim()) return;
+    if (!selected?.id || !form.email.trim()) return;
     setSubmitting(true);
     try {
       const res = await base44.functions.invoke("programOnboarding", {
         action: "mint_claim_for_match",
-        player_id: form.follow_player_id,
+        player_id: selected.id,
         email: form.email.trim().toLowerCase(),
-        name: form.name.trim(),
+        name: form.name.trim() || selected.label,
         origin: window.location.origin,
       });
       if (res.data?.error) {
@@ -159,10 +181,22 @@ export default function JoinRequestForm({ highlightClaim = false }) {
       toast({ title: "Name and email are required", variant: "destructive" });
       return;
     }
-    if (!form.follow_query.trim() && !form.follow_label.trim()) {
+
+    const followLabel =
+      mode === "new_player"
+        ? form.message.trim() || "New player not on a roster yet"
+        : mode === "coach"
+          ? form.message.trim() || "Coach / staff join request"
+          : selected
+            ? selected.meta
+              ? `${selected.label} (${selected.meta})`
+              : selected.label
+            : query;
+
+    if (!followLabel) {
       toast({
-        title: "Who are you hoping to follow?",
-        description: "Type a player, team, graduation year, or a short note.",
+        title: "Tell us who you're here for",
+        description: "Pick a player or add a short note.",
         variant: "destructive",
       });
       return;
@@ -170,13 +204,12 @@ export default function JoinRequestForm({ highlightClaim = false }) {
 
     setSubmitting(true);
     try {
-      // Smart auto-claim: linked email on selected player → Claim Account path
-      if (form.follow_player_id) {
+      if (selected?.id) {
         const match =
           claimMatch?.match &&
           String(claimMatch.invitee_email || "").toLowerCase() === form.email.trim().toLowerCase()
             ? claimMatch
-            : await checkSmartClaim(form.follow_player_id, form.email.trim().toLowerCase());
+            : await checkSmartClaim(selected.id, form.email.trim().toLowerCase());
         if (match?.match) {
           await startSmartClaim();
           return;
@@ -186,13 +219,16 @@ export default function JoinRequestForm({ highlightClaim = false }) {
       const res = await base44.functions.invoke("programOnboarding", {
         action: "submit_join_request",
         ...form,
-        follow_label: form.follow_label || form.follow_query,
+        follow_query: selected?.label || query || followLabel,
+        follow_label: followLabel,
+        follow_player_id: selected?.id || "",
+        follow_team_id: "",
       });
       if (res.data?.error) {
         toast({ title: "Could not send request", description: res.data.error, variant: "destructive" });
         return;
       }
-      setDone(true);
+      setStage("done");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       toast({
@@ -205,291 +241,398 @@ export default function JoinRequestForm({ highlightClaim = false }) {
     }
   };
 
-  if (done) {
+  if (stage === "done") {
     return (
-      <div className="shell py-14 sm:py-20">
-        <div className="mx-auto max-w-xl border border-border bg-card p-6 text-center sm:p-10">
-          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600">
-            <CheckCircle2 className="h-7 w-7" />
+      <div className="min-h-screen bg-background">
+        <div className="shell py-14 sm:py-20">
+          <div className="mx-auto max-w-lg text-center">
+            <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent/15 text-accent">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+              You&apos;re on the list
+            </p>
+            <h1 className="display mt-2 text-3xl sm:text-4xl">
+              Welcome to the Big Walnut clubhouse
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              A coach will approve your request shortly. While you wait, the public schedule and
+              player cards are open — same yearbook feel, no password needed yet.
+            </p>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <Link
+                to="/schedule"
+                className="flex flex-col items-center gap-2 border border-border bg-card px-4 py-5 transition-colors hover:border-accent"
+              >
+                <CalendarDays className="h-5 w-5 text-accent" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+                  Public schedule
+                </span>
+              </Link>
+              <Link
+                to="/players"
+                className="flex flex-col items-center gap-2 border border-border bg-card px-4 py-5 transition-colors hover:border-accent"
+              >
+                <CreditCard className="h-5 w-5 text-accent" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+                  Public player cards
+                </span>
+              </Link>
+            </div>
+            <Link to="/" className={`${BTN.ghost} mt-8`}>
+              Back to homepage
+            </Link>
           </div>
-          <p className="eyebrow mt-4 text-accent">Request received</p>
-          <h1 className="display mt-2 text-3xl">Thanks — we&apos;ve got your join request</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            A Big Walnut coach or admin will review it in seconds when they&apos;re free. While you
-            wait, browse public schedules, news, and public player cards.
-          </p>
-          <div className="mt-7 grid gap-2 sm:grid-cols-3">
-            <Link to="/schedule" className="border border-border px-3 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] hover:border-accent">
-              <CalendarDays className="mx-auto mb-1 h-4 w-4 text-accent" />
-              Public Schedule
-            </Link>
-            <Link to="/news" className="border border-border px-3 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] hover:border-accent">
-              <Newspaper className="mx-auto mb-1 h-4 w-4 text-accent" />
-              Club News
-            </Link>
-            <Link to="/players" className="border border-border px-3 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] hover:border-accent">
-              <Search className="mx-auto mb-1 h-4 w-4 text-accent" />
-              Player Cards
-            </Link>
-          </div>
-          <Link to="/" className={`${BTN.ghost} mt-6`}>
-            Back to homepage
-          </Link>
         </div>
       </div>
     );
   }
 
+  if (stage === "connect") {
+    const playerName = selected?.label || "this athlete";
+    const portrait = selected?.photo || claimMatch?.player?.photo || "";
+    const matched = Boolean(claimMatch?.match);
+
+    return (
+      <div className="min-h-screen bg-background">
+        {/* Yearbook bookplate */}
+        <section className="border-b border-border bg-primary text-primary-foreground">
+          <div className="shell py-8 sm:py-10">
+            <button
+              type="button"
+              onClick={backToFind}
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/55 transition-colors hover:text-accent"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Find someone else
+            </button>
+
+            <div className="mt-6 flex items-center gap-4 sm:gap-5">
+              <div className="relative h-20 w-16 shrink-0 overflow-hidden bg-primary-foreground/10 sm:h-24 sm:w-20">
+                {portrait ? (
+                  <Image
+                    src={portrait}
+                    alt={playerName}
+                    fittingType="fill"
+                    className="h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-xs font-semibold uppercase tracking-[0.14em] text-primary-foreground/35">
+                    BW
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                  {mode === "coach"
+                    ? "Coach / staff"
+                    : mode === "new_player"
+                      ? "New player"
+                      : "Yearbook connection"}
+                </p>
+                <h1 className="display mt-1 text-2xl leading-tight sm:text-3xl">
+                  {selected
+                    ? `You're connecting to ${playerName}'s Big Walnut page`
+                    : mode === "coach"
+                      ? "Join as coach or staff"
+                      : "Tell us about your new player"}
+                </h1>
+                {selected?.meta ? (
+                  <p className="mt-2 text-sm text-primary-foreground/65">{selected.meta}</p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <form onSubmit={handleSubmit} className="shell max-w-lg space-y-8 py-8 sm:py-12">
+          {/* Email first — smart claim gate */}
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+              Your email
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selected
+                ? "If this email is already on their family record, we'll open their profile right away."
+                : "We'll use this to approve your request and keep you in the loop."}
+            </p>
+            <label htmlFor="join-email" className={`${LABEL} mt-4`}>
+              Email *
+            </label>
+            <input
+              id="join-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={form.email}
+              onChange={(e) => {
+                set({ email: e.target.value });
+                setClaimMatch(null);
+              }}
+              onBlur={() => {
+                setEmailTouched(true);
+                if (selected?.id && form.email.trim()) {
+                  checkSmartClaim(selected.id, form.email.trim().toLowerCase());
+                }
+              }}
+              className={INPUT}
+              placeholder="you@example.com"
+            />
+            {checkingClaim ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+                Checking the family record…
+              </p>
+            ) : null}
+          </div>
+
+          {matched ? (
+            <div className="border border-accent/40 bg-accent/10 px-5 py-6">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                We found {playerName}&apos;s profile
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-foreground/80">
+                This email is already linked to their Big Walnut page. Set your password next and
+                you&apos;re in — no waiting in the join queue.
+              </p>
+              <div className="mt-4">
+                <label htmlFor="claim-name" className={LABEL}>
+                  Your name (optional)
+                </label>
+                <input
+                  id="claim-name"
+                  value={form.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  className={INPUT}
+                  placeholder="e.g. Sarah Miller"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={startSmartClaim}
+                className={`${BTN.accent} mt-5 w-full sm:w-auto`}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Opening claim…
+                  </>
+                ) : (
+                  <>
+                    Continue to set password <ArrowRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            <>
+              {selected && emailTouched && form.email.includes("@") && !checkingClaim ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  New email for this page — that&apos;s perfect for grandparents, siblings, and
+                  friends from GameChanger. Tell us who you are below.
+                </p>
+              ) : null}
+
+              {mode !== "coach" ? (
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                    Who are you?
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {WHO_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() =>
+                          set({ community_role: opt.key, relationship: opt.relationship })
+                        }
+                        className={cn(
+                          "rounded-full border px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors",
+                          form.community_role === opt.key
+                            ? "border-accent bg-accent text-accent-foreground"
+                            : "border-border bg-card text-muted-foreground hover:border-accent hover:text-accent"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div>
+                <label htmlFor="join-name" className={LABEL}>
+                  Your name *
+                </label>
+                <input
+                  id="join-name"
+                  required
+                  value={form.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  className={INPUT}
+                  placeholder="e.g. Linda Miller"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="join-note" className={LABEL}>
+                  Optional note
+                </label>
+                <input
+                  id="join-note"
+                  value={form.message}
+                  onChange={(e) => set({ message: e.target.value })}
+                  className={INPUT}
+                  placeholder={
+                    selected
+                      ? `e.g. ${String(selected.label).split(/\s+/)[0]}'s Grandma`
+                      : mode === "coach"
+                        ? "e.g. Assistant coach, BW Baseball"
+                        : "e.g. New 2034 baseball player"
+                  }
+                />
+              </div>
+
+              <button type="submit" disabled={submitting} className={`${BTN.accent} w-full sm:w-auto`}>
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sending…
+                  </>
+                ) : (
+                  <>
+                    Submit join request <ArrowRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </>
+          )}
+        </form>
+      </div>
+    );
+  }
+
+  // ── FIND STAGE (default face-first landing) ─────────────────────────────
   return (
     <div className="min-h-screen bg-background">
-      <section className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
-        <div className="stitch absolute inset-0 opacity-35" aria-hidden="true" />
-        <div className="shell relative py-14 sm:py-20">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-[3px] border border-accent/50 bg-accent/15 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
-              <Sparkles className="h-3.5 w-3.5" />
-              100% Free — Join the Big Walnut sports community
-            </div>
-            <h1 className="display mt-5 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
-              Join the Big Walnut sports community
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-primary-foreground/80">
-              Tell us who you are and who you hope to follow. No login required to submit — coaches
-              approve quickly, and you can browse public schedules while you wait.
-            </p>
-          </div>
+      <section className="border-b border-border bg-primary text-primary-foreground">
+        <div className="shell py-8 sm:py-10">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+            100% free · Big Walnut Ball Club
+          </p>
+          <h1 className="display mt-3 max-w-xl text-3xl leading-[0.95] sm:text-4xl lg:text-[2.75rem]">
+            Join the Big Walnut sports community
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-primary-foreground/70">
+            Find your athlete&apos;s face — then connect in one warm step. No intake form, no
+            jersey numbers, no Varsity paperwork.
+          </p>
         </div>
       </section>
 
       <div
         id="claim"
-        ref={claimRef}
+        ref={claimHintRef}
         className="border-b border-border bg-secondary/40"
       >
-        <div className="shell flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold">Already have a Claim Account invite?</p>
-            <p className="text-xs text-muted-foreground">
-              Open the link from your email or text — it looks like{" "}
-              <code className="text-[10px]">/join?claim=…</code> and skips this form entirely.
-            </p>
-          </div>
-          <Link to="/login" className={BTN.ghost}>
+        <div className="shell flex flex-wrap items-center justify-between gap-2 py-3.5 text-xs text-muted-foreground">
+          <p>
+            Have a claim link from email or text? Open it — it skips this screen.
+          </p>
+          <Link to="/login" className="font-semibold uppercase tracking-[0.12em] text-accent hover:underline">
             Member sign in
           </Link>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="shell max-w-2xl space-y-6 py-10 sm:py-14">
-        <div className="border border-border bg-card p-5 sm:p-7">
-          <p className="eyebrow text-accent">Who are you?</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {WHO_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => set({ community_role: opt.key })}
-                className={cn(
-                  "border px-3 py-2.5 text-left text-xs font-semibold transition-colors",
-                  form.community_role === opt.key
-                    ? "border-accent bg-accent/15 text-foreground"
-                    : "border-border bg-background text-muted-foreground hover:border-accent/50"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+      <div className="shell max-w-xl py-8 sm:py-12">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+          Whose story are you here for?
+        </p>
+        <h2 className="display mt-2 text-2xl sm:text-3xl">Find your player</h2>
+
+        <div className="relative mt-6">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              const value = e.target.value;
+              setQuery(value);
+              runSearch(value);
+            }}
+            className="w-full rounded-[4px] border border-input bg-card py-4 pl-12 pr-12 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/15"
+            placeholder="Type a first or last name…"
+            autoComplete="off"
+            autoFocus
+            aria-label="Search for a Big Walnut player"
+          />
+          {searching ? (
+            <Loader2 className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-accent" />
+          ) : null}
         </div>
 
-        <div className="border border-border bg-card p-5 sm:p-7">
-          <p className="eyebrow text-accent">Who are you hoping to follow?</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Search by player name, team name, graduation year, or sport — or type a free-text note.
-          </p>
-          <div className="relative mt-3">
-            <label htmlFor="follow-q" className={LABEL}>
-              Player, team, or note
-            </label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                id="follow-q"
-                value={form.follow_query}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  set({
-                    follow_query: value,
-                    follow_label: value,
-                    follow_player_id: "",
-                    follow_team_id: "",
-                  });
-                  runSearch(value);
-                }}
-                onFocus={() => suggestions.length && setShowSuggest(true)}
-                onBlur={() => window.setTimeout(() => setShowSuggest(false), 150)}
-                className={`${INPUT} pl-9`}
-                placeholder="e.g. Jordan Miller, 2030, Baseball JV…"
-                autoComplete="off"
-              />
-              {searching ? (
-                <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-accent" />
-              ) : null}
-            </div>
-            {showSuggest && suggestions.length ? (
-              <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto border border-border bg-card shadow-sm">
-                {suggestions.map((item) => (
-                  <li key={`${item.type}-${item.id}`}>
-                    <button
-                      type="button"
-                      className="flex w-full flex-col items-start px-3 py-2 text-left text-sm hover:bg-secondary/60"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => pickSuggestion(item)}
-                    >
-                      <span className="font-medium">{item.label}</span>
-                      <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                        {item.type}
-                        {item.meta ? ` · ${item.meta}` : ""}
+        {suggestions.length ? (
+          <ul className="mt-4 space-y-2">
+            {suggestions.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => pickPlayer(item)}
+                  className="flex w-full items-center gap-3 border border-border bg-card p-3 text-left transition-colors hover:border-accent"
+                >
+                  <span className="relative h-14 w-11 shrink-0 overflow-hidden bg-secondary">
+                    {item.photo ? (
+                      <Image
+                        src={item.photo}
+                        alt=""
+                        fittingType="fill"
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/50">
+                        BW
                       </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="border border-border bg-card p-5 sm:p-7">
-          <p className="eyebrow text-accent">Relationship</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {RELATIONSHIP_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => set({ relationship: opt.key })}
-                className={cn(
-                  "border px-3 py-2 text-xs font-semibold transition-colors",
-                  form.relationship === opt.key
-                    ? "border-accent bg-accent/15 text-foreground"
-                    : "border-border bg-background text-muted-foreground"
-                )}
-              >
-                {opt.label}
-              </button>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{item.label}</span>
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                      {item.meta ||
+                        [item.sport_label, item.team_label, item.graduation_year ? `Class of ${item.graduation_year}` : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
+                    </span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
+        ) : query.trim().length >= 2 && !searching ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            No public player matched that name — try another spelling, or use a fallback below.
+          </p>
+        ) : null}
 
-          <div className="mt-5">
-            <label htmlFor="join-note" className={LABEL}>
-              Optional note
-            </label>
-            <textarea
-              id="join-note"
-              rows={3}
-              value={form.message}
-              onChange={(e) => set({ message: e.target.value })}
-              className={INPUT}
-              placeholder="Tell us anything that helps verify your request."
-            />
-          </div>
-        </div>
-
-        <div className="border border-border bg-card p-5 sm:p-7">
-          <p className="eyebrow text-accent">How can we reach you?</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label htmlFor="join-name" className={LABEL}>
-                Full name *
-              </label>
-              <input
-                id="join-name"
-                required
-                value={form.name}
-                onChange={(e) => set({ name: e.target.value })}
-                className={INPUT}
-              />
-            </div>
-            <div>
-              <label htmlFor="join-email" className={LABEL}>
-                Email *
-              </label>
-              <input
-                id="join-email"
-                type="email"
-                required
-                value={form.email}
-                onChange={(e) => {
-                  set({ email: e.target.value });
-                  setClaimMatch(null);
-                }}
-                onBlur={() => {
-                  if (form.follow_player_id && form.email.trim()) {
-                    checkSmartClaim(form.follow_player_id, form.email.trim().toLowerCase());
-                  }
-                }}
-                className={INPUT}
-              />
-            </div>
-            <div>
-              <label htmlFor="join-phone" className={LABEL}>
-                Phone (optional)
-              </label>
-              <input
-                id="join-phone"
-                type="tel"
-                value={form.phone}
-                onChange={(e) => set({ phone: e.target.value })}
-                className={INPUT}
-              />
-            </div>
-          </div>
-
-          {claimMatch?.match ? (
-            <div className="mt-5 border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
-              <p className="font-semibold text-foreground">We recognized your linked email</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                {claimMatch.player?.name
-                  ? `${claimMatch.player.name} already has this email on file.`
-                  : "This email is already linked to that player profile."}{" "}
-                You can claim your account instantly — no waiting in the join queue.
-              </p>
-              <button
-                type="button"
-                disabled={submitting || checkingClaim}
-                onClick={startSmartClaim}
-                className={`${BTN.accent} mt-3`}
-              >
-                {submitting ? "Opening claim…" : "Claim my account now"}
-                <ArrowRight className="ml-1 inline h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : null}
-
-          {checkingClaim ? (
-            <p className="mt-3 text-xs text-muted-foreground">
-              <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-              Checking for a linked family email…
-            </p>
-          ) : null}
-
-          <button type="submit" disabled={submitting} className={`${BTN.accent} mt-6 w-full sm:w-auto`}>
-            {submitting ? (
-              <>
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                Sending…
-              </>
-            ) : claimMatch?.match ? (
-              <>
-                Claim account <ArrowRight className="ml-1 inline h-3.5 w-3.5" />
-              </>
-            ) : (
-              <>
-                Submit join request <ArrowRight className="ml-1 inline h-3.5 w-3.5" />
-              </>
-            )}
+        <div className="mt-8 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={startNewPlayer}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/75 transition-colors hover:border-accent hover:text-accent"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            New player not on a roster yet
+          </button>
+          <button
+            type="button"
+            onClick={startCoach}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/75 transition-colors hover:border-accent hover:text-accent"
+          >
+            <Users className="h-3.5 w-3.5" />
+            I&apos;m a Coach / Staff member
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

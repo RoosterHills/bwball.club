@@ -26,6 +26,7 @@ export default function PlayerCards({
   milestones = [],
   milestoneRules = [],
   onReload,
+  openStudioKey = 0,
 }) {
   const [open, setOpen] = useState(false);
   const [prefill, setPrefill] = useState(null);
@@ -41,6 +42,14 @@ export default function PlayerCards({
   useEffect(() => {
     setLocalCards(null);
   }, [cards]);
+
+  // Parent yearbook CTAs can bump openStudioKey to open the studio without tabs.
+  useEffect(() => {
+    if (openStudioKey > 0) {
+      setPrefill(null);
+      setOpen(true);
+    }
+  }, [openStudioKey]);
 
   const shelf = localCards || cards;
 
@@ -111,29 +120,19 @@ export default function PlayerCards({
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow text-accent">Card collection</p>
-          <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Every card ever generated for this athlete, kept forever in career order. Cards are never
-            overwritten: each one is a moment in the record.
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+            Trophy case
+          </p>
+          <h3 className="display mt-2 text-2xl leading-none sm:text-3xl">Every card on the shelf</h3>
+          <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
+            {[summary.total ? `${summary.total} cards` : null, summary.seasons ? `${summary.seasons} seasons` : null, span !== "—" ? span : null]
+              .filter(Boolean)
+              .join(" · ") || "Kept forever in career order — each card is a moment, never overwritten."}
           </p>
         </div>
         <button type="button" onClick={() => create()} className={BTN.primary}>
           <Plus className="h-3.5 w-3.5" /> Create a card
         </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
-        {[
-          ["Cards", summary.total],
-          ["Seasons", summary.seasons],
-          ["Badges", summary.badges],
-          ["Years", span],
-        ].map(([label, value]) => (
-          <div key={label} className="bg-card px-3 py-3">
-            <p className="eyebrow text-muted-foreground/70">{label}</p>
-            <p className="num mt-1 text-xl font-semibold">{value}</p>
-          </div>
-        ))}
       </div>
 
       <AchievementStrip
@@ -182,14 +181,16 @@ export default function PlayerCards({
               ))}
             </div>
           ) : (
-            <p className="mt-5 border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-              No cards match these filters yet.
+            <p className="mt-5 bg-secondary/50 px-5 py-8 text-center text-sm leading-relaxed text-muted-foreground">
+              Nothing matches these filters yet — try clearing a season or badge and the shelf will
+              fill back in.
             </p>
           )}
         </section>
       ) : (
-        <p className="border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-          The shelf is empty. Build the first card from a photo already in the club archive.
+        <p className="bg-secondary/50 px-5 py-8 text-center text-sm leading-relaxed text-muted-foreground">
+          The shelf is waiting for its first card. Pull a photo from the club archive and make one
+          the family can share into GameChanger.
         </p>
       )}
 

@@ -13,8 +13,9 @@ const KIND_LABEL = {
 export default function PlayerTimeline({ entries = [] }) {
   if (!entries.length) {
     return (
-      <p className="border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-        The story starts here. Milestones added by the club will appear on this timeline.
+      <p className="bg-secondary/50 px-5 py-7 text-center text-sm leading-relaxed text-muted-foreground">
+        The story starts here — milestones the club adds will land on this timeline like yearbook
+        captions.
       </p>
     );
   }

@@ -1,8 +1,9 @@
 export default function CareerTimeline({ entries = [] }) {
   if (!entries.length) {
     return (
-      <p className="border border-dashed border-border bg-card/50 px-5 py-8 text-center text-sm text-muted-foreground">
-        Season history builds itself as imports are vaulted.
+      <p className="bg-secondary/50 px-5 py-7 text-center text-sm leading-relaxed text-muted-foreground">
+        Season chapters write themselves as coaches vault the box scores — hang tight for the next
+        page in the yearbook.
       </p>
     );
   }

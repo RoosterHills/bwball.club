@@ -1,24 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { useMembership, ACCESS_LABELS, STATUS_LABELS } from "@/hooks/useMembership";
+import { useMembership, STATUS_LABELS } from "@/hooks/useMembership";
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
-import { useSiteContent } from "@/hooks/useSiteContent";
-import { useViewAs } from "@/hooks/useViewAs";
 import { useFollows } from "@/hooks/useFollows";
-import ClubWatermarks from "@/components/sport/ClubWatermarks";
-import ClubMemories from "@/components/club/ClubMemories";
-import { nextEventFor, teamNameMap, teamPath, upcomingEvents } from "@/lib/selectors";
-import { SPORT_LIST, SPORTS } from "@/lib/sportThemes";
+import { usePlayerLegacy } from "@/hooks/usePlayerLegacy";
 import { LoadingBlock } from "@/components/site/Loading";
-import AthleteCard from "@/components/dashboard/AthleteCard";
-import MyPlayers from "@/components/dashboard/MyPlayers";
-import MyTeams from "@/components/dashboard/MyTeams";
-import QuickTiles from "@/components/dashboard/QuickTiles";
-import SportSpotlight from "@/components/dashboard/SportSpotlight";
-import EventRow from "@/components/site/EventRow";
+import KidSpotlight from "@/components/family/KidSpotlight";
+import KidNextUp from "@/components/family/KidNextUp";
+import KidMemories from "@/components/family/KidMemories";
+import CoachToolsBar from "@/components/family/CoachToolsBar";
+import FamilyEmptyHome from "@/components/family/FamilyEmptyHome";
+import BulkPhotoDialog from "@/components/players/BulkPhotoDialog";
+import CardShareDialog from "@/components/cards/CardShareDialog";
+import { nextEventFor, eventsInWindow, teamShortName } from "@/lib/selectors";
 import { filterVisiblePlayers } from "@/lib/playerVisibility";
+import { inCareerOrder } from "@/lib/cardCollection";
+import { tradingCardsAllowed } from "@/lib/playerVisibility";
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -27,354 +26,233 @@ const greeting = () => {
   return "Good evening";
 };
 
+const STORAGE_KEY = "bwball.family.activeKid";
+
+const uniqueById = (rows = []) => {
+  const seen = new Set();
+  return rows.filter((row) => {
+    if (!row?.id || seen.has(row.id)) return false;
+    seen.add(row.id);
+    return true;
+  });
+};
+
 export default function Dashboard() {
-  const { user, isAdmin, isApproved, status, level, linkedTeams } = useMembership();
-  const { teams, sports, sponsors, events, announcements, loading } = useSiteData();
-  const { settings } = useSiteContent();
+  const { user, isAdmin, isCoach, canInvite, isApproved, status, linkedTeams } = useMembership();
+  const { teams, sports, events, loading } = useSiteData();
   const { items: players } = useCollection("Player", "sort_order");
-  const { items: stats } = useCollection("PlayerStat", "-created_date");
-  const { viewAs } = useViewAs();
-  const { followedPlayerIds, followedTeamIds } = useFollows();
-  const [linkedAthletes, setLinkedAthletes] = useState([]);
+  const { followedPlayerIds } = useFollows();
+  const [privacyAthletes, setPrivacyAthletes] = useState([]);
+  const [ownedIds, setOwnedIds] = useState(() => new Set());
+  const [selectedId, setSelectedId] = useState(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const cardNodes = useRef(new Map());
 
   useEffect(() => {
     let alive = true;
-    if (!isApproved) {
-      setLinkedAthletes([]);
+    if (!isApproved || !user?.email) {
+      setPrivacyAthletes([]);
+      setOwnedIds(new Set());
       return undefined;
     }
-    base44.functions
-      .invoke("playerPrivacy", { action: "my_athletes" })
-      .then((res) => {
-        if (!alive) return;
-        setLinkedAthletes(Array.isArray(res.data?.athletes) ? res.data.athletes : []);
-      })
-      .catch(() => alive && setLinkedAthletes([]));
+    const email = String(user.email).toLowerCase();
+    Promise.all([
+      base44.functions.invoke("playerPrivacy", { action: "my_athletes" }).catch(() => null),
+      base44.entities.PlayerOwnership.filter({ owner_email: email }).catch(() => []),
+    ]).then(([privacyRes, ownershipRows]) => {
+      if (!alive) return;
+      setPrivacyAthletes(Array.isArray(privacyRes?.data?.athletes) ? privacyRes.data.athletes : []);
+      const approved = (Array.isArray(ownershipRows) ? ownershipRows : []).filter(
+        (row) => row.status === "approved"
+      );
+      setOwnedIds(new Set(approved.map((row) => String(row.player))));
+    });
     return () => {
       alive = false;
     };
   }, [isApproved, user?.email]);
 
-  // An administrator previewing a family perspective sees that program only.
-  const previewSport =
-    isAdmin && (viewAs === "basketball" || viewAs === "baseball") ? viewAs : null;
-  const spotlights = previewSport
-    ? [SPORTS[previewSport]]
-    : [SPORTS.basketball, SPORTS.baseball];
-  const sportLinks = previewSport
-    ? SPORT_LIST.filter((sport) => sport.slug === previewSport)
-    : SPORT_LIST;
+  const visiblePlayers = useMemo(
+    () => filterVisiblePlayers(players, { isStaff: isAdmin || isCoach }),
+    [players, isAdmin, isCoach]
+  );
 
-  const visiblePlayers = filterVisiblePlayers(players, { isStaff: isAdmin });
-  const athletes =
-    linkedAthletes.length > 0
-      ? linkedAthletes
-      : visiblePlayers.filter((player) => linkedTeams.includes(player.team));
+  const followedPlayers = useMemo(
+    () =>
+      followedPlayerIds
+        .map((id) => visiblePlayers.find((player) => player.id === id))
+        .filter(Boolean),
+    [followedPlayerIds, visiblePlayers]
+  );
 
-  const myTeamIds = [
-    ...new Set([...linkedTeams, ...athletes.map((player) => player.team).filter(Boolean)]),
-  ];
-  const myTeams = teams.filter((team) => myTeamIds.includes(team.id));
-  const followedPlayers = followedPlayerIds
-    .map((id) => visiblePlayers.find((player) => player.id === id))
-    .filter(Boolean);
-  const followedTeams = followedTeamIds
-    .map((id) => teams.find((team) => team.id === id))
-    .filter(Boolean);
-  const names = teamNameMap(teams);
-  const sportName = (id) => sports.find((sport) => sport.id === id)?.name || "";
+  // Family kids: ownership first, then privacy athletes for non-staff,
+  // then followed (grandparents/fans). Coaches with huge team rosters
+  // don't get the whole roster dumped into the kid switcher.
+  const kids = useMemo(() => {
+    const owned = privacyAthletes.filter((a) => ownedIds.has(String(a.id)));
+    let primary = [];
+    if (owned.length) {
+      primary = owned;
+    } else if (!isCoach && !isAdmin) {
+      primary = privacyAthletes;
+    } else if (privacyAthletes.length > 0 && privacyAthletes.length <= 3) {
+      primary = privacyAthletes;
+    }
+    return uniqueById([...primary, ...followedPlayers]);
+  }, [privacyAthletes, ownedIds, followedPlayers, isCoach, isAdmin]);
 
-  const teamEvents = upcomingEvents(events.filter((event) => myTeamIds.includes(event.team)));
-  const nextEvents = teamEvents.length
-    ? teamEvents.slice(0, 5)
-    : upcomingEvents(events).slice(0, 4);
+  useEffect(() => {
+    if (!kids.length) {
+      setSelectedId(null);
+      return;
+    }
+    const saved = sessionStorage.getItem(STORAGE_KEY);
+    if (saved && kids.some((k) => k.id === saved)) {
+      setSelectedId(saved);
+      return;
+    }
+    setSelectedId((cur) => (cur && kids.some((k) => k.id === cur) ? cur : kids[0].id));
+  }, [kids]);
 
-  const nextForSport = (slug) => {
-    const record = sports.find((item) => String(item.slug || "").toLowerCase() === slug);
-    const ids = new Set(teams.filter((team) => team.sport === record?.id).map((team) => team.id));
-    return upcomingEvents(events.filter((event) => ids.has(event.team)))[0] || null;
-  };
+  const selectKid = useCallback((id) => {
+    setSelectedId(id);
+    sessionStorage.setItem(STORAGE_KEY, id);
+  }, []);
 
-  const updates = [...announcements]
-    .filter((item) => !item.team || myTeamIds.includes(item.team))
-    .sort(
-      (a, b) =>
-        new Date(b.publish_date || b.created_date || 0) -
-        new Date(a.publish_date || a.created_date || 0)
-    )
-    .slice(0, 4);
+  const selected = kids.find((k) => k.id === selectedId) || kids[0] || null;
+  const legacy = usePlayerLegacy(selected?.id);
+
+  const team = teams.find((t) => t.id === selected?.team);
+  const sportName = sports.find((s) => s.id === (selected?.sport || team?.sport))?.name || "";
+  const nextEvent = selected?.team ? nextEventFor(events, selected.team) : null;
+  const week = selected?.team
+    ? eventsInWindow(
+        events.filter((e) => e.team === selected.team),
+        7
+      )
+    : [];
+
+  const isOwner =
+    Boolean(selected && ownedIds.has(String(selected.id))) || isAdmin;
+  const isStaff = isAdmin || isCoach;
+  const featuredCard = inCareerOrder(legacy.cards || [])[0] || null;
+  const canShare =
+    Boolean(featuredCard) && tradingCardsAllowed(selected, { isStaff, isOwner });
+
+  const registerCardNode = useCallback((id, node) => {
+    if (node) cardNodes.current.set(id, node);
+    else cardNodes.current.delete(id);
+  }, []);
 
   const firstName = (user?.full_name || "").trim().split(" ")[0] || "there";
-  const primaryTeam = myTeams[0];
+  const hello = greeting();
 
-  if (loading) return <LoadingBlock label="Loading your club" />;
+  if (loading) return <LoadingBlock label="Opening your clubhouse" />;
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
-        <div className="stitch absolute inset-0 opacity-40" aria-hidden="true" />
-        <ClubWatermarks opacity={0.13} />
-        <div className="shell relative flex flex-wrap items-end justify-between gap-6 py-10 sm:py-12">
-          <div>
-            <p className="eyebrow text-accent">{settings?.dashboard_eyebrow || "My club"}</p>
-            <h1 className="display mt-3 text-4xl leading-[0.95] sm:text-5xl">
-              {greeting()}, {firstName}
-            </h1>
-            <p className="mt-3 max-w-lg text-sm text-primary-foreground/60">
-              {primaryTeam
-                ? `${[primaryTeam.age_group, primaryTeam.name].filter(Boolean).join(" ")} · ${sportName(primaryTeam.sport) || "Big Walnut Ball Club"}`
-                : settings?.dashboard_no_team ||
-                  "Welcome to Big Walnut Ball Club. Link your athletes to personalize this page."}
-            </p>
-          </div>
+      <CoachToolsBar isAdmin={isAdmin} isCoach={isCoach} canInvite={canInvite} />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-[3px] border border-primary-foreground/25 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/70">
-              {ACCESS_LABELS[level] || "Member"}
-            </span>
-            <span className="rounded-[3px] border border-accent/40 bg-accent/10 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
-              {STATUS_LABELS[status] || "Member"}
-            </span>
-            {isAdmin ? (
-              <Link
-                to="/admin"
-                className="inline-flex items-center gap-2 bg-accent px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-foreground"
-              >
-                Command center <ArrowRight className="h-3 w-3" />
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      </section>
-
-      <div className="shell grid gap-8 py-8 lg:grid-cols-[1.6fr_1fr] lg:py-10">
-        <div className="min-w-0 space-y-8">
-          {!isApproved ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-accent/40 bg-accent/[0.08] px-4 py-3.5">
-              <p className="text-xs text-foreground/80">
-                <ShieldCheck className="mr-2 inline h-3.5 w-3.5 text-accent" />
-                Your membership is {STATUS_LABELS[status]?.toLowerCase() || "pending"}. Team content
-                unlocks once an administrator approves your account.
-              </p>
-              <Link
-                to="/membership"
-                className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent hover:underline"
-              >
-                My access →
-              </Link>
-            </div>
-          ) : null}
-
-          <section>
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-              <h2 className="display text-2xl">Your athletes</h2>
-              <Link
-                to="/membership"
-                className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
-              >
-                Manage links
-              </Link>
-            </div>
-            {athletes.length ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {athletes.map((player) => {
-                  const team = teams.find((item) => item.id === player.team);
-                  return (
-                    <AthleteCard
-                      key={player.id}
-                      player={player}
-                      team={team}
-                      sportName={sportName(team?.sport)}
-                      nextEvent={nextEventFor(events, player.team)}
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-4 border border-dashed border-border bg-card/60 px-5 py-8 text-center">
-                <p className="text-sm font-semibold">No athletes linked yet</p>
-                <p className="mx-auto mt-1.5 max-w-sm text-xs text-muted-foreground">
-                  {settings?.dashboard_no_athletes ||
-                    "Add your players when you request membership and their team, schedule, and updates will appear here."}
-                </p>
-                <Link
-                  to="/membership"
-                  className="mt-4 inline-flex items-center gap-2 bg-primary px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-foreground"
-                >
-                  Link my athletes <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-            )}
-          </section>
-
-          <MyPlayers
-            players={followedPlayers}
-            teams={teams}
-            stats={stats}
-            events={events}
-            emptyLabel="Follow any athlete in the club and their season, photos and milestones collect here."
-          />
-
-          {myTeams.length ? (
-            <section>
-              <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-                <h2 className="display text-2xl">Your teams</h2>
-                <Link
-                  to="/members"
-                  className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
-                >
-                  Member area
-                </Link>
-              </div>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                {myTeams.map((team) => (
-                  <Link
-                    key={team.id}
-                    to={teamPath(team)}
-                    className="group flex items-center justify-between gap-3 border border-border bg-card px-4 py-3 transition-colors hover:border-accent"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">
-                        {[team.age_group, team.name].filter(Boolean).join(" ")}
-                      </span>
-                      <span className="mt-0.5 block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                        {sportName(team.sport) || "Big Walnut Ball Club"}
-                      </span>
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 group-hover:text-accent" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          <MyTeams teams={followedTeams} sponsors={sponsors} events={events} stats={stats} />
-
-          <section>
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-              <h2 className="display text-2xl">Next up</h2>
-              <Link
-                to="/schedule"
-                className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
-              >
-                Full schedule
-              </Link>
-            </div>
-            <div className="mt-4 border border-border bg-card px-5">
-              {nextEvents.length ? (
-                nextEvents.map((event) => (
-                  <EventRow key={event.id} event={event} teamName={names[event.team]} />
-                ))
-              ) : (
-                <p className="py-10 text-center text-sm text-muted-foreground">
-                  Nothing on the calendar yet.
-                </p>
-              )}
-            </div>
-          </section>
-
-          <section>
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-              <h2 className="display text-2xl">
-                {settings?.dashboard_updates_title || "Updates for your family"}
-              </h2>
-              <Link
-                to="/news"
-                className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
-              >
-                All news
-              </Link>
-            </div>
-            {updates.length ? (
-              <ul className="mt-4 space-y-2">
-                {updates.map((item) => (
-                  <li key={item.id} className="border border-border bg-card px-4 py-3.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.priority && item.priority !== "normal" ? (
-                        <span className="rounded-[3px] border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-accent">
-                          {item.priority}
-                        </span>
-                      ) : null}
-                      {item.team ? (
-                        <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                          {names[item.team]}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                          Club-wide
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold leading-snug">{item.title}</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.body}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 border border-dashed border-border bg-card/60 px-5 py-8 text-center text-sm text-muted-foreground">
-                No updates posted yet.
-              </p>
-            )}
-          </section>
-        </div>
-
-        <aside className="space-y-6">
-          {spotlights.map((sport) => (
-            <SportSpotlight
-              key={sport.slug}
-              sport={sport}
-              note={nextForSport(sport.slug)?.title}
-            />
-          ))}
-
-          <div>
-            <h2 className="eyebrow text-muted-foreground">Quick actions</h2>
-            <div className="mt-3">
-              <QuickTiles />
-            </div>
-          </div>
-
-          <div>
-            <h2 className="eyebrow text-muted-foreground">Your sports</h2>
-            <div className="mt-3 space-y-2">
-              {sportLinks.map((sport) => (
-                <Link
-                  key={sport.slug}
-                  to={`/${sport.slug}`}
-                  className="group flex items-center gap-3 border border-border bg-card px-4 py-3 transition-colors hover:border-accent"
-                >
-                  <span className="h-9 w-1 shrink-0" style={{ backgroundColor: sport.accent }} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">{sport.name}</span>
-                    <span className="mt-0.5 block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                      {sport.wordmark}
-                    </span>
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/50 group-hover:text-accent" />
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="border border-border bg-card p-4">
-            <p className="eyebrow text-muted-foreground">Membership</p>
-            <p className="mt-2 text-sm font-semibold">{ACCESS_LABELS[level] || "Member"}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {isApproved
-                ? "Your account is approved. Team content and private files are open."
-                : "An administrator reviews every account by hand."}
+      {!isApproved ? (
+        <div className="border-b border-accent/30 bg-accent/[0.08]">
+          <div className="shell flex flex-wrap items-center justify-between gap-3 py-3.5">
+            <p className="text-xs text-foreground/80">
+              <ShieldCheck className="mr-2 inline h-3.5 w-3.5 text-accent" />
+              Your membership is {STATUS_LABELS[status]?.toLowerCase() || "pending"}. Family home
+              unlocks once a coach or admin approves you.
             </p>
             <Link
               to="/membership"
-              className="mt-3 inline-block text-[10px] font-semibold uppercase tracking-[0.14em] text-accent hover:underline"
+              className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent hover:underline"
             >
-              Membership details →
+              My access →
             </Link>
           </div>
-        </aside>
-      </div>
+        </div>
+      ) : null}
 
-      <ClubMemories title={settings?.memories_title} intro={settings?.memories_intro} />
+      {isApproved && !selected ? (
+        <FamilyEmptyHome firstName={firstName} greeting={hello} />
+      ) : null}
+
+      {selected ? (
+        <>
+          <KidSpotlight
+            athletes={kids}
+            selected={selected}
+            team={team}
+            sportName={sportName}
+            onSelect={selectKid}
+            onShareCard={() => setShareOpen(true)}
+            canShareCard={canShare}
+            greeting={hello}
+            firstName={firstName}
+          />
+
+          <KidNextUp event={nextEvent} team={team} thisWeek={week} />
+
+          <KidMemories
+            player={selected}
+            tags={legacy.tags}
+            cards={legacy.cards}
+            stats={legacy.stats}
+            isOwner={isOwner || isStaff}
+            isStaff={isStaff}
+            onAddPhoto={() => setBulkOpen(true)}
+            onShareCard={() => setShareOpen(true)}
+            onCardNode={registerCardNode}
+          />
+
+          {team || linkedTeams.length ? (
+            <section className="bg-secondary/30">
+              <div className="shell flex flex-wrap items-center justify-between gap-3 py-5">
+                <p className="text-sm text-muted-foreground">
+                  {team
+                    ? `More from ${teamShortName(team)}`
+                    : "Browse the club when you want the full picture."}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {team ? (
+                    <Link
+                      to={team.slug ? `/${String(team.slug).replace(/^\/+/, "")}` : `/teams/${team.id}`}
+                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent hover:underline"
+                    >
+                      Team hub
+                    </Link>
+                  ) : null}
+                  <Link
+                    to="/schedule"
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
+                  >
+                    Schedule
+                  </Link>
+                  <Link
+                    to="/gallery"
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-accent"
+                  >
+                    Gallery
+                  </Link>
+                </div>
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+
+      <BulkPhotoDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        player={selected}
+        onSaved={() => legacy.reload()}
+      />
+
+      <CardShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        card={featuredCard}
+        getNode={() => (featuredCard ? cardNodes.current.get(featuredCard.id) : null)}
+      />
     </>
   );
 }

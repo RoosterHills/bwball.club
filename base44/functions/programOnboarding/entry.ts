@@ -215,6 +215,7 @@ async function safePlayerPreview(base44: any, playerId: string) {
     team_label: teamName,
     sport_label: sportName,
     season: String(player.season || ''),
+    photo: String(player.profile_photo || player.photo || player.card_photo || ''),
   };
 }
 
@@ -432,21 +433,35 @@ export default async function (req: Request) {
       const sports = rows(sportsRaw) as Array<Record<string, unknown>>;
       const sportName = (id: unknown) =>
         String(sports.find((s) => String(s.id) === String(id))?.name || '');
+      const teamLabel = (id: unknown) => {
+        const team = teams.find((t) => String(t.id) === String(id));
+        if (!team) return '';
+        return [team.age_group, team.name].filter(Boolean).join(' · ');
+      };
 
       const results: Array<Record<string, unknown>> = [];
 
       for (const p of players) {
         if (results.length >= 12) break;
+        // Honor public profile visibility on the face-first join finder
+        if (p.allow_profile_visibility === false) continue;
         const name = String(p.name || '');
         const grad = String(p.graduation_year || '');
-        const sport = sportName(p.sport) || (Array.isArray(p.sports_interested) ? (p.sports_interested as string[]).join(' ') : '');
-        const hay = norm(`${name} ${grad} ${sport} ${p.preferred_name || ''}`);
+        const sport =
+          sportName(p.sport) ||
+          (Array.isArray(p.sports_interested) ? (p.sports_interested as string[]).join(' ') : '');
+        const team = teamLabel(p.team);
+        const hay = norm(`${name} ${grad} ${sport} ${team} ${p.preferred_name || ''}`);
         if (!hay.includes(q) && !q.split(' ').every((part) => hay.includes(part))) continue;
         results.push({
           type: 'player',
           id: String(p.id),
           label: name,
-          meta: [grad ? `Class of ${grad}` : '', sport].filter(Boolean).join(' · '),
+          photo: String(p.profile_photo || p.photo || p.card_photo || ''),
+          sport_label: sport,
+          team_label: team,
+          graduation_year: grad,
+          meta: [sport, team, grad ? `Class of ${grad}` : ''].filter(Boolean).join(' · '),
         });
       }
 

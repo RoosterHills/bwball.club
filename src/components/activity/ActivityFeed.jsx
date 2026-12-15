@@ -4,18 +4,18 @@ import { ACTIVITY_LABEL } from "@/lib/activity";
 export default function ActivityFeed({ events = [], empty = "Nothing has happened yet." }) {
   if (!events.length) {
     return (
-      <p className="border border-dashed border-border bg-card/60 px-5 py-8 text-center text-sm text-muted-foreground">
+      <p className="bg-secondary/50 px-5 py-8 text-center text-sm leading-relaxed text-muted-foreground">
         {empty}
       </p>
     );
   }
 
   return (
-    <ol className="border border-border bg-card">
+    <ol className="divide-y divide-border border-y border-border">
       {events.map((event) => (
         <li
           key={event.id}
-          className="flex items-start gap-3 border-b border-border/60 px-4 py-3 last:border-0"
+          className="flex items-start gap-3 px-1 py-3.5 sm:px-0"
         >
           <span className="eyebrow mt-1 w-16 shrink-0 text-accent">
             {ACTIVITY_LABEL[event.kind] || "Club"}

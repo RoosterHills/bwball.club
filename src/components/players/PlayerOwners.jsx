@@ -146,7 +146,7 @@ export default function PlayerOwners({ player, ownerships = [], isAdmin, onChang
   return (
     <div className={CARD}>
       <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5">
-        <h3 className="eyebrow text-muted-foreground">Profile ownership</h3>
+        <h3 className="eyebrow text-muted-foreground">Who can manage this page</h3>
         <span className="eyebrow text-muted-foreground/60">
           {approved.length ? "Managed by the family" : "Unclaimed"}
         </span>

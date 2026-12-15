@@ -24,6 +24,7 @@ import StatsStep from "@/components/cards/StatsStep";
 import LookStep from "@/components/cards/LookStep";
 import ReviewStep from "@/components/cards/ReviewStep";
 import CoachPanel from "@/components/cards/CoachPanel";
+import CardShareDialog from "@/components/cards/CardShareDialog";
 import { cn } from "@/lib/utils";
 
 const STEPS = ["Type", "Photo", "Stats", "Look", "Review"];
@@ -84,6 +85,8 @@ export default function CardStudio({
   const [printing, setPrinting] = useState(false);
   const [previewBack, setPreviewBack] = useState(false);
   const [generated, setGenerated] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
   const [qr, setQr] = useState("");
   const frontRef = useRef(null);
   const backRef = useRef(null);
@@ -480,7 +483,11 @@ export default function CardStudio({
 
       setGenerated(record);
       onCreated?.();
-      toast({ title: "Card generated", description: `${player.name} · ${type.edition}` });
+      toast({
+        title: "Locker-ready",
+        description: `${player.name} · ${type.edition} — share it to GameChanger or print it.`,
+      });
+      setShareOpen(true);
     } catch {
       toast({ title: "The card couldn't be saved", variant: "destructive" });
     } finally {
@@ -559,12 +566,21 @@ export default function CardStudio({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[94vh] max-w-6xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Trading card studio</DialogTitle>
+      <DialogContent className="max-h-[94vh] max-w-6xl overflow-y-auto rounded-none border-border">
+        <DialogHeader className="space-y-2 text-left">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+            Pride ritual · Big Walnut gold
+          </p>
+          <DialogTitle className="display text-2xl leading-tight sm:text-3xl">
+            Make the card you&apos;d tape in a locker
+          </DialogTitle>
+          <p className="text-sm text-muted-foreground">
+            {player.name}
+            {teamLabel ? ` · ${teamLabel}` : ""}
+          </p>
         </DialogHeader>
 
-        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
           <div className="order-2 space-y-4 lg:order-1">
             <div className="flex flex-wrap gap-1.5">
               {STEPS.map((label, index) => (
@@ -575,7 +591,7 @@ export default function CardStudio({
                   className={cn(
                     "border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors",
                     step === index
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-accent bg-accent text-accent-foreground"
                       : "border-border text-foreground/65 hover:border-accent hover:text-accent"
                   )}
                 >
@@ -659,6 +675,7 @@ export default function CardStudio({
                     printing={printing}
                     previewBack={previewBack}
                     onTogglePreview={() => setPreviewBack((current) => !current)}
+                    onShare={() => setShareOpen(true)}
                   />
                 ) : null}
               </div>
@@ -684,9 +701,23 @@ export default function CardStudio({
             </div>
           </div>
 
-          {/* The coach comes first on a phone: it is the way through the studio. */}
-          <div className="order-1 lg:order-2">
-            <CoachPanel context={coachContext} />
+          {/* Coach stays optional — pride preview is the emotional center. */}
+          <div className="order-1 space-y-3 lg:order-2">
+            <button
+              type="button"
+              onClick={() => setCoachOpen((v) => !v)}
+              className="w-full border border-border bg-card px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+            >
+              {coachOpen ? "Hide card coach" : "Ask the card coach"}
+            </button>
+            {coachOpen ? (
+              <CoachPanel context={coachContext} />
+            ) : (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Flip the live preview as you build. When it looks like locker material, hit Make the
+                card and share it straight to GameChanger.
+              </p>
+            )}
           </div>
         </div>
 
@@ -703,6 +734,13 @@ export default function CardStudio({
             <CardBack card={previewCard} stats={stats} />
           </div>
         </div>
+
+        <CardShareDialog
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          card={generated || previewCard}
+          getNode={() => frontRef.current}
+        />
       </DialogContent>
     </Dialog>
   );

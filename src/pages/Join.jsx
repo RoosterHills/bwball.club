@@ -3,19 +3,11 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
-  BarChart3,
-  CalendarDays,
-  Camera,
   CheckCircle2,
-  CreditCard,
-  GraduationCap,
   HeartHandshake,
   Loader2,
   ShieldCheck,
-  Smartphone,
   Sparkles,
-  Users,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
@@ -31,49 +23,6 @@ import {
 } from "@/lib/onboarding";
 import ClaimAccountFlow from "@/components/onboarding/ClaimAccountFlow";
 import JoinRequestForm from "@/components/onboarding/JoinRequestForm";
-
-const FEATURE_CARDS = [
-  {
-    icon: CalendarDays,
-    title: "Schedules & Events",
-    desc: "Live practices, games, tournaments, and one-tap calendar sync straight to your phone.",
-  },
-  {
-    icon: Camera,
-    title: "Photo Galleries",
-    desc: "Team and game-day photography organized by season so families never lose a memory.",
-  },
-  {
-    icon: CreditCard,
-    title: "Player Trading Cards",
-    desc: "Collectible, print-ready Big Walnut trading cards celebrating every athlete and season.",
-  },
-  {
-    icon: BarChart3,
-    title: "Statistics",
-    desc: "Season-by-season and career stats preserved accurately across baseball and basketball.",
-  },
-  {
-    icon: Award,
-    title: "Awards & Records",
-    desc: "Program milestones, team achievements, and records honored across generations.",
-  },
-  {
-    icon: GraduationCap,
-    title: "Alumni History",
-    desc: "A permanent digital yearbook following athletes from youth seasons through graduation and beyond.",
-  },
-  {
-    icon: Users,
-    title: "Family Access",
-    desc: "Parents, guardians, and athletes stay connected in a private, youth-safe community hub.",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobile Friendly",
-    desc: "Built for the dugout, bleachers, and gym — fast and clear on every phone or tablet.",
-  },
-];
 
 const INITIAL_FORM = {
   submission_type: "player",
@@ -279,141 +228,74 @@ function ProgramInviteJoin({ token, toast }) {
     }
   };
 
-  // STEP 0 — VALUE-FIRST LANDING PAGE (NO FORM SHOWN YET)
+  // STEP 0 — Compact invite welcome (legacy ?token= program registration)
   if (step === 0) {
     return (
       <div className="min-h-screen bg-background">
-        {/* Hero Band */}
-        <section className="relative overflow-hidden border-b border-border bg-primary text-primary-foreground">
-          <div className="stitch absolute inset-0 opacity-35" aria-hidden="true" />
-          <div className="shell relative py-14 sm:py-20">
-            <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-[3px] border border-accent/50 bg-accent/15 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
-                <Sparkles className="h-3.5 w-3.5" />
-                100% Free — No Cost to Participate
-              </div>
-
-              {inviteInfo ? (
-                <div className="mt-5 border-l-4 border-accent bg-primary-foreground/5 px-4 py-3 text-sm">
-                  <p className="font-semibold text-primary-foreground">
-                    Welcome, {inviteInfo.invitee_name}! You&apos;ve been invited to join BWBall.club.
-                  </p>
-                  {inviteInfo.personal_note ? (
-                    <p className="mt-1 text-primary-foreground/80">&ldquo;{inviteInfo.personal_note}&rdquo;</p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {inviteNotice ? (
-                <p className="mt-4 text-xs text-accent">{inviteNotice}</p>
-              ) : null}
-
-              <p className="eyebrow mt-6 text-accent">Big Walnut Baseball &amp; Basketball</p>
-              <h1 className="display mt-2 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
-                One Program. Every Season. Every Player.
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-primary-foreground/80 sm:text-lg">
-                A place where athletes, families, coaches, and alumni stay connected through schedules,
-                statistics, photos, trading cards, awards, records, and program history.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setStep(1);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="inline-flex items-center gap-2 rounded-[4px] bg-accent px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.16em] text-accent-foreground transition-opacity hover:opacity-90"
-                >
-                  Create Free Account
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 rounded-[4px] border border-primary-foreground/30 px-5 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:border-accent hover:text-accent"
-                >
-                  Already have an account? Sign In
-                </Link>
-              </div>
+        <section className="border-b border-border bg-primary text-primary-foreground">
+          <div className="shell py-10 sm:py-14">
+            <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+              <Sparkles className="h-3.5 w-3.5" />
+              100% Free — Program invite
             </div>
-          </div>
-        </section>
 
-        {/* No-Cost Mission Callout */}
-        <section className="border-b border-border bg-secondary/40">
-          <div className="shell py-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    100% Free — No Cost to Participate
-                  </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    BWBall.club is a non-profit community program archive created solely to keep Big
-                    Walnut athletes, families, coaches, and alumni connected across every season.
-                  </p>
-                </div>
+            {inviteInfo ? (
+              <div className="mt-5 max-w-xl border-l-4 border-accent bg-primary-foreground/5 px-4 py-3 text-sm">
+                <p className="font-semibold">
+                  Welcome, {inviteInfo.invitee_name} — you&apos;ve been invited to Big Walnut Ball Club.
+                </p>
+                {inviteInfo.personal_note ? (
+                  <p className="mt-1 text-primary-foreground/80">&ldquo;{inviteInfo.personal_note}&rdquo;</p>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-accent" />
-                Youth-Safe &amp; Coach Reviewed
-              </div>
-            </div>
-          </div>
-        </section>
+            ) : null}
 
-        {/* 8 Feature Cards */}
-        <section className="shell py-12 sm:py-16">
-          <div className="max-w-2xl">
-            <p className="eyebrow text-accent">Built for Big Walnut Families</p>
-            <h2 className="display mt-2 text-3xl sm:text-4xl">
-              Everything our program needs, preserved in one place
-            </h2>
-          </div>
+            {inviteNotice ? <p className="mt-4 text-xs text-accent">{inviteNotice}</p> : null}
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURE_CARDS.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  className="flex flex-col border border-border bg-card p-5 transition-colors hover:border-accent/60"
-                >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-[3px] border border-accent/30 bg-accent/10 text-accent">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="display mt-4 text-lg">{card.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{card.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Bottom CTA */}
-          <div className="mt-12 border border-accent/40 bg-card p-6 text-center sm:p-10">
-            <p className="eyebrow text-accent">Ready to join the archive?</p>
-            <h3 className="display mt-2 text-2xl sm:text-3xl">
-              Create your free BWBall.club profile in 2 minutes
-            </h3>
-            <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground">
-              Every registration is reviewed by our Big Walnut coaching staff so family contact info
-              stays private and player histories stay accurate.
+            <h1 className="display mt-6 max-w-xl text-4xl leading-[0.95] sm:text-5xl">
+              Join the Big Walnut sports community
+            </h1>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-primary-foreground/75">
+              Youth-safe registration — coaches handle jerseys, teams, and Varsity assignments
+              separately. Families never fill those in here.
             </p>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                setStep(1);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="mt-6 inline-flex items-center gap-2 rounded-[4px] bg-accent px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.16em] text-accent-foreground transition-opacity hover:opacity-90"
-            >
-              Create Free Account
-              <ArrowRight className="h-4 w-4" />
-            </button>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setStep(1);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="inline-flex items-center gap-2 bg-accent px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-foreground transition-colors hover:bg-accent/90"
+              >
+                Continue registration
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <Link
+                to="/login"
+                className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary-foreground/65 hover:text-accent"
+              >
+                Already a member? Sign in
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-border bg-secondary/40">
+          <div className="shell flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-foreground">100% free.</span> Non-profit
+                community archive for Big Walnut athletes, families, coaches, and alumni.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-accent" />
+              Youth-safe &amp; coach reviewed
+            </div>
           </div>
         </section>
       </div>
