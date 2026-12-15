@@ -24,10 +24,10 @@ import ActivityFeed from "@/components/activity/ActivityFeed";
 import { playerPhotos, statLine } from "@/lib/legacy";
 import { seasonsPlayed } from "@/lib/career";
 import { playerActivity } from "@/lib/activity";
-import { isPlayerOwner } from "@/lib/playerFields";
 import { computeRanks } from "@/lib/stats";
 import { EMPTY_SCOPE, applyScope } from "@/lib/statScope";
 import { teamDisplayName } from "@/lib/selectors";
+import { photosAllowed, profileVisible, tradingCardsAllowed } from "@/lib/playerVisibility";
 import { cn } from "@/lib/utils";
 import { BTN } from "@/lib/styles";
 
@@ -41,11 +41,16 @@ const TABS = [
 export default function PlayerProfile() {
   const { playerId } = useParams();
   const { user } = useAuth();
-  const { isAdmin, isApproved, status } = useMembership();
+  const { isAdmin, isCoach, isApproved, status } = useMembership();
   const { teams, sports, sponsors } = useSiteData();
   const legacy = usePlayerLegacy(playerId);
   const [player, setPlayer] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [access, setAccess] = useState({
+    is_owner: false,
+    can_see_pii: false,
+    is_staff: false,
+  });
   const [tab, setTab] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get("tab");
     return TABS.some((item) => item.key === requested) ? requested : "story";
@@ -77,13 +82,38 @@ export default function PlayerProfile() {
     let alive = true;
     setPlayer(null);
     setNotFound(false);
-    base44.entities.Player.get(playerId)
-      .then((record) => alive && setPlayer(record))
-      .catch(() => alive && setNotFound(true));
+    setAccess({ is_owner: false, can_see_pii: false, is_staff: false });
+    (async () => {
+      try {
+        const record = await base44.entities.Player.get(playerId);
+        if (!alive) return;
+        setPlayer(record);
+        const accessRes = await base44.functions
+          .invoke("playerPrivacy", { action: "check_access", player_id: playerId })
+          .catch(() => null);
+        const nextAccess = {
+          is_owner: Boolean(accessRes?.data?.is_owner),
+          can_see_pii: Boolean(accessRes?.data?.can_see_pii),
+          is_staff: Boolean(accessRes?.data?.is_staff) || isAdmin || isCoach,
+        };
+        if (!alive) return;
+        setAccess(nextAccess);
+        if (nextAccess.can_see_pii) {
+          const sens = await base44.functions
+            .invoke("playerPrivacy", { action: "get_sensitive", player_id: playerId })
+            .catch(() => null);
+          if (alive && sens?.data?.sensitive) {
+            setPlayer((cur) => (cur ? { ...cur, ...sens.data.sensitive } : cur));
+          }
+        }
+      } catch {
+        if (alive) setNotFound(true);
+      }
+    })();
     return () => {
       alive = false;
     };
-  }, [playerId]);
+  }, [playerId, isAdmin, isCoach]);
 
   // Team-mates in the same season give every number its context.
   useEffect(() => {
@@ -150,7 +180,25 @@ export default function PlayerProfile() {
   const myOwnership = legacy.ownerships.find(
     (row) => String(row.owner_email || "").toLowerCase() === email
   );
-  const isOwner = isAdmin || isPlayerOwner(player, email) || myOwnership?.status === "approved";
+  const isOwner =
+    isAdmin ||
+    access.is_owner ||
+    access.is_staff ||
+    myOwnership?.status === "approved";
+  const canSeePii = access.can_see_pii || isAdmin || isCoach;
+  const isStaff = access.is_staff || isAdmin || isCoach;
+
+  if (!profileVisible(player, { isStaff, isOwner })) {
+    return (
+      <NotFoundBlock
+        title="Profile not available"
+        message="This family has kept the player profile private. Coaches and linked owners can still open it."
+      />
+    );
+  }
+
+  const showPhotos = photosAllowed(player, { isStaff, isOwner });
+  const showCards = tradingCardsAllowed(player, { isStaff, isOwner });
 
   const activity = playerActivity(
     { tags: legacy.tags, milestones: legacy.milestones, cards: legacy.cards, player, stats: legacy.stats },
@@ -245,6 +293,7 @@ export default function PlayerProfile() {
                 onScope={setScope}
                 sportName={sportName}
                 teamName={(id) => teams.find((t) => t.id === id)?.name || ""}
+                canSeeDocuments={canSeePii}
               />
               <div>
                 <h2 className="display border-b border-border pb-3 text-2xl">Athlete activity</h2>
@@ -261,6 +310,7 @@ export default function PlayerProfile() {
                 player={player}
                 team={team}
                 canEdit={isOwner}
+                canSeeContacts={canSeePii}
                 onEdit={() => setEditOpen(true)}
               />
             </div>
@@ -268,42 +318,56 @@ export default function PlayerProfile() {
 
           {tab === "photos" ? (
             <div className="space-y-5">
-              {isOwner ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card px-4 py-3">
-                  <div>
-                    <p className="text-sm font-semibold">Add photos to this collection</p>
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      Upload a whole batch at once — each picture joins the collection and the club
-                      gallery.
-                    </p>
-                  </div>
-                  <button type="button" onClick={() => setBulkOpen(true)} className={BTN.accent}>
-                    <Upload className="h-3.5 w-3.5" /> Add photos
-                  </button>
-                </div>
-              ) : null}
-              <PlayerCollection
-                tags={approvedTags}
-                favorites={legacy.favorites}
-                onToggleFavorite={toggleFavorite}
-              />
+              {!showPhotos ? (
+                <p className="border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+                  This family has turned off public photo sharing for this athlete.
+                </p>
+              ) : (
+                <>
+                  {isOwner ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card px-4 py-3">
+                      <div>
+                        <p className="text-sm font-semibold">Add photos to this collection</p>
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">
+                          Upload a whole batch at once — each picture joins the collection and the club
+                          gallery.
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => setBulkOpen(true)} className={BTN.accent}>
+                        <Upload className="h-3.5 w-3.5" /> Add photos
+                      </button>
+                    </div>
+                  ) : null}
+                  <PlayerCollection
+                    tags={approvedTags}
+                    favorites={legacy.favorites}
+                    onToggleFavorite={toggleFavorite}
+                  />
+                </>
+              )}
             </div>
           ) : null}
 
           {tab === "cards" ? (
-            <PlayerCards
-              cards={legacy.cards}
-              player={player}
-              teamLabel={teamLabel}
-              sport={sport}
-              photos={photos}
-              latestStat={latestStat}
-              liveStats={latestStat ? statLine(latestStat.metrics) : ""}
-              stats={legacy.stats}
-              milestones={legacy.milestones}
-              milestoneRules={milestoneRules}
-              onReload={legacy.reload}
-            />
+            showCards ? (
+              <PlayerCards
+                cards={legacy.cards}
+                player={player}
+                teamLabel={teamLabel}
+                sport={sport}
+                photos={photos}
+                latestStat={latestStat}
+                liveStats={latestStat ? statLine(latestStat.metrics) : ""}
+                stats={legacy.stats}
+                milestones={legacy.milestones}
+                milestoneRules={milestoneRules}
+                onReload={legacy.reload}
+              />
+            ) : (
+              <p className="border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+                Trading cards are turned off for this athlete.
+              </p>
+            )
           ) : null}
         </div>
       </div>

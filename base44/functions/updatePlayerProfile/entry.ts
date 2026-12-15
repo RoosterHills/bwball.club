@@ -38,7 +38,8 @@ export default async function (req) {
     const playerId = body.player_id;
     if (!playerId) return Response.json({ error: 'player_id is required' }, { status: 400 });
 
-    const player = await base44.entities.Player.get(playerId).catch((e) =>
+    // Service-role read: owner_emails is field-locked from regular member gets
+    const player = await base44.asServiceRole.entities.Player.get(playerId).catch((e) =>
       e.status === 404 || e.status === 403 ? null : Promise.reject(e)
     );
     if (!player) return Response.json({ error: 'Player not found' }, { status: 404 });
@@ -49,9 +50,20 @@ export default async function (req) {
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);
+    const linked = new Set([
+      ...owners,
+      ...String(player.guardian_emails || '')
+        .toLowerCase()
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean),
+      String(player.parent1_email || '').toLowerCase(),
+      String(player.parent2_email || '').toLowerCase(),
+      String(player.player_email || '').toLowerCase(),
+    ]);
     const isAdmin = user.role === 'admin';
 
-    if (!isAdmin && !owners.includes(email)) {
+    if (!isAdmin && !linked.has(email)) {
       return Response.json({ error: 'Not an approved owner of this player' }, { status: 403 });
     }
 

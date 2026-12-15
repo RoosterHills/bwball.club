@@ -45,7 +45,7 @@ const LinkList = ({ title, links, icon: Icon }) =>
     </div>
   ) : null;
 
-export default function RecruitingProfile({ player, team, canEdit, onEdit }) {
+export default function RecruitingProfile({ player, team, canEdit, onEdit, canSeeContacts = false }) {
   const filled = hasRecruitingContent(player);
   const videos = linkList(player.video_links);
   const socials = linkList(player.social_links);
@@ -96,8 +96,12 @@ export default function RecruitingProfile({ player, team, canEdit, onEdit }) {
               { label: "Throws", value: SIDE_LABEL[player.throws] || player.throws },
               { label: "Primary position", value: player.primary_position || player.positions },
               { label: "Secondary position", value: player.secondary_position },
-              { label: "Contact", value: player.recruiting_email },
-              { label: "Coach contact", value: player.coach_contact },
+              ...(canSeeContacts || canEdit
+                ? [
+                    { label: "Contact", value: player.recruiting_email },
+                    { label: "Coach contact", value: player.coach_contact },
+                  ]
+                : []),
             ]}
           />
         </div>

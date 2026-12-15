@@ -142,7 +142,17 @@
         },
         {
           "user_condition": {
-            "data.access_status": "approved"
+            "data.access_level": "org_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "team_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "coach"
           }
         }
       ]
@@ -156,7 +166,17 @@
         },
         {
           "user_condition": {
-            "data.access_status": "approved"
+            "data.access_level": "org_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "team_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "coach"
           }
         }
       ]

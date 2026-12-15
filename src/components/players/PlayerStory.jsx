@@ -25,6 +25,7 @@ export default function PlayerStory({
   scope = EMPTY_SCOPE,
   onScope,
   sportName,
+  canSeeDocuments = false,
 }) {
   const together = seasonsTogether(team);
   const timeline = buildTimeline(player, milestones, team);
@@ -46,7 +47,7 @@ export default function PlayerStory({
 
   const awards = splitLines(player.awards);
   const achievements = splitLines(player.achievements);
-  const documents = splitLines(player.documents);
+  const documents = canSeeDocuments ? splitLines(player.documents) : [];
 
   return (
     <div className="space-y-8">

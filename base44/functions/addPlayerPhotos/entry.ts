@@ -58,8 +58,9 @@ export default async function (req) {
 
     // An upload started from a profile carries that athlete; an album started from
     // the club gallery carries none, and the roster chips decide who is tagged.
+    // Service-role read so ownership still works after owner_emails field-lock
     const player = playerId
-      ? await base44.entities.Player.get(playerId).catch((e) =>
+      ? await base44.asServiceRole.entities.Player.get(playerId).catch((e) =>
           e.status === 404 || e.status === 403 ? null : Promise.reject(e)
         )
       : null;
@@ -71,6 +72,17 @@ export default async function (req) {
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);
+    const linked = new Set([
+      ...owners,
+      ...String(player?.guardian_emails || '')
+        .toLowerCase()
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean),
+      String(player?.parent1_email || '').toLowerCase(),
+      String(player?.parent2_email || '').toLowerCase(),
+      String(player?.player_email || '').toLowerCase(),
+    ]);
     const isAdmin = user.role === 'admin';
 
     // A closed club: every approved parent, player and coach may add photos.
@@ -80,7 +92,7 @@ export default async function (req) {
     }
 
     // Only the club and the athlete's own family set its preferred photos.
-    const canStyleProfile = isAdmin || (player ? owners.includes(email) : false);
+    const canStyleProfile = isAdmin || (player ? linked.has(email) : false);
 
     // Names come from the club record, never from typed input.
     const taggedIds = [

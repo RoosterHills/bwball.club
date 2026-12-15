@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { INVITE_ROLES, ROLE_LABEL_MAP, SPORT_OPTIONS } from "@/lib/onboarding";
+import TeamGroupLinkCopy from "@/components/onboarding/TeamGroupLinkCopy";
 
 const STATUS_STYLE = {
   pending: "border-amber-500/40 bg-amber-500/10 text-amber-700",
@@ -211,6 +212,8 @@ export default function SendInviteTab({
 
   return (
     <div className="space-y-6">
+      <TeamGroupLinkCopy />
+
       {/* Send Invitation Form */}
       <div className={cn("border border-border bg-card", compact ? "p-4" : "p-5")}>
         <p className="eyebrow text-accent">Program Invitation</p>

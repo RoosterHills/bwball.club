@@ -8,6 +8,7 @@ import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { INPUT } from "@/lib/styles";
 import { STAGES, byStage, stageOf } from "@/lib/playerStatus";
+import { filterVisiblePlayers } from "@/lib/playerVisibility";
 import { cn } from "@/lib/utils";
 
 const STAGE_FILTERS = [
@@ -16,17 +17,18 @@ const STAGE_FILTERS = [
 ];
 
 export default function Players() {
-  const { isApproved, status } = useMembership();
+  const { isApproved, isAdmin, isCoach, status } = useMembership();
   const { items: players, loading } = useCollection("Player", "sort_order");
   const { teams, sports } = useSiteData();
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
   const [teamId, setTeamId] = useState("all");
+  const isStaff = isAdmin || isCoach;
 
   // Active players lead every listing, then retired, then alumni.
   const shown = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return players
+    return filterVisiblePlayers(players, { isStaff })
       .filter((player) => {
         if (player.active === false) return false;
         if (term && !String(player.name || "").toLowerCase().includes(term)) return false;
@@ -35,7 +37,7 @@ export default function Players() {
         return true;
       })
       .sort(byStage);
-  }, [players, query, stageFilter, teamId]);
+  }, [players, query, stageFilter, teamId, isStaff]);
 
   const groups = useMemo(
     () =>

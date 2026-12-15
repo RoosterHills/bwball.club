@@ -27,6 +27,71 @@
     "email"
   ],
   "rls": {
-    "read": {}
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "org_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "team_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "coach"
+          }
+        }
+      ]
+    },
+    "create": {},
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "org_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "team_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "coach"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.access_level": "org_admin"
+          }
+        }
+      ]
+    }
   }
 }

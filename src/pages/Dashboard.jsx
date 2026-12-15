@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { useMembership, ACCESS_LABELS, STATUS_LABELS } from "@/hooks/useMembership";
 import { useSiteData, useCollection } from "@/hooks/useSiteData";
 import { useSiteContent } from "@/hooks/useSiteContent";
@@ -16,6 +18,7 @@ import MyTeams from "@/components/dashboard/MyTeams";
 import QuickTiles from "@/components/dashboard/QuickTiles";
 import SportSpotlight from "@/components/dashboard/SportSpotlight";
 import EventRow from "@/components/site/EventRow";
+import { filterVisiblePlayers } from "@/lib/playerVisibility";
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -32,6 +35,25 @@ export default function Dashboard() {
   const { items: stats } = useCollection("PlayerStat", "-created_date");
   const { viewAs } = useViewAs();
   const { followedPlayerIds, followedTeamIds } = useFollows();
+  const [linkedAthletes, setLinkedAthletes] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    if (!isApproved) {
+      setLinkedAthletes([]);
+      return undefined;
+    }
+    base44.functions
+      .invoke("playerPrivacy", { action: "my_athletes" })
+      .then((res) => {
+        if (!alive) return;
+        setLinkedAthletes(Array.isArray(res.data?.athletes) ? res.data.athletes : []);
+      })
+      .catch(() => alive && setLinkedAthletes([]));
+    return () => {
+      alive = false;
+    };
+  }, [isApproved, user?.email]);
 
   // An administrator previewing a family perspective sees that program only.
   const previewSport =
@@ -43,22 +65,18 @@ export default function Dashboard() {
     ? SPORT_LIST.filter((sport) => sport.slug === previewSport)
     : SPORT_LIST;
 
-  const email = String(user?.email || "").toLowerCase();
-  const athletes = players.filter((player) => {
-    const guardians = String(player.guardian_emails || "")
-      .toLowerCase()
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    return linkedTeams.includes(player.team) || (email && guardians.includes(email));
-  });
+  const visiblePlayers = filterVisiblePlayers(players, { isStaff: isAdmin });
+  const athletes =
+    linkedAthletes.length > 0
+      ? linkedAthletes
+      : visiblePlayers.filter((player) => linkedTeams.includes(player.team));
 
   const myTeamIds = [
     ...new Set([...linkedTeams, ...athletes.map((player) => player.team).filter(Boolean)]),
   ];
   const myTeams = teams.filter((team) => myTeamIds.includes(team.id));
   const followedPlayers = followedPlayerIds
-    .map((id) => players.find((player) => player.id === id))
+    .map((id) => visiblePlayers.find((player) => player.id === id))
     .filter(Boolean);
   const followedTeams = followedTeamIds
     .map((id) => teams.find((team) => team.id === id))

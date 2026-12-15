@@ -746,6 +746,125 @@ export default async function (req: Request) {
       return Response.json({ ok: true, id: created.id || '' });
     }
 
+    // ── check_email_claim (smart auto-match on /join) ──────────────────────
+    if (action === 'check_email_claim') {
+      const playerId = cleanStr(body.player_id, 80);
+      const email = cleanStr(body.email, 160).toLowerCase();
+      if (!playerId || !isEmail(email)) {
+        return Response.json({ match: false, reason: 'missing' });
+      }
+
+      const players = rows(
+        await base44.asServiceRole.entities.Player.filter({ id: playerId })
+      ) as Array<Record<string, unknown>>;
+      const player = players[0];
+      if (!player) return Response.json({ match: false, reason: 'player_missing' });
+
+      const linked = new Set([
+        ...String(player.owner_emails || '')
+          .toLowerCase()
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        ...String(player.guardian_emails || '')
+          .toLowerCase()
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        String(player.parent1_email || '').toLowerCase(),
+        String(player.parent2_email || '').toLowerCase(),
+        String(player.player_email || '').toLowerCase(),
+      ]);
+
+      if (!linked.has(email)) {
+        return Response.json({ match: false, reason: 'no_match' });
+      }
+
+      const preview = await safePlayerPreview(base44, playerId);
+      return Response.json({
+        match: true,
+        player: preview,
+        invitee_email: email,
+      });
+    }
+
+    // ── mint_claim_for_match (create claim invite after email auto-match) ───
+    if (action === 'mint_claim_for_match') {
+      const playerId = cleanStr(body.player_id, 80);
+      const email = cleanStr(body.email, 160).toLowerCase();
+      const name = cleanStr(body.name, 120);
+      const rawOrigin = cleanStr(body.origin || 'https://bwball.club', 200).replace(/\/+$/, '');
+
+      if (!playerId || !isEmail(email)) {
+        return Response.json({ error: 'Player and a valid email are required.' }, { status: 400 });
+      }
+
+      const players = rows(
+        await base44.asServiceRole.entities.Player.filter({ id: playerId })
+      ) as Array<Record<string, unknown>>;
+      const player = players[0];
+      if (!player) return Response.json({ error: 'Player not found.' }, { status: 404 });
+
+      const linked = new Set([
+        ...String(player.owner_emails || '')
+          .toLowerCase()
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        ...String(player.guardian_emails || '')
+          .toLowerCase()
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        String(player.parent1_email || '').toLowerCase(),
+        String(player.parent2_email || '').toLowerCase(),
+        String(player.player_email || '').toLowerCase(),
+      ]);
+
+      if (!linked.has(email)) {
+        return Response.json(
+          { error: 'That email is not pre-linked to this player profile.' },
+          { status: 403 }
+        );
+      }
+
+      const token = `${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const inviteeName = name || String(player.name || 'Family');
+
+      await base44.asServiceRole.entities.Invitation.create({
+        token,
+        invite_kind: 'claim',
+        player_id: playerId,
+        claim_relationship: email === String(player.player_email || '').toLowerCase() ? 'self' : 'parent',
+        invitee_name: inviteeName,
+        invitee_email: email,
+        invited_roles: ['parent'],
+        suggested_sports: Array.isArray(player.sports_interested) ? player.sports_interested : [],
+        personal_note: 'Auto-matched from your linked family email on /join.',
+        status: 'pending',
+        sent_via: 'email',
+        invited_by_email: 'system@bwball.club',
+        expires_at: expiresAt,
+      });
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: email,
+        actor_name: inviteeName,
+        action: 'Smart Claim Minted',
+        player_id: playerId,
+        player_name: String(player.name || ''),
+        notes: `Email ${email} matched pre-linked contacts; claim invite minted from /join.`,
+      }).catch(() => {});
+
+      return Response.json({
+        ok: true,
+        claim_token: token,
+        claim_url: `${rawOrigin}/join?claim=${encodeURIComponent(token)}`,
+      });
+    }
+
     return Response.json({ error: 'Unknown onboarding action.' }, { status: 400 });
   } catch (error) {
     return Response.json({ error: (error as Error).message }, { status: 500 });

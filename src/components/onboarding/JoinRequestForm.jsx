@@ -51,6 +51,8 @@ export default function JoinRequestForm({ highlightClaim = false }) {
   const [showSuggest, setShowSuggest] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [claimMatch, setClaimMatch] = useState(null);
+  const [checkingClaim, setCheckingClaim] = useState(false);
   const debounceRef = useRef(null);
   const claimRef = useRef(null);
 
@@ -96,6 +98,61 @@ export default function JoinRequestForm({ highlightClaim = false }) {
     setShowSuggest(false);
   };
 
+  const checkSmartClaim = async (playerId, email) => {
+    if (!playerId || !email || !email.includes("@")) {
+      setClaimMatch(null);
+      return null;
+    }
+    setCheckingClaim(true);
+    try {
+      const res = await base44.functions.invoke("programOnboarding", {
+        action: "check_email_claim",
+        player_id: playerId,
+        email,
+      });
+      if (res.data?.match) {
+        setClaimMatch(res.data);
+        return res.data;
+      }
+      setClaimMatch(null);
+      return null;
+    } catch {
+      setClaimMatch(null);
+      return null;
+    } finally {
+      setCheckingClaim(false);
+    }
+  };
+
+  const startSmartClaim = async () => {
+    if (!form.follow_player_id || !form.email.trim()) return;
+    setSubmitting(true);
+    try {
+      const res = await base44.functions.invoke("programOnboarding", {
+        action: "mint_claim_for_match",
+        player_id: form.follow_player_id,
+        email: form.email.trim().toLowerCase(),
+        name: form.name.trim(),
+        origin: window.location.origin,
+      });
+      if (res.data?.error) {
+        toast({ title: "Could not start claim", description: res.data.error, variant: "destructive" });
+        return;
+      }
+      if (res.data?.claim_token) {
+        window.location.href = `/join?claim=${encodeURIComponent(res.data.claim_token)}`;
+      }
+    } catch (err) {
+      toast({
+        title: "Could not start claim",
+        description: err?.response?.data?.error || err?.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e?.preventDefault?.();
     if (!form.name.trim() || !form.email.trim()) {
@@ -113,6 +170,19 @@ export default function JoinRequestForm({ highlightClaim = false }) {
 
     setSubmitting(true);
     try {
+      // Smart auto-claim: linked email on selected player → Claim Account path
+      if (form.follow_player_id) {
+        const match =
+          claimMatch?.match &&
+          String(claimMatch.invitee_email || "").toLowerCase() === form.email.trim().toLowerCase()
+            ? claimMatch
+            : await checkSmartClaim(form.follow_player_id, form.email.trim().toLowerCase());
+        if (match?.match) {
+          await startSmartClaim();
+          return;
+        }
+      }
+
       const res = await base44.functions.invoke("programOnboarding", {
         action: "submit_join_request",
         ...form,
@@ -348,7 +418,15 @@ export default function JoinRequestForm({ highlightClaim = false }) {
                 type="email"
                 required
                 value={form.email}
-                onChange={(e) => set({ email: e.target.value })}
+                onChange={(e) => {
+                  set({ email: e.target.value });
+                  setClaimMatch(null);
+                }}
+                onBlur={() => {
+                  if (form.follow_player_id && form.email.trim()) {
+                    checkSmartClaim(form.follow_player_id, form.email.trim().toLowerCase());
+                  }
+                }}
                 className={INPUT}
               />
             </div>
@@ -366,11 +444,43 @@ export default function JoinRequestForm({ highlightClaim = false }) {
             </div>
           </div>
 
+          {claimMatch?.match ? (
+            <div className="mt-5 border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
+              <p className="font-semibold text-foreground">We recognized your linked email</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {claimMatch.player?.name
+                  ? `${claimMatch.player.name} already has this email on file.`
+                  : "This email is already linked to that player profile."}{" "}
+                You can claim your account instantly — no waiting in the join queue.
+              </p>
+              <button
+                type="button"
+                disabled={submitting || checkingClaim}
+                onClick={startSmartClaim}
+                className={`${BTN.accent} mt-3`}
+              >
+                {submitting ? "Opening claim…" : "Claim my account now"}
+                <ArrowRight className="ml-1 inline h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+
+          {checkingClaim ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+              Checking for a linked family email…
+            </p>
+          ) : null}
+
           <button type="submit" disabled={submitting} className={`${BTN.accent} mt-6 w-full sm:w-auto`}>
             {submitting ? (
               <>
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 Sending…
+              </>
+            ) : claimMatch?.match ? (
+              <>
+                Claim account <ArrowRight className="ml-1 inline h-3.5 w-3.5" />
               </>
             ) : (
               <>

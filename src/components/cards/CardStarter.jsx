@@ -21,7 +21,8 @@ const rows = (result) => (Array.isArray(result) ? result : result?.items || []);
 // Start a card without leaving the card archive: pick the athlete, and the studio
 // opens with the Trading Card Coach, their photos and their numbers already there.
 export default function CardStarter({ label = "Create a trading card", onCreated, className }) {
-  const { items: players, loading } = useCollection("Player", "sort_order");
+  const { items: playersRaw, loading } = useCollection("Player", "sort_order");
+  const players = (playersRaw || []).filter((p) => p.allow_trading_cards !== false);
   const { teams, sponsors } = useSiteData();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);

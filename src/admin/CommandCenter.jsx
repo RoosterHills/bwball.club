@@ -21,6 +21,7 @@ import { daysAway, fmtDate, fmtTime } from "@/lib/format";
 import { recordLine, teamNameMap, upcomingEvents } from "@/lib/selectors";
 import { ACCESS_LABELS } from "@/hooks/useMembership";
 import QuickActions from "@/admin/QuickActions";
+import TeamGroupLinkCopy from "@/components/onboarding/TeamGroupLinkCopy";
 import { BTN } from "@/lib/styles";
 
 const money = (value) =>
@@ -147,6 +148,8 @@ export default function CommandCenter({ onOpen }) {
   return (
     <div className="space-y-5">
       {/* Top-level Invitations & Registration Queue card */}
+      <TeamGroupLinkCopy />
+
       <div className="border border-accent/50 bg-accent/5 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">

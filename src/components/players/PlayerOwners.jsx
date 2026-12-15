@@ -32,9 +32,8 @@ export default function PlayerOwners({ player, ownerships = [], isAdmin, onChang
   const email = String(user?.email || "").toLowerCase();
   const approvedRows = ownerships.filter((row) => row.status === "approved");
   const approvedEmails = ownerEmails(player);
-  // owner_emails is the authority: an approved owner is visible to everyone
-  // even though each member can only read their own request rows.
-  const approved = approvedEmails.length
+  // Staff may still see owner_emails via field RLS; members only see ownership rows they can read.
+  const approved = isAdmin && approvedEmails.length
     ? approvedEmails.map((ownerEmail) => {
         const row = approvedRows.find(
           (item) => String(item.owner_email || "").toLowerCase() === ownerEmail

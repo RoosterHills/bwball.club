@@ -12,7 +12,8 @@ export default function TeamPrivateSection({ team }) {
   const { isApproved, canViewTeam, canInviteForTeam } = useMembership();
   const { sports } = useSiteData();
   const { items: media } = useCollection("MediaAsset", "sort_order");
-  const { items: players } = useCollection("Player", "sort_order");
+  const { items: playersRaw } = useCollection("Player", "sort_order");
+  const players = (playersRaw || []).filter((p) => p.allow_profile_visibility !== false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
   const teamSport = sports.find((s) => s.id === team.sport);
