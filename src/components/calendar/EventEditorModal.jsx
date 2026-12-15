@@ -1,19 +1,37 @@
 import { useEffect, useState } from "react";
-import { Loader2, Video } from "lucide-react";
+import { Ban, Loader2, RotateCcw, Trash2, Video } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
+  CANCELLED_BADGE,
   EVENT_TYPES,
   VISIBILITY_SCOPES,
   eventEnd,
   eventStart,
   eventTypeLabel,
+  isEventCancelled,
   legacyTypeFor,
   parseMeta,
 } from "@/lib/calendarUtils";
+import {
+  cancelCalendarEvent,
+  deleteCalendarEvent,
+  deleteConfirmCopy,
+  restoreCalendarEvent,
+} from "@/lib/eventLifecycle";
 
 const toLocalInput = (iso) => {
   if (!iso) return "";
@@ -32,11 +50,15 @@ export default function EventEditorModal({
   sports = [],
   seasons = [],
   canGenerateMeet = false,
+  canManage = false,
+  teamLabel = "",
   onSaved,
 }) {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [generatingMeet, setGeneratingMeet] = useState(false);
+  const [lifecycleBusy, setLifecycleBusy] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [form, setForm] = useState({
     title: "",
     event_type: "Practice",
@@ -186,18 +208,20 @@ export default function EventEditorModal({
           season: form.season,
         }),
         sequence: event ? (Number(event.sequence) || 1) + 1 : 1,
+        is_cancelled: event ? Boolean(event.is_cancelled) : false,
       };
 
       if (event?.id) {
-        await base44.entities.Event.update(event.id, payload);
+        const updated = await base44.entities.Event.update(event.id, payload);
         toast({ title: "Event updated", description: `Calendar sequence incremented to #${payload.sequence}.` });
+        onOpenChange(false);
+        onSaved?.({ ...event, ...updated, ...payload });
       } else {
         await base44.entities.Event.create(payload);
         toast({ title: "Event created", description: "Added to the schedule and live .ics feeds." });
+        onOpenChange(false);
+        onSaved?.();
       }
-
-      onOpenChange(false);
-      onSaved?.();
     } catch {
       toast({ title: "Could not save event", variant: "destructive" });
     } finally {
@@ -205,13 +229,51 @@ export default function EventEditorModal({
     }
   };
 
+  const runLifecycle = async (key, fn, successTitle) => {
+    setLifecycleBusy(key);
+    try {
+      const next = await fn();
+      toast({ title: successTitle });
+      if (key === "delete") {
+        onOpenChange(false);
+        onSaved?.();
+      } else {
+        onSaved?.(next);
+      }
+    } catch (err) {
+      toast({
+        title: "That didn't work",
+        description: err?.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLifecycleBusy("");
+      setConfirmDelete(false);
+    }
+  };
+
+  const cancelled = isEventCancelled(event);
+  const resolvedTeamLabel =
+    teamLabel ||
+    teams.find((t) => t.id === (parseMeta(event?.metadata).team_id || event?.team))?.name ||
+    "";
+
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
             {event ? "Edit event" : "Create event"}
           </DialogTitle>
+          {cancelled ? (
+            <p className="pt-1">
+              <span className={CANCELLED_BADGE}>Cancelled</span>
+              <span className="ml-2 text-xs text-muted-foreground">
+                This event is soft-cancelled. Restore it or delete it permanently below.
+              </span>
+            </p>
+          ) : null}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="mt-2 space-y-4">
@@ -387,30 +449,118 @@ export default function EventEditorModal({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onOpenChange(false);
-              }}
-              className={BTN.ghost}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={saving}
-              className={BTN.accent}
-            >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {event ? "Save changes" : "Create event"}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+            {event && canManage ? (
+              <div className="flex flex-wrap gap-2">
+                {cancelled ? (
+                  <button
+                    type="button"
+                    disabled={Boolean(lifecycleBusy) || saving}
+                    onClick={() =>
+                      runLifecycle(
+                        "restore",
+                        () => restoreCalendarEvent(event, { teamLabel: resolvedTeamLabel }),
+                        "Event restored"
+                      )
+                    }
+                    className={cn(BTN.ghost, "px-3 py-2 text-[10px]")}
+                  >
+                    {lifecycleBusy === "restore" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    )}
+                    Restore
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={Boolean(lifecycleBusy) || saving}
+                    onClick={() =>
+                      runLifecycle(
+                        "cancel",
+                        () => cancelCalendarEvent(event, { teamLabel: resolvedTeamLabel }),
+                        "Event cancelled"
+                      )
+                    }
+                    className={cn(BTN.ghost, "px-3 py-2 text-[10px] text-[hsl(var(--destructive))]")}
+                  >
+                    {lifecycleBusy === "cancel" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Ban className="h-3.5 w-3.5" />
+                    )}
+                    Cancel event
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={Boolean(lifecycleBusy) || saving}
+                  onClick={() => setConfirmDelete(true)}
+                  className={cn(BTN.ghost, "px-3 py-2 text-[10px] text-[hsl(var(--destructive))]")}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              </div>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onOpenChange(false);
+                }}
+                className={BTN.ghost}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={saving || Boolean(lifecycleBusy)}
+                className={BTN.accent}
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                {event ? "Save changes" : "Create event"}
+              </button>
+            </div>
           </div>
         </form>
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this event?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {deleteConfirmCopy(event, resolvedTeamLabel)}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={lifecycleBusy === "delete"}>Keep event</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={lifecycleBusy === "delete"}
+            className="bg-[hsl(var(--destructive))] text-[hsl(var(--destructive-foreground))] hover:opacity-90"
+            onClick={(e) => {
+              e.preventDefault();
+              runLifecycle(
+                "delete",
+                () => deleteCalendarEvent(event, { teamLabel: resolvedTeamLabel }),
+                "Event deleted"
+              );
+            }}
+          >
+            {lifecycleBusy === "delete" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            Delete permanently
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

@@ -99,6 +99,7 @@ export default async function (req: Request) {
       visibility_scope?: string;
       metadata?: string;
       sequence?: number;
+      is_cancelled?: boolean;
     }>;
 
     const filtered = allEvents.filter((ev) => {
@@ -155,6 +156,7 @@ export default async function (req: Request) {
       lines.push(`DTSTART:${dtStart}`);
       if (dtEnd) lines.push(`DTEND:${dtEnd}`);
       lines.push(`SEQUENCE:${Number(ev.sequence) || 1}`);
+      lines.push(ev.is_cancelled ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED');
       lines.push(foldLine(`SUMMARY:${escapeIcs(ev.title)}`));
       if (ev.location) lines.push(foldLine(`LOCATION:${escapeIcs(ev.location)}`));
       if (descParts.length) lines.push(foldLine(`DESCRIPTION:${escapeIcs(descParts.join('\n\n'))}`));

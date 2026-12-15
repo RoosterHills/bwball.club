@@ -122,3 +122,47 @@ export const canDeleteTradingCard = (ctx = {}, card = {}, player = null) => {
   }
   return teamIds.has(cardTeam);
 };
+
+/**
+ * Who may cancel or delete a calendar Event:
+ * - owner / admin: any event across the program
+ * - coach / team_admin: only events for their assigned team(s) (or "program")
+ * - parent / player / fan / guest: never
+ */
+export const canManageEvent = (ctx = {}, event = {}) => {
+  const roles = new Set(Array.isArray(ctx.roles) ? ctx.roles : []);
+  const teamIds = new Set((Array.isArray(ctx.teamIds) ? ctx.teamIds : []).map(String));
+  const isOrgPower =
+    Boolean(ctx.isAdmin) || roles.has("owner") || roles.has("admin");
+
+  if (isOrgPower) return true;
+
+  const isStaffCoach =
+    roles.has("coach") ||
+    Boolean(ctx.isCoach) ||
+    String(ctx.level || "") === "team_admin" ||
+    String(ctx.level || "") === "coach";
+
+  if (!isStaffCoach) return false;
+  if (teamIds.has("program")) return true;
+
+  let metaTeam = "";
+  try {
+    const raw = event?.metadata;
+    const meta =
+      typeof raw === "string"
+        ? JSON.parse(raw || "{}")
+        : raw && typeof raw === "object"
+          ? raw
+          : {};
+    metaTeam = String(meta.team_id || "").trim();
+  } catch {
+    metaTeam = "";
+  }
+  const eventTeam = String(metaTeam || event?.team || "").trim();
+  if (!eventTeam) {
+    // Program-wide events — only org power (already returned) or program-scoped coaches
+    return false;
+  }
+  return teamIds.has(eventTeam);
+};

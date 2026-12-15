@@ -21,9 +21,11 @@ import { teamNameMap } from "@/lib/selectors";
 import { BTN } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
+  CANCELLED_BADGE,
   eventStart,
   eventTypeColor,
   eventTypeLabel,
+  isEventCancelled,
   parseMeta,
 } from "@/lib/calendarUtils";
 import EventDetailModal from "@/components/calendar/EventDetailModal";
@@ -161,6 +163,17 @@ export default function Schedule() {
   const openEdit = (ev) => {
     setEditingEvent(ev);
     setEditorOpen(true);
+  };
+
+  const handleEventChanged = (next) => {
+    if (next === null) {
+      setSelectedEvent(null);
+      setEditingEvent(null);
+    } else if (next?.id) {
+      setSelectedEvent((cur) => (cur?.id === next.id ? { ...cur, ...next } : cur));
+      setEditingEvent((cur) => (cur?.id === next.id ? { ...cur, ...next } : cur));
+    }
+    reload?.();
   };
 
   const periodTitle =
@@ -379,10 +392,12 @@ export default function Schedule() {
                             onClick={() => setSelectedEvent(ev)}
                             className={cn(
                               "block w-full truncate border px-1.5 py-0.5 text-left text-[10px] font-medium transition-opacity hover:opacity-80",
-                              eventTypeColor(eventTypeLabel(ev))
+                              eventTypeColor(eventTypeLabel(ev)),
+                              isEventCancelled(ev) && "opacity-70 line-through decoration-[hsl(var(--destructive)/0.55)]"
                             )}
                           >
                             <span className="font-mono opacity-75">{formatTime(eventStart(ev))}</span>{" "}
+                            {isEventCancelled(ev) ? "CANCELLED · " : ""}
                             {ev.title}
                           </button>
                         ))}
@@ -432,12 +447,23 @@ export default function Schedule() {
                             onClick={() => setSelectedEvent(ev)}
                             className={cn(
                               "block w-full border p-2 text-left transition-opacity hover:opacity-85",
-                              eventTypeColor(eventTypeLabel(ev))
+                              eventTypeColor(eventTypeLabel(ev)),
+                              isEventCancelled(ev) && "opacity-75"
                             )}
                           >
                             <p className="font-mono text-[10px] font-semibold">{formatTime(eventStart(ev))}</p>
-                            <p className="mt-0.5 text-xs font-semibold leading-snug">{ev.title}</p>
-                            {ev.meeting_url ? (
+                            {isEventCancelled(ev) ? (
+                              <span className={cn(CANCELLED_BADGE, "mt-1")}>Cancelled</span>
+                            ) : null}
+                            <p
+                              className={cn(
+                                "mt-0.5 text-xs font-semibold leading-snug",
+                                isEventCancelled(ev) && "line-through decoration-[hsl(var(--destructive)/0.55)]"
+                              )}
+                            >
+                              {ev.title}
+                            </p>
+                            {ev.meeting_url && !isEventCancelled(ev) ? (
                               <span className="mt-1 inline-flex items-center gap-1 text-[10px] opacity-80">
                                 <Video className="h-3 w-3" /> Meet
                               </span>
@@ -492,11 +518,20 @@ export default function Schedule() {
                             >
                               {typeLabel}
                             </span>
+                            {isEventCancelled(ev) ? <span className={CANCELLED_BADGE}>Cancelled</span> : null}
                             <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                               {teamName}
                             </span>
                           </div>
-                          <p className="mt-1 truncate text-base font-semibold">{ev.title}</p>
+                          <p
+                            className={cn(
+                              "mt-1 truncate text-base font-semibold",
+                              isEventCancelled(ev) &&
+                                "text-muted-foreground line-through decoration-[hsl(var(--destructive)/0.55)]"
+                            )}
+                          >
+                            {ev.title}
+                          </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                             <span>{formatTime(eventStart(ev))}</span>
                             {ev.location ? (
@@ -535,8 +570,12 @@ export default function Schedule() {
           if (!open) setSelectedEvent(null);
         }}
         teamName={names[parseMeta(selectedEvent?.metadata).team_id || selectedEvent?.team]}
-        canEdit={perms.canCreateEvents(parseMeta(selectedEvent?.metadata).team_id || selectedEvent?.team || "")}
+        canEdit={perms.canCreateEvents(
+          parseMeta(selectedEvent?.metadata).team_id || selectedEvent?.team || ""
+        )}
+        canManage={perms.canCancelOrDeleteEvent(selectedEvent)}
         onEdit={openEdit}
+        onChanged={handleEventChanged}
       />
 
       <SubscribeModal
@@ -556,7 +595,9 @@ export default function Schedule() {
         sports={sports}
         seasons={seasons}
         canGenerateMeet={perms.canGenerateMeet(teamFilter === "all" ? "" : teamFilter)}
-        onSaved={reload}
+        canManage={perms.canCancelOrDeleteEvent(editingEvent)}
+        teamLabel={names[parseMeta(editingEvent?.metadata).team_id || editingEvent?.team]}
+        onSaved={handleEventChanged}
       />
 
       <SendEmailModal

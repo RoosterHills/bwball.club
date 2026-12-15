@@ -41,6 +41,12 @@ export const eventTypeColor = (eventType = "") => {
   return "border-accent/40 bg-accent/10 text-accent";
 };
 
+export const isEventCancelled = (event = {}) => Boolean(event?.is_cancelled);
+
+/** Eagle Red cancelled badge classes */
+export const CANCELLED_BADGE =
+  "inline-flex items-center gap-1 border border-[hsl(var(--destructive)/0.45)] bg-[hsl(var(--destructive)/0.12)] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[hsl(var(--destructive))]";
+
 export const parseMeta = (value) => {
   if (!value) return {};
   if (typeof value === "object") return value;
@@ -148,6 +154,7 @@ export function downloadEventIcs(event) {
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
     `SEQUENCE:${Number(event.sequence) || 1}`,
+    isEventCancelled(event) ? "STATUS:CANCELLED" : "STATUS:CONFIRMED",
     `SUMMARY:${escapeIcs(event.title || "BWBall Club Event")}`,
     event.location ? `LOCATION:${escapeIcs(event.location)}` : "",
     eventDetailsText(event) ? `DESCRIPTION:${escapeIcs(eventDetailsText(event))}` : "",

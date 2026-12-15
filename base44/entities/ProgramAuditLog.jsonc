@@ -26,7 +26,10 @@
         "Player Archived",
         "Player Restored",
         "Invitation Sent",
-        "delete_trading_card"
+        "delete_trading_card",
+        "cancel_event",
+        "restore_event",
+        "delete_event"
       ],
       "enumColors": [
         "blue",
@@ -37,6 +40,9 @@
         "gray",
         "green",
         "blue",
+        "red",
+        "red",
+        "green",
         "red"
       ]
     },

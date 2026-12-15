@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMembership } from "@/hooks/useMembership";
-import { normalizeRoles, normalizeTeamIds } from "@/lib/permissions";
+import { canManageEvent, normalizeRoles, normalizeTeamIds } from "@/lib/permissions";
 import { parseMeta } from "@/lib/calendarUtils";
 
 const rows = (res) => (Array.isArray(res) ? res : res?.items ?? []);
@@ -102,6 +102,14 @@ export function useCalendarPermissions(tenantSlug = "bwball") {
     return allTeams.filter((t) => teamIds.includes(t.id));
   };
 
+  const manageCtx = {
+    isAdmin: membership.isAdmin || isOrgAdmin,
+    isCoach,
+    roles,
+    teamIds,
+    level: membership.level,
+  };
+
   return {
     loading,
     perms,
@@ -114,5 +122,6 @@ export function useCalendarPermissions(tenantSlug = "bwball") {
     canCreateEvents: (teamId = "") => hasPerm("can_create_events", teamId),
     canGenerateMeet: (teamId = "") => hasPerm("can_generate_meet", teamId),
     canSendEmails: (teamId = "") => hasPerm("can_send_emails", teamId),
+    canCancelOrDeleteEvent: (event) => canManageEvent(manageCtx, event || {}),
   };
 }
