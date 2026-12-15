@@ -92,7 +92,21 @@
     },
     "photo_uri": {
       "type": "string",
-      "description": "Private uploaded photo URI. Signed when the card is shown, so an uploaded photo is never public."
+      "description": "Private uploaded photo URI. Signed when the card is shown, so an uploaded photo is never public.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "crop": {
       "type": "string",
@@ -166,11 +180,39 @@
     },
     "front_uri": {
       "type": "string",
-      "description": "Private archive of the generated front PNG"
+      "description": "Private archive of the generated front PNG",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "back_uri": {
       "type": "string",
-      "description": "Private archive of the generated back PNG"
+      "description": "Private archive of the generated back PNG",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "card_score": {
       "type": "number",
@@ -217,7 +259,21 @@
     },
     "generated_by_email": {
       "type": "string",
-      "description": "Family member or coach who generated the card"
+      "description": "Family member or coach who generated the card",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "required": [

@@ -253,7 +253,7 @@ export async function appendProgramAudit({
     let name = actor_name;
     if (!email) {
       const me = await base44.auth.me().catch(() => null);
-      email = String(me?.email || "admin@bwball.club").toLowerCase();
+      email = String(me?.email || "system").toLowerCase();
       name = me?.full_name || email;
     }
     await base44.entities.ProgramAuditLog.create({

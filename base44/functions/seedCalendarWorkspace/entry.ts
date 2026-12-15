@@ -2,16 +2,26 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const rows = (res: unknown) => (Array.isArray(res) ? res : (res as { items?: unknown[] })?.items ?? []);
 
-const DEFAULT_TENANTS = [
-  { slug: 'bwball', sender_name: 'BWBall Club', reply_to_tag: 'bogey+bwball@subpardg.com', is_active: true },
-  { slug: 'crewlink', sender_name: 'CrewLink', reply_to_tag: 'bogey+crewlink@subpardg.com', is_active: true },
-  { slug: 'familyops', sender_name: 'FamilyOps', reply_to_tag: 'bogey+familyops@subpardg.com', is_active: true },
-  { slug: 'subpar', sender_name: 'SubPar Disc Golf', reply_to_tag: 'bogey+subpar@subpardg.com', is_active: true },
-  { slug: 'capital-canine', sender_name: 'Capital Canine', reply_to_tag: 'bogey+canine@subpardg.com', is_active: false },
-];
-
 const randomToken = (prefix: string) =>
   `${prefix}-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+
+/** Build plus-addressed reply tags from WORKSPACE_IMPERSONATE_EMAIL (no hardcoded personal emails). */
+function plusTag(tag: string) {
+  const email = String(Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || '').trim().toLowerCase();
+  const at = email.indexOf('@');
+  if (at < 1) return `noreply+${tag}@bwball.club`;
+  return `${email.slice(0, at)}+${tag}@${email.slice(at + 1)}`;
+}
+
+function defaultTenants() {
+  return [
+    { slug: 'bwball', sender_name: 'BWBall Club', reply_to_tag: plusTag('bwball'), is_active: true },
+    { slug: 'crewlink', sender_name: 'CrewLink', reply_to_tag: plusTag('crewlink'), is_active: true },
+    { slug: 'familyops', sender_name: 'FamilyOps', reply_to_tag: plusTag('familyops'), is_active: true },
+    { slug: 'subpar', sender_name: 'SubPar Disc Golf', reply_to_tag: plusTag('subpar'), is_active: true },
+    { slug: 'capital-canine', sender_name: 'Capital Canine', reply_to_tag: plusTag('canine'), is_active: false },
+  ];
+}
 
 // Admin-only idempotent seed for Tenants and BWBall.club public calendar feeds.
 export default async function (req: Request) {
@@ -29,7 +39,7 @@ export default async function (req: Request) {
     const tenantMap = new Map(existingTenants.map((t) => [t.slug, t]));
 
     let tenantsCreated = 0;
-    for (const def of DEFAULT_TENANTS) {
+    for (const def of defaultTenants()) {
       if (!tenantMap.has(def.slug)) {
         await base44.asServiceRole.entities.Tenant.create(def);
         tenantsCreated += 1;
@@ -100,15 +110,19 @@ export default async function (req: Request) {
       feedsCreated += 1;
     }
 
-    // Seed/update multi-role & multi-team owner/admin permissions for bogey@subpardg.com
-    // and the invoking admin user so full program + all active teams work immediately.
+    // Seed owner/admin permissions for the invoking admin + optional WORKSPACE_OWNER_EMAIL.
+    // Never hardcode a personal email for privilege grants.
     const activeTeamIds = teams
       .filter((t) => t.active !== false && !t.archived)
       .map((t) => t.id);
-    const ownerEmails = [
-      'bogey@subpardg.com',
-      String(user.email || '').trim().toLowerCase(),
-    ].filter((val, idx, arr) => Boolean(val) && arr.indexOf(val) === idx);
+    const envOwner = String(
+      Deno.env.get('WORKSPACE_OWNER_EMAIL') || Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || ''
+    )
+      .trim()
+      .toLowerCase();
+    const ownerEmails = [envOwner, String(user.email || '').trim().toLowerCase()].filter(
+      (val, idx, arr) => Boolean(val) && val.includes('@') && arr.indexOf(val) === idx
+    );
 
     let permissionsSeeded = 0;
     for (const ownerEmail of ownerEmails) {

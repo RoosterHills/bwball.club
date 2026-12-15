@@ -22,10 +22,13 @@ const pemToArrayBuffer = (pem: string): ArrayBuffer => {
 async function getGoogleAccessToken(scope: string): Promise<string> {
   const clientEmail = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_EMAIL') || '';
   const privateKey = Deno.env.get('GOOGLE_PRIVATE_KEY') || '';
-  const subject = Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || 'bogey@subpardg.com';
+  const subject = String(Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || '').trim();
 
   if (!clientEmail || !privateKey) {
     throw new Error('Google Workspace service account secrets are not configured.');
+  }
+  if (!subject || !subject.includes('@')) {
+    throw new Error('WORKSPACE_IMPERSONATE_EMAIL is not configured.');
   }
 
   const now = Math.floor(Date.now() / 1000);

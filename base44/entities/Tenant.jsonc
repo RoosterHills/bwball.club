@@ -12,7 +12,7 @@
     },
     "reply_to_tag": {
       "type": "string",
-      "description": "Workspace plus-addressed Reply-To tag, e.g. bogey+bwball@subpardg.com"
+      "description": "Workspace plus-addressed Reply-To tag derived from WORKSPACE_IMPERSONATE_EMAIL (e.g. owner+bwball@domain)"
     },
     "is_active": {
       "type": "boolean",
@@ -25,7 +25,11 @@
     "reply_to_tag"
   ],
   "rls": {
-    "read": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "create": {
       "user_condition": {
         "role": "admin"

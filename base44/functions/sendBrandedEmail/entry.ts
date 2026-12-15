@@ -22,10 +22,13 @@ const pemToArrayBuffer = (pem: string): ArrayBuffer => {
 async function getGoogleAccessToken(scope: string): Promise<string> {
   const clientEmail = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_EMAIL') || '';
   const privateKey = Deno.env.get('GOOGLE_PRIVATE_KEY') || '';
-  const subject = Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || 'bogey@subpardg.com';
+  const subject = String(Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || '').trim();
 
   if (!clientEmail || !privateKey) {
     throw new Error('Google Workspace service account secrets are not configured.');
+  }
+  if (!subject || !subject.includes('@')) {
+    throw new Error('WORKSPACE_IMPERSONATE_EMAIL is not configured.');
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -134,18 +137,28 @@ export default async function (req: Request) {
       await base44.asServiceRole.entities.Tenant.filter({ slug: tenantSlug })
     ) as Array<{ slug: string; sender_name: string; reply_to_tag: string; is_active?: boolean }>;
 
+    const fromAddress = String(Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || '').trim();
+    if (!fromAddress || !fromAddress.includes('@')) {
+      return Response.json(
+        { error: 'WORKSPACE_IMPERSONATE_EMAIL is not configured.' },
+        { status: 500 }
+      );
+    }
+
+    const plusLocal = fromAddress.slice(0, fromAddress.indexOf('@'));
+    const plusDomain = fromAddress.slice(fromAddress.indexOf('@') + 1);
+    const defaultReply = `${plusLocal}+bwball@${plusDomain}`;
+
     const tenant = tenants[0] || {
       slug: 'bwball',
       sender_name: 'BWBall Club',
-      reply_to_tag: 'bogey+bwball@subpardg.com',
+      reply_to_tag: defaultReply,
       is_active: true,
     };
 
     if (tenant.is_active === false) {
       return Response.json({ error: `Tenant "${tenantSlug}" is currently inactive.` }, { status: 403 });
     }
-
-    const fromAddress = Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || 'bogey@subpardg.com';
     const senderEmail = cleanHeader(String(user.email || ''));
     const replyToList = [cleanHeader(tenant.reply_to_tag), isEmail(senderEmail) ? senderEmail : '']
       .filter(Boolean)

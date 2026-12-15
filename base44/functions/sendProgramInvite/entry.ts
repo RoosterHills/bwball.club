@@ -22,10 +22,13 @@ const pemToArrayBuffer = (pem: string): ArrayBuffer => {
 async function getGoogleAccessToken(scope: string): Promise<string> {
   const clientEmail = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_EMAIL') || '';
   const privateKey = Deno.env.get('GOOGLE_PRIVATE_KEY') || '';
-  const subject = Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || 'bogey@subpardg.com';
+  const subject = String(Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || '').trim();
 
   if (!clientEmail || !privateKey) {
     throw new Error('Google Workspace service account secrets are not configured.');
+  }
+  if (!subject || !subject.includes('@')) {
+    throw new Error('WORKSPACE_IMPERSONATE_EMAIL is not configured.');
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -382,16 +385,23 @@ export default async function (req: Request) {
         const tenants = rows(
           await base44.asServiceRole.entities.Tenant.filter({ slug: 'bwball' })
         ) as Array<{ sender_name?: string; reply_to_tag?: string }>;
+        const fromAddress = String(Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || '').trim();
+        if (!fromAddress || !fromAddress.includes('@')) {
+          throw new Error('WORKSPACE_IMPERSONATE_EMAIL is not configured.');
+        }
+        const plusLocal = fromAddress.slice(0, fromAddress.indexOf('@'));
+        const plusDomain = fromAddress.slice(fromAddress.indexOf('@') + 1);
+        const defaultReply = `${plusLocal}+bwball@${plusDomain}`;
+
         const tenant = tenants[0] || {
           sender_name: 'BWBall Club',
-          reply_to_tag: 'bogey+bwball@subpardg.com',
+          reply_to_tag: defaultReply,
         };
 
         const senderName = cleanHeader(tenant.sender_name || 'BWBall Club');
-        const fromAddress = Deno.env.get('WORKSPACE_IMPERSONATE_EMAIL') || 'bogey@subpardg.com';
         const senderEmail = cleanHeader(String(user.email || ''));
         const replyToList = [
-          cleanHeader(tenant.reply_to_tag || 'bogey+bwball@subpardg.com'),
+          cleanHeader(tenant.reply_to_tag || defaultReply),
           isEmail(senderEmail) ? senderEmail : '',
         ]
           .filter(Boolean)
