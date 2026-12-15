@@ -44,14 +44,42 @@ const fullResUrl = (url) => {
   }
 };
 
+const nameFontSize = (name = "", hasFrontStats = false) => {
+  const len = String(name).trim().length;
+  if (hasFrontStats) {
+    if (len >= 24) return "3.9cqw";
+    if (len >= 19) return "4.6cqw";
+    if (len >= 14) return "5.3cqw";
+    return "5.9cqw";
+  }
+  if (len >= 24) return "4.4cqw";
+  if (len >= 19) return "5.2cqw";
+  if (len >= 14) return "6.0cqw";
+  return "6.5cqw";
+};
+
+const subFontSize = (line = "") => {
+  const len = String(line).trim().length;
+  if (len >= 34) return "1.7cqw";
+  if (len >= 26) return "1.9cqw";
+  return "2.15cqw";
+};
+
+const seasonDetail = (card = {}) => {
+  const raw = String(card.season || card.edition || "").trim();
+  if (!raw) return "";
+  const year = raw.match(/20\d{2}/)?.[0];
+  if (/season/i.test(raw)) return raw.toUpperCase();
+  if (year) return `${year} SEASON`;
+  return raw.toUpperCase();
+};
+
 // Authentic Topps Flagship Portrait Front (750 × 1050 / 5:7):
 // - ~92% full-bleed player photo inside a crisp 26px high-contrast collector border
 // - Top-left notched geometric team/club tab
 // - Top-right foil stamp + jersey # shield (clear of the face)
-// - Bottom-left overlapping Team/Club logo breaking across the border corner
-//   with Card Type / milestone shield stacked cleanly above it
-// - Bottom-right slanted nameplate + high-contrast Position/Team/Class bar
-//   (+ optional 3 front key stats tucked cleanly underneath)
+// - Bottom-left Eagle badge + card-type pill with a shared safe left margin
+// - Bottom nameplate + gold accent bar balanced left (name/team) and right (stats or season/position)
 export default function CardFront({ card = {}, className = "" }) {
   const themeKey = themeKeyFor(card.theme || card.style);
   const theme = themeFor(themeKey);
@@ -89,22 +117,25 @@ export default function CardFront({ card = {}, className = "" }) {
     String(card.season || card.edition || "").match(/20(\d{2})/)?.[1] ||
     String(new Date().getFullYear()).slice(-2);
 
-  // Position • Team • Class Year line for the high-contrast accent bar
-  const subParts = [
-    position || card.positions,
-    card.team_name,
-    gradYear ? `CLASS OF ${gradYear}` : "",
+  const teamLine = card.team_name || "BIG WALNUT BALL CLUB";
+  const rightGoldParts = [
+    position || card.positions || "",
+    gradYear ? `CLASS OF ${String(gradYear).replace(/^20/, "'")}` : "",
   ].filter(Boolean);
-  const subLine = subParts.join("  •  ");
+  const rightGoldLine = rightGoldParts.join("  •  ");
+  const rightDarkLine = !hasFrontStats ? seasonDetail(card) : "";
 
   // Top-left tab shows custom headline if provided, otherwise sport-aware club header
   const tabText = card.headline?.trim() || sportEyebrow(theme, card);
 
-  // Stacked shield label above the bottom-left crest: top badge or card type
+  // Card-type / milestone pill stacked cleanly above the bottom-left crest
   const shieldTag = badges[0] || (card.card_type && card.card_type !== "career" ? typeInfo.label : "BW CLUB");
 
-  // Vertical shift when 3 front stats are enabled (matches CardFrame.jsx)
-  const shiftPct = hasFrontStats ? -5.14 : 0;
+  // Shared safe left axis (matches top-left BW BALL CLUB tab inset)
+  const LEFT_SAFE = "5.6%";
+  const TEXT_LEFT = "20.0%";
+  // Soft vertical lift when 3 front stats are enabled (matches CardFrame.jsx)
+  const shiftPct = hasFrontStats ? -1.71 : 0;
 
   return (
     <div
@@ -167,7 +198,7 @@ export default function CardFront({ card = {}, className = "" }) {
         />
       </div>
 
-      {/* Z3 — Topps-style SVG outer collector border, notched tab, shield & slanted nameplate */}
+      {/* Z3 — Topps-style SVG outer collector border, notched tab, shield & nameplate */}
       <CardFrame
         themeKey={themeKey}
         accent={accent}
@@ -175,7 +206,7 @@ export default function CardFront({ card = {}, className = "" }) {
         hasFrontStats={hasFrontStats}
       />
 
-      {/* Z4 — Top-Left integrated team/club header tab text (generous vertical room for html2canvas) */}
+      {/* Z4 — Top-Left integrated team/club header tab text */}
       <div
         className="absolute flex items-center"
         style={{ zIndex: 4, left: "4.6%", top: "2.1%", width: "47.5%", height: "5%" }}
@@ -240,10 +271,10 @@ export default function CardFront({ card = {}, className = "" }) {
         </div>
       </div>
 
-      {/* Z4 — Stacked Card Type / Milestone shield above the bottom-left crest */}
+      {/* Z4 — Card Type / Milestone pill, flush-left with Eagle badge safe axis */}
       <div
         className="absolute flex items-end"
-        style={{ zIndex: 5, left: "4.5%", top: `${75.4 + shiftPct}%`, maxWidth: "48%" }}
+        style={{ zIndex: 5, left: LEFT_SAFE, top: `${76.2 + shiftPct}%`, maxWidth: "48%" }}
       >
         <span
           className="inline-block whitespace-nowrap"
@@ -263,14 +294,14 @@ export default function CardFront({ card = {}, className = "" }) {
         </span>
       </div>
 
-      {/* Z5 — Bottom-Left overlapping official transparent Eagle logo (~94px on 750×1050 canvas) */}
+      {/* Z5 — Bottom-Left Eagle badge inside the foil trim (never clips the white border) */}
       <div
         className="absolute"
         style={{
           zIndex: 6,
-          left: "3%",
-          top: `${84.2 + shiftPct}%`,
-          width: "12.6%",
+          left: LEFT_SAFE,
+          top: `${83.5 + shiftPct}%`,
+          width: "12.8%",
           aspectRatio: "1 / 1",
         }}
       >
@@ -286,112 +317,137 @@ export default function CardFront({ card = {}, className = "" }) {
         />
       </div>
 
-      {/* Z4 — Bottom-Right slanted nameplate (Player Name) with generous vertical clearance */}
+      {/* Z4 — Dark nameplate: left name + right stats (or season detail) */}
       <div
-        className="absolute flex items-center"
+        className="absolute flex items-center justify-between gap-[1.5%]"
         style={{
           zIndex: 4,
-          left: "18.8%",
-          top: `${81.1 + shiftPct}%`,
-          width: "77.2%",
-          height: "8.2%",
+          left: TEXT_LEFT,
+          top: `${82.0 + shiftPct}%`,
+          width: hasFrontStats ? "75.5%" : "74.5%",
+          height: "7.6%",
+          paddingRight: "1.2%",
         }}
       >
         <span
-          className="block w-full whitespace-nowrap"
+          className="block min-w-0 flex-1 truncate whitespace-nowrap"
           style={{
             color: "#ffffff",
             fontFamily: "var(--font-display)",
-            fontSize: "6.7cqw",
+            fontSize: nameFontSize(card.player_name, hasFrontStats),
             fontWeight: 800,
-            lineHeight: 1.22,
+            lineHeight: 1.15,
             textTransform: "uppercase",
             letterSpacing: "0.02em",
-            padding: "0.25cqw 0",
+            padding: "0.2cqw 0",
           }}
         >
           {card.player_name || "Player"}
         </span>
+
+        {barSlots.length ? (
+          <div
+            className="flex shrink-0 items-center"
+            style={{
+              borderLeft: `1.5px solid ${accent}`,
+              paddingLeft: "2.2%",
+              maxWidth: "46%",
+            }}
+          >
+            <div
+              className="grid items-center gap-x-[0.6cqw]"
+              style={{ gridTemplateColumns: `repeat(${barSlots.length}, minmax(0, 1fr))` }}
+            >
+              {barSlots.map((slot) => (
+                <div key={slot.key || slot.label} className="min-w-0 text-center px-[0.3cqw]">
+                  <span
+                    className="block whitespace-nowrap"
+                    style={{
+                      color: accent,
+                      fontSize: "1.55cqw",
+                      fontWeight: 700,
+                      letterSpacing: "0.1em",
+                      lineHeight: 1.2,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    {slot.short || slot.label}
+                  </span>
+                  <span
+                    className="block whitespace-nowrap"
+                    style={{
+                      color: "#ffffff",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "2.9cqw",
+                      fontWeight: 800,
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {slot.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : rightDarkLine ? (
+          <span
+            className="shrink-0 whitespace-nowrap"
+            style={{
+              color: accent,
+              fontSize: "1.85cqw",
+              fontWeight: 800,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              lineHeight: 1.2,
+            }}
+          >
+            {rightDarkLine}
+          </span>
+        ) : null}
       </div>
 
-      {/* Z4 — High-contrast Position • Team • Class Year accent bar */}
+      {/* Z4 — Gold accent bar: left team/school + right position/class */}
       <div
-        className="absolute flex items-center"
+        className="absolute flex items-center justify-between gap-[1.5%]"
         style={{
           zIndex: 4,
-          left: "18.8%",
-          top: `${88.8 + shiftPct}%`,
-          width: "77.2%",
-          height: "4.6%",
+          left: TEXT_LEFT,
+          top: `${89.9 + shiftPct}%`,
+          width: "74.5%",
+          height: "4.2%",
+          paddingRight: "1.2%",
         }}
       >
         <span
-          className="block w-full whitespace-nowrap"
+          className="block min-w-0 flex-1 truncate whitespace-nowrap"
           style={{
             color: "#111216",
-            fontSize: "2.2cqw",
+            fontSize: subFontSize(teamLine),
             fontWeight: 800,
-            letterSpacing: "0.11em",
+            letterSpacing: "0.1em",
             textTransform: "uppercase",
-            lineHeight: 1.35,
-            padding: "0.2cqw 0",
+            lineHeight: 1.25,
           }}
         >
-          {subLine || "BIG WALNUT BALL CLUB"}
+          {teamLine}
         </span>
-      </div>
-
-      {/* Z4 — Optional 3 Front Key Stats tucked cleanly below the nameplate bar */}
-      {barSlots.length ? (
-        <div
-          className="absolute flex items-center"
-          style={{
-            zIndex: 4,
-            left: "23.2%",
-            top: "89.1%",
-            width: "73.4%",
-            height: "7.9%",
-            background: "rgba(12, 13, 18, 0.94)",
-            borderTop: `2px solid ${accent}`,
-            borderBottom: `1px solid ${accent}`,
-          }}
-        >
-          <div
-            className="grid w-full items-center px-[2%]"
-            style={{ gridTemplateColumns: `repeat(${barSlots.length}, minmax(0, 1fr))` }}
+        {rightGoldLine ? (
+          <span
+            className="shrink-0 whitespace-nowrap"
+            style={{
+              color: "#111216",
+              fontSize: "1.75cqw",
+              fontWeight: 800,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              lineHeight: 1.25,
+              opacity: 0.92,
+            }}
           >
-            {barSlots.map((slot) => (
-              <div key={slot.key || slot.label} className="min-w-0 text-center">
-                <span
-                  className="block whitespace-nowrap"
-                  style={{
-                    color: accent,
-                    fontSize: "1.85cqw",
-                    fontWeight: 700,
-                    letterSpacing: "0.12em",
-                    lineHeight: 1.3,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {slot.short || slot.label}
-                </span>
-                <span
-                  className="block whitespace-nowrap"
-                  style={{
-                    color: "#ffffff",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "3.6cqw",
-                    fontWeight: 800,
-                    lineHeight: 1.25,
-                  }}
-                >
-                  {slot.value}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
+            {rightGoldLine}
+          </span>
+        ) : null}
+      </div>
 
       {/* Z5 — optional Nano frameBreak image */}
       {theme.frameBreak ? (

@@ -78,13 +78,21 @@ export default function CardFrame({
   const id = `cf${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const style = (FRAME_STYLES[themeKey] || FRAME_STYLES.bw_signature)(accent, teamColor);
 
-  // When 3 front stats are toggled on, lift the slanted nameplate slightly so
-  // the stats bar tucks cleanly underneath inside the bottom frame.
-  const shift = hasFrontStats ? -54 : 0;
-  const plateTop = 852 + shift;
-  const plateBot = 934 + shift;
+  // Bottom nameplate sits fully inside the inner foil trim (x=32..718) with a
+  // slight left slant for authentic Topps geometry. When 3 front stats are on,
+  // lift the plate slightly so the stats band can tuck into the dark bar.
+  const shift = hasFrontStats ? -18 : 0;
+  const plateTop = 860 + shift;
+  const plateBot = 944 + shift;
   const barTop = plateBot;
-  const barBot = 978 + shift;
+  const barBot = 990 + shift;
+  // Soft left inset matching the safe crest margin (~42px / 5.6%)
+  const plateLeftTop = 42;
+  const plateLeftBot = 36;
+  const barLeftTop = 36;
+  const barLeftBot = 32;
+  const plateRight = 718;
+  const barRight = 718;
 
   return (
     <svg
@@ -147,26 +155,26 @@ export default function CardFrame({
       />
       <line x1="604" y1="54" x2="720" y2="54" stroke={`url(#${id}-foil)`} strokeOpacity="0.55" strokeWidth="1.5" />
 
-      {/* Bottom-Right slanted nameplate ribbon + accent bar */}
+      {/* Bottom nameplate ribbon + accent bar — fully inside the foil trim */}
       <polygon
-        points={`148,${plateTop} 732,${plateTop} 732,${plateBot} 126,${plateBot}`}
+        points={`${plateLeftTop},${plateTop} ${plateRight},${plateTop} ${plateRight},${plateBot} ${plateLeftBot},${plateBot}`}
         fill={`url(#${id}-plate)`}
       />
       <polygon
-        points={`148,${plateTop} 732,${plateTop} 732,${plateTop + 6} 145,${plateTop + 6}`}
+        points={`${plateLeftTop},${plateTop} ${plateRight},${plateTop} ${plateRight},${plateTop + 5} ${plateLeftTop + 1},${plateTop + 5}`}
         fill={`url(#${id}-foil)`}
       />
       <polygon
-        points={`142,${barTop} 732,${barTop} 732,${barBot} 122,${barBot}`}
+        points={`${barLeftTop},${barTop} ${barRight},${barTop} ${barRight},${barBot} ${barLeftBot},${barBot}`}
         fill={style.accentBar}
       />
-      <line x1="122" y1={barBot} x2="732" y2={barBot} stroke="rgba(0,0,0,0.35)" strokeWidth="2" />
+      <line x1={barLeftBot} y1={barBot} x2={barRight} y2={barBot} stroke="rgba(0,0,0,0.35)" strokeWidth="2" />
 
-      {/* Optional All-Star corner stars */}
+      {/* Optional All-Star corner stars — sit below the nameplate, inside the border */}
       {style.stars ? (
         <>
-          <g transform="translate(700, 1002)" fill={accent}><path d={STAR_PATH} /></g>
-          <g transform="translate(670, 1002) scale(0.75)" fill={accent}><path d={STAR_PATH} /></g>
+          <g transform="translate(700, 1008)" fill={accent}><path d={STAR_PATH} /></g>
+          <g transform="translate(670, 1008) scale(0.75)" fill={accent}><path d={STAR_PATH} /></g>
         </>
       ) : null}
     </svg>
