@@ -2,8 +2,10 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import CardTile from "@/components/cards/CardTile";
+import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
 import { inCareerOrder } from "@/lib/cardCollection";
 import { photosAllowed, tradingCardsAllowed } from "@/lib/playerVisibility";
+import { toLightboxPhoto } from "@/lib/photoTitle";
 import { BTN } from "@/lib/styles";
 
 const firstName = (name = "") => String(name).trim().split(/\s+/)[0] || "them";
@@ -24,6 +26,7 @@ export default function KidMemories({
 }) {
   const showPhotos = photosAllowed(player, { isStaff, isOwner });
   const showCards = tradingCardsAllowed(player, { isStaff, isOwner });
+  const lightbox = usePhotoLightbox();
   const strip = useMemo(
     () => tags.filter((t) => t.status === "approved" && t.image).slice(0, 10),
     [tags]
@@ -60,11 +63,13 @@ export default function KidMemories({
               </p>
             ) : strip.length ? (
               <div className="mt-6 -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-                {strip.map((tag) => (
-                  <Link
+                {strip.map((tag, index) => (
+                  <button
                     key={tag.id}
-                    to={`/players/${player.id}`}
-                    className="relative w-[132px] shrink-0 overflow-hidden bg-secondary sm:w-[152px]"
+                    type="button"
+                    onClick={() => lightbox.openAt(index)}
+                    className="relative w-[132px] shrink-0 overflow-hidden bg-secondary text-left sm:w-[152px]"
+                    aria-label="View full photo"
                   >
                     <div className="aspect-[4/5]">
                       <Image
@@ -74,7 +79,7 @@ export default function KidMemories({
                         className="h-full w-full object-cover"
                       />
                     </div>
-                  </Link>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -135,6 +140,19 @@ export default function KidMemories({
           </div>
         </div>
       </div>
+
+      <PhotoLightbox
+        open={lightbox.open}
+        index={lightbox.index}
+        onClose={lightbox.close}
+        onIndexChange={lightbox.setIndex}
+        photos={strip.map((tag) =>
+          toLightboxPhoto(tag, {
+            title: tag.media_title,
+            tag: player?.name || "Club photo",
+          })
+        )}
+      />
     </section>
   );
 }

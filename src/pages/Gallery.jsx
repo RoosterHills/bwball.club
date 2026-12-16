@@ -10,7 +10,9 @@ import AlbumStrip from "@/components/gallery/AlbumStrip";
 import AlbumManager from "@/components/gallery/AlbumManager";
 import PhotoTile from "@/components/gallery/PhotoTile";
 import OrganizePhotoDialog from "@/components/gallery/OrganizePhotoDialog";
+import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
 import { distinctTags, parseTags } from "@/lib/photoTags";
+import { toLightboxPhoto } from "@/lib/photoTitle";
 import { BTN, INPUT } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +33,7 @@ export default function Gallery() {
   const [organizeTarget, setOrganizeTarget] = useState(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const lightbox = usePhotoLightbox();
 
   const canManage = isAdmin || level === "coach" || level === "team_admin";
 
@@ -197,13 +200,14 @@ export default function Gallery() {
           <LoadingBlock label="Loading gallery" />
         ) : shown.length ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((asset) => (
+            {shown.map((asset, index) => (
               <PhotoTile
                 key={asset.id}
                 asset={asset}
                 playerTags={tagsByMedia[asset.id]}
                 canTag={isApproved}
                 canManage={canManage}
+                onOpen={() => lightbox.openAt(index)}
                 onTag={setTagTarget}
                 onOrganize={setOrganizeTarget}
                 onRemoved={reload}
@@ -262,6 +266,18 @@ export default function Gallery() {
           reloadAlbums();
           reload();
         }}
+      />
+
+      <PhotoLightbox
+        open={lightbox.open}
+        index={lightbox.index}
+        onClose={lightbox.close}
+        onIndexChange={lightbox.setIndex}
+        photos={shown.map((asset) =>
+          toLightboxPhoto(asset, {
+            tag: [asset.album_name, asset.gallery].filter(Boolean).join(" · "),
+          })
+        )}
       />
     </div>
   );

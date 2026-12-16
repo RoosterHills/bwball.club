@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { Image } from "@/components/ui/image";
 import { Share2 } from "lucide-react";
 import CardTile from "@/components/cards/CardTile";
+import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
 import { inCareerOrder } from "@/lib/cardCollection";
 import { useCardDeleteAccess } from "@/hooks/useCardDeleteAccess";
+import { toLightboxPhoto } from "@/lib/photoTitle";
 import { BTN } from "@/lib/styles";
 
 const firstName = (name = "") => String(name).trim().split(/\s+/)[0] || "this athlete";
@@ -25,6 +27,7 @@ export default function YearbookCardShowcase({
 }) {
   const { canDeleteCard } = useCardDeleteAccess();
   const [shareHint, setShareHint] = useState(false);
+  const lightbox = usePhotoLightbox();
 
   const featured = useMemo(() => {
     const ordered = inCareerOrder(cards);
@@ -119,10 +122,13 @@ export default function YearbookCardShowcase({
               />
             ) : strip.length ? (
               <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
-                {strip.map((tag) => (
-                  <figure
+                {strip.map((tag, index) => (
+                  <button
                     key={tag.id}
-                    className="relative w-[148px] shrink-0 overflow-hidden bg-secondary sm:w-[168px]"
+                    type="button"
+                    onClick={() => lightbox.openAt(index)}
+                    className="relative w-[148px] shrink-0 overflow-hidden bg-secondary text-left sm:w-[168px]"
+                    aria-label="View full photo"
                   >
                     <div className="aspect-[4/5] overflow-hidden">
                       <Image
@@ -133,11 +139,11 @@ export default function YearbookCardShowcase({
                       />
                     </div>
                     {(tag.season || tag.event_name) && (
-                      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/90 to-transparent px-2.5 pb-2.5 pt-8 text-[10px] uppercase tracking-[0.12em] text-primary-foreground/85">
+                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/90 to-transparent px-2.5 pb-2.5 pt-8 text-[10px] uppercase tracking-[0.12em] text-primary-foreground/85">
                         {[tag.event_name, tag.season].filter(Boolean).join(" · ")}
-                      </figcaption>
+                      </span>
                     )}
-                  </figure>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -170,6 +176,19 @@ export default function YearbookCardShowcase({
           </div>
         </div>
       </div>
+
+      <PhotoLightbox
+        open={lightbox.open}
+        index={lightbox.index}
+        onClose={lightbox.close}
+        onIndexChange={lightbox.setIndex}
+        photos={strip.map((tag) =>
+          toLightboxPhoto(tag, {
+            title: tag.media_title,
+            tag: [tag.event_name, tag.season].filter(Boolean).join(" · "),
+          })
+        )}
+      />
     </section>
   );
 }

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Lock, UserPlus } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import InviteDrawer from "@/components/onboarding/InviteDrawer";
+import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { stageOf } from "@/lib/playerStatus";
-import InviteDrawer from "@/components/onboarding/InviteDrawer";
+import { displayPhotoTitle, toLightboxPhoto } from "@/lib/photoTitle";
 import { BTN } from "@/lib/styles";
 
 export default function TeamPrivateSection({ team }) {
@@ -15,6 +17,7 @@ export default function TeamPrivateSection({ team }) {
   const { items: playersRaw } = useCollection("Player", "sort_order");
   const players = (playersRaw || []).filter((p) => p.allow_profile_visibility !== false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const lightbox = usePhotoLightbox();
 
   const teamSport = sports.find((s) => s.id === team.sport);
   const sportKey = String(teamSport?.slug || teamSport?.name || "")
@@ -52,6 +55,7 @@ export default function TeamPrivateSection({ team }) {
   const photos = media.filter(
     (asset) => !asset.archived && asset.image && asset.team === team.id && asset.privacy !== "public"
   );
+  const previewPhotos = photos.slice(0, 6);
   // A current roster is active athletes only; retired and alumni players keep
   // their records but never sit on an active team sheet.
   const roster = players.filter(
@@ -100,17 +104,23 @@ export default function TeamPrivateSection({ team }) {
 
       <div>
         <p className="eyebrow text-muted-foreground">Private gallery</p>
-        {photos.length ? (
+        {previewPhotos.length ? (
           <div className="mt-3 grid grid-cols-3 gap-2">
-            {photos.slice(0, 6).map((asset) => (
-              <span key={asset.id} className="block aspect-square overflow-hidden border border-border bg-card">
+            {previewPhotos.map((asset, index) => (
+              <button
+                key={asset.id}
+                type="button"
+                onClick={() => lightbox.openAt(index)}
+                className="block aspect-square overflow-hidden border border-border bg-card"
+                aria-label={`View ${displayPhotoTitle(asset.title, teamLabel || "Team photo")}`}
+              >
                 <Image
                   src={asset.image}
-                  alt={asset.title}
+                  alt={displayPhotoTitle(asset.title, teamLabel || "Team photo")}
                   fittingType="fill"
                   className="h-full w-full object-cover"
                 />
-              </span>
+              </button>
             ))}
           </div>
         ) : (
@@ -125,6 +135,16 @@ export default function TeamPrivateSection({ team }) {
         onOpenChange={setInviteOpen}
         defaultSports={[sportKey]}
         teamLabel={teamLabel}
+      />
+
+      <PhotoLightbox
+        open={lightbox.open}
+        index={lightbox.index}
+        onClose={lightbox.close}
+        onIndexChange={lightbox.setIndex}
+        photos={previewPhotos.map((asset) =>
+          toLightboxPhoto(asset, { tag: teamLabel || "Team gallery" })
+        )}
       />
     </div>
   );

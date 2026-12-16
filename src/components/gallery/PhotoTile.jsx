@@ -3,6 +3,7 @@ import { FolderOpen, Tag } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import RemovePhotoButton from "@/components/gallery/RemovePhotoButton";
 import { parseTags } from "@/lib/photoTags";
+import { displayPhotoTitle } from "@/lib/photoTitle";
 
 // One gallery photo: where it is filed, the tags it carries, the athletes on it,
 // and the actions the viewer is allowed to take.
@@ -11,6 +12,7 @@ export default function PhotoTile({
   playerTags = [],
   canTag,
   canManage,
+  onOpen,
   onTag,
   onOrganize,
   onRemoved,
@@ -20,20 +22,27 @@ export default function PhotoTile({
   const place = [asset.gallery, asset.event_name, asset.tournament, asset.location]
     .filter(Boolean)
     .join(" · ");
+  const fallback = asset.album_name || asset.gallery || place || "Club photo";
+  const title = displayPhotoTitle(asset.title, fallback);
 
   return (
     <figure className="lift overflow-hidden border border-border bg-card">
-      <div className="aspect-[4/3] overflow-hidden bg-secondary">
+      <button
+        type="button"
+        onClick={() => onOpen?.(asset)}
+        className="aspect-[4/3] w-full overflow-hidden bg-secondary text-left"
+        aria-label={`View ${title}`}
+      >
         <Image
           src={asset.image}
-          alt={asset.title}
+          alt={title}
           fittingType="fill"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]"
         />
-      </div>
+      </button>
       <figcaption className="p-4">
         <div className="flex items-start justify-between gap-2">
-          <p className="min-w-0 text-sm font-semibold leading-tight">{asset.title}</p>
+          <p className="min-w-0 text-sm font-semibold leading-tight">{title}</p>
           {asset.album_name ? (
             <span className="shrink-0 rounded-[3px] border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-accent">
               {asset.album_name}
@@ -97,7 +106,7 @@ export default function PhotoTile({
                 onClick={() => onTag(asset)}
                 className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-accent"
               >
-                <Tag className="h-3 w-3" /> I'm in this photo
+                <Tag className="h-3 w-3" /> I&apos;m in this photo
               </button>
             ) : null}
             {canManage ? <RemovePhotoButton asset={asset} onRemoved={onRemoved} /> : null}

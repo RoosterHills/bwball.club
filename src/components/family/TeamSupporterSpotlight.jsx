@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import KidNextUp from "@/components/family/KidNextUp";
+import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
+import { toLightboxPhoto } from "@/lib/photoTitle";
 import { teamPath, teamShortName, recordLine } from "@/lib/selectors";
 
 /**
@@ -17,10 +19,12 @@ export default function TeamSupporterSpotlight({
   photos = [],
   cards = [],
 }) {
+  const lightbox = usePhotoLightbox();
   if (!team) return null;
 
   const label = teamShortName(team);
   const hub = teamPath(team);
+  const previewPhotos = photos.filter((photo) => photo.image).slice(0, 6);
 
   return (
     <>
@@ -79,23 +83,23 @@ export default function TeamSupporterSpotlight({
               View and share what families and coaches have published — read-only for supporters.
             </p>
 
-            {photos.length ? (
+            {previewPhotos.length ? (
               <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                {photos.slice(0, 6).map((photo) => (
-                  <Link
+                {previewPhotos.map((photo, index) => (
+                  <button
                     key={photo.id}
-                    to="/gallery"
+                    type="button"
+                    onClick={() => lightbox.openAt(index)}
                     className="relative aspect-[3/4] overflow-hidden bg-secondary"
+                    aria-label="View full photo"
                   >
-                    {photo.image ? (
-                      <Image
-                        src={photo.image}
-                        alt=""
-                        fittingType="fill"
-                        className="h-full w-full object-cover object-top"
-                      />
-                    ) : null}
-                  </Link>
+                    <Image
+                      src={photo.image}
+                      alt=""
+                      fittingType="fill"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </button>
                 ))}
               </div>
             ) : null}
@@ -142,6 +146,16 @@ export default function TeamSupporterSpotlight({
           </div>
         </section>
       )}
+
+      <PhotoLightbox
+        open={lightbox.open}
+        index={lightbox.index}
+        onClose={lightbox.close}
+        onIndexChange={lightbox.setIndex}
+        photos={previewPhotos.map((photo) =>
+          toLightboxPhoto(photo, { tag: label || "Club photo" })
+        )}
+      />
     </>
   );
 }
