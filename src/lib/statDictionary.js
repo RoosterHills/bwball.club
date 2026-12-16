@@ -750,7 +750,7 @@ export const STAT_DICTIONARY = {
   risp: {
     code: "RISP",
     shortLabel: "RISP",
-    friendlyLabel: "Average with RISP",
+    friendlyLabel: "Average with Runners in Scoring Position",
     description: "Batting average with runners in scoring position.",
     sport: BB,
     category: "situational",
@@ -883,6 +883,137 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "advanced",
   },
+
+  // GameChanger patience columns. The importer stores the camelCased header
+  // (2S+3 → 2s3, PS/PA → psPa, <3 → 3). Look these up by that exact key.
+  ps: {
+    code: "PS",
+    shortLabel: "PS",
+    friendlyLabel: "Pitches Seen",
+    description: "Total pitches the batter saw.",
+    sport: BB,
+    category: "batting",
+  },
+  psPa: {
+    code: "PS/PA",
+    shortLabel: "PS/PA",
+    friendlyLabel: "Pitches per Plate Appearance",
+    description: "Average pitches the batter saw in each plate appearance.",
+    sport: BB,
+    category: "batting",
+  },
+  "2s3": {
+    code: "2S+3",
+    shortLabel: "2S+3",
+    friendlyLabel: "3+ Pitches After 2 Strikes",
+    description: "Plate appearances where the batter saw at least three more pitches after the count reached two strikes.",
+    sport: BB,
+    category: "batting",
+  },
+  "2s3Pct": {
+    code: "2S+3%",
+    shortLabel: "2S+3%",
+    friendlyLabel: "3+ Pitches After 2 Strikes %",
+    description: "Share of plate appearances with at least three pitches after two strikes.",
+    sport: BB,
+    category: "batting",
+  },
+  "6": {
+    code: "6+",
+    shortLabel: "6+",
+    friendlyLabel: "6+ Pitch Plate Appearances",
+    description: "Plate appearances that lasted six or more pitches.",
+    sport: BB,
+    category: "batting",
+  },
+  "6Pct": {
+    code: "6+%",
+    shortLabel: "6+%",
+    friendlyLabel: "6+ Pitch Plate Appearance %",
+    description: "Share of plate appearances that lasted six or more pitches.",
+    sport: BB,
+    category: "batting",
+  },
+  "3": {
+    code: "<3",
+    shortLabel: "<3",
+    friendlyLabel: "3-or-Fewer Pitch At-Bats",
+    description: "At-bats decided in three pitches or fewer.",
+    sport: BB,
+    category: "batting",
+  },
+  "3Pct": {
+    code: "<3%",
+    shortLabel: "<3%",
+    friendlyLabel: "3-or-Fewer Pitch At-Bat %",
+    description: "Share of at-bats decided in three pitches or fewer.",
+    sport: BB,
+    category: "batting",
+  },
+  bbK: {
+    code: "BB/K",
+    shortLabel: "BB/K",
+    friendlyLabel: "Walks per Strikeout",
+    description: "Walks divided by strikeouts.",
+    sport: BB,
+    category: "batting",
+  },
+  paBb: {
+    code: "PA/BB",
+    shortLabel: "PA/BB",
+    friendlyLabel: "Plate Appearances per Walk",
+    description: "Plate appearances it takes, on average, to draw a walk. Lower means more walks.",
+    sport: BB,
+    category: "batting",
+  },
+  abHr: {
+    code: "AB/HR",
+    shortLabel: "AB/HR",
+    friendlyLabel: "At-Bats per Home Run",
+    description: "At-bats it takes, on average, to hit a home run. Lower means more power.",
+    sport: BB,
+    category: "batting",
+  },
+  paGp: {
+    code: "PA/GP",
+    shortLabel: "PA/GP",
+    friendlyLabel: "Plate Appearances per Game",
+    description: "Average plate appearances per game played.",
+    sport: BB,
+    category: "batting",
+  },
+  abGp: {
+    code: "AB/GP",
+    shortLabel: "AB/GP",
+    friendlyLabel: "At-Bats per Game",
+    description: "Average at-bats per game played.",
+    sport: BB,
+    category: "batting",
+  },
+  hhb: {
+    code: "HHB",
+    shortLabel: "HHB",
+    friendlyLabel: "Hard-Hit Balls",
+    description: "Line drives and hard ground balls.",
+    sport: BB,
+    category: "batting",
+  },
+  ci: {
+    code: "CI",
+    shortLabel: "CI",
+    friendlyLabel: "Catcher's Interference",
+    description: "Times the batter reached because the catcher interfered.",
+    sport: BB,
+    category: "batting",
+  },
+  gitp: {
+    code: "GITP",
+    shortLabel: "GITP",
+    friendlyLabel: "Hit into Triple Play",
+    description: "Times the batter hit into a triple play. Lower is better.",
+    sport: BB,
+    category: "situational",
+  },
 };
 
 /**
@@ -920,6 +1051,38 @@ export const CODE_BY_CATEGORY = {
     "sb%": "sbPct",
     cs: "cs",
     pik: "pik",
+    ps: "ps",
+    pspa: "psPa",
+    "2s3": "2s3",
+    "2s+3": "2s3",
+    "2s3%": "2s3Pct",
+    "2s+3%": "2s3Pct",
+    "6": "6",
+    "6+": "6",
+    "6%": "6Pct",
+    "6+%": "6Pct",
+    "3": "3",
+    "<3": "3",
+    "3%": "3Pct",
+    "<3%": "3Pct",
+    bbk: "bbK",
+    "bb/k": "bbK",
+    pabb: "paBb",
+    "pa/bb": "paBb",
+    abhr: "abHr",
+    "ab/hr": "abHr",
+    pagp: "paGp",
+    "pa/gp": "paGp",
+    abgp: "abGp",
+    "ab/gp": "abGp",
+    hhb: "hhb",
+    ci: "ci",
+    gitp: "gitp",
+    barsp: "risp",
+    "ba/rsp": "risp",
+    flb: "flyBallPct",
+    "flb%": "flyBallPct",
+    "2outrbi": "twoOutRbi",
   },
   pitching: {
     ip: "ip",
@@ -1017,6 +1180,20 @@ const KEY_ALIASES = {
   "123inn": "innFielded",
   "12inn": "innFielded",
   "1inn": "innFielded",
+  "2s+3": "2s3",
+  "2s+3%": "2s3Pct",
+  "6+": "6",
+  "6+%": "6Pct",
+  "<3": "3",
+  "<3%": "3Pct",
+  "2outrbi": "twoOutRbi",
+  "2OutRbi": "twoOutRbi",
+  barsp: "risp",
+  baRsp: "risp",
+  barisp: "risp",
+  baRisp: "risp",
+  flbpct: "flyBallPct",
+  flbPct: "flyBallPct",
 };
 
 /** Uppercase GameChanger codes that are unique (no batting/pitching clash). */
@@ -1101,18 +1278,21 @@ const STAT_MAP_BY_CATEGORY_CODE = (() => {
   return map;
 })();
 
-/** Safe fallback for unknown keys — title-case whole tokens, never rewrite letters inside codes. */
+/**
+ * Fallback for a key the dictionary does not know.
+ * Split camelCase and snake_case only. Never pull a digit away from a letter —
+ * that is what turned the stored key 2s3 into the header "2 S 3".
+ */
 const humanizeKey = (key) => {
   const raw = String(key || "").trim();
   if (!raw) return "Statistic";
-  if (/^[A-Z0-9%/#]+$/.test(raw) && raw.length <= 6) return raw;
-  return raw
+  const words = raw
     .replace(/_/g, " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/([A-Za-z])(\d)/g, "$1 $2")
-    .replace(/(\d)([A-Za-z])/g, "$1 $2")
     .split(/\s+/)
-    .filter(Boolean)
+    .filter(Boolean);
+  if (words.length === 1 && words[0].length <= 8) return words[0].toUpperCase();
+  return words
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 };
