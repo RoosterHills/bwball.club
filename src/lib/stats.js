@@ -1,3 +1,5 @@
+import { formatStatLabel, getStatDef } from "./statDictionary";
+
 // Canonical statistic catalog. External exports use their own abbreviations, so
 // every import is translated into these keys before anything is stored.
 export const METRICS = [
@@ -211,12 +213,22 @@ export function applyStatLabelOverrides(rows = []) {
   labelOverrides = next;
 }
 
-// Admin name first, then the club catalog, then whatever the export called it.
+// Admin override first, then parent-friendly dictionary, then catalog, then raw key.
 export const labelFor = (key, fallback = "") =>
-  labelOverrides[key]?.label || METRIC_BY_KEY[key]?.label || fallback || key;
+  labelOverrides[key]?.label ||
+  getStatDef(key).friendlyLabel ||
+  METRIC_BY_KEY[key]?.label ||
+  fallback ||
+  key;
 
 export const shortFor = (key, fallback = "") =>
-  labelOverrides[key]?.short || METRIC_BY_KEY[key]?.short || fallback || key;
+  labelOverrides[key]?.short ||
+  getStatDef(key).shortLabel ||
+  METRIC_BY_KEY[key]?.short ||
+  fallback ||
+  key;
+
+export { formatStatLabel, getStatDef };
 
 export const categoryFor = (key) => METRIC_BY_KEY[key]?.category || "other";
 

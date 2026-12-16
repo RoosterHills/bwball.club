@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import StatTip from "@/components/stats/StatTip";
+import { formatStatLabel } from "@/lib/stats";
 import { CARD } from "@/lib/styles";
 
 const isRecordId = (id) => Boolean(id) && !/\s/.test(String(id));
@@ -7,7 +9,19 @@ export default function LeaderBoard({ board, note }) {
   return (
     <div className={CARD}>
       <div className="flex items-baseline justify-between gap-3 border-b border-border/70 px-4 py-2.5">
-        <h3 className="display text-base leading-none">{board.label}</h3>
+        <h3 className="display text-base leading-none">
+          {board.key ? (
+            <StatTip
+              statKey={board.key}
+              mode="friendly"
+              className="display text-base font-normal leading-none normal-case tracking-normal"
+            >
+              {formatStatLabel(board.key, "friendly")}
+            </StatTip>
+          ) : (
+            board.label
+          )}
+        </h3>
         <span className="eyebrow text-muted-foreground/70">
           {board.lowerIsBetter ? "Lower is better" : note || "All-time"}
         </span>

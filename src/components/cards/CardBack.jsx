@@ -8,6 +8,7 @@ import {
   seasonRows,
   slotValues,
 } from "@/lib/cardSeasonStats";
+import { formatStatLabel } from "@/lib/stats";
 import { useTeamCrest } from "@/lib/teamCrest";
 import TeamCrest from "./TeamCrest";
 
@@ -227,7 +228,7 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
                 className="text-center"
                 style={{ fontSize: "1.45cqw", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.35 }}
               >
-                {column.short}
+                {formatStatLabel(column.key, "short")}
               </span>
             ))}
           </div>

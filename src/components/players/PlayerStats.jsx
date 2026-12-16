@@ -1,3 +1,4 @@
+import StatTip from "@/components/stats/StatTip";
 import {
   buildCareer,
   categoryFor,
@@ -46,7 +47,11 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
             {career.map((entry) => (
               <div key={entry.key}>
                 <dt className="text-[10px] uppercase tracking-[0.1em] text-primary-foreground/60">
-                  {entry.label}
+                  <StatTip
+                    statKey={entry.key}
+                    mode="friendly"
+                    className="text-[10px] uppercase tracking-[0.1em] text-primary-foreground/60"
+                  />
                 </dt>
                 <dd className="num mt-1 text-lg font-semibold leading-none">{entry.formatted}</dd>
               </div>
@@ -92,11 +97,12 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
                         const rank = seasonRanks[entry.key];
                         return (
                           <div key={`${stat.id}-${entry.key}`}>
-                            <dt
-                              className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground"
-                              title={entry.source ? `Source column: ${entry.source}` : undefined}
-                            >
-                              {entry.label}
+                            <dt className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground">
+                              <StatTip
+                                statKey={entry.key}
+                                mode="friendly"
+                                className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground"
+                              />
                             </dt>
                             <dd className="num mt-1 text-lg font-semibold leading-none">
                               {formatMetricValue(entry)}

@@ -11,6 +11,7 @@ import {
   themeKeyFor,
 } from "@/lib/cardTemplates";
 import { badgeList, positionAbbr, statSlotsFor } from "@/lib/cardStats";
+import { formatStatLabel } from "@/lib/stats";
 import { useTeamCrest } from "@/lib/teamCrest";
 import baseballFieldBg from "@/assets/card-assets/baseball-field-bg.jpg";
 import CardFrame from "./CardFrame";
@@ -371,7 +372,7 @@ export default function CardFront({ card = {}, className = "" }) {
                       textTransform: "uppercase",
                     }}
                   >
-                    {slot.short || slot.label}
+                    {slot.key ? formatStatLabel(slot.key, "short") : slot.short || slot.label}
                   </span>
                   <span
                     className="block whitespace-nowrap"

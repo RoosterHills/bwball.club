@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { buildCareer, STAT_CATEGORIES } from "@/lib/stats";
+import StatTip from "@/components/stats/StatTip";
+import { buildCareer, formatStatLabel, STAT_CATEGORIES } from "@/lib/stats";
 import { BTN, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -87,8 +88,18 @@ export default function FavoriteStatsDialog({ open, onOpenChange, player, stats 
                         )}
                       >
                         <span className="min-w-0">
-                          <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                            {entry.metric?.short || entry.label}
+                          <span
+                            className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground"
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            <StatTip
+                              statKey={entry.key}
+                              mode="friendly"
+                              className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground"
+                            >
+                              {`${formatStatLabel(entry.key, "short")} · ${formatStatLabel(entry.key, "friendly")}`}
+                            </StatTip>
                           </span>
                           <span className="num mt-0.5 block text-sm font-semibold leading-none">
                             {entry.formatted}

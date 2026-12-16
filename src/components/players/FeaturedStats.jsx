@@ -1,3 +1,4 @@
+import StatTip from "@/components/stats/StatTip";
 import { buildCareer } from "@/lib/stats";
 
 export const favoriteKeys = (player) =>
@@ -24,7 +25,11 @@ export default function FeaturedStats({ player, stats = [] }) {
         {featured.map((entry) => (
           <div key={entry.key}>
             <p className="text-[9px] uppercase tracking-[0.12em] text-primary-foreground/55">
-              {entry.metric?.short || entry.label}
+              <StatTip
+                statKey={entry.key}
+                mode="short"
+                className="text-[9px] uppercase tracking-[0.12em] text-primary-foreground/55"
+              />
             </p>
             <p className="num mt-0.5 text-xl font-semibold leading-none">{entry.formatted}</p>
           </div>

@@ -1,4 +1,5 @@
 import { fmtDate } from "./format";
+import { formatStatLabel } from "./statDictionary";
 
 export const splitLines = (text) =>
   String(text || "")
@@ -18,7 +19,9 @@ export function statLines(metrics) {
 export const statLine = (metrics, count = 3) =>
   statLines(metrics)
     .slice(0, count)
-    .map((s) => (s.label ? `${s.label} ${s.value}` : s.value))
+    .map((s) =>
+      s.label ? `${formatStatLabel(s.label, "short")} ${s.value}` : s.value
+    )
     .join(" · ");
 
 const yearOf = (entry) => {

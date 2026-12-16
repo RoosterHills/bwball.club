@@ -76,8 +76,8 @@ export const slotFor = (career = [], key) => {
   if (!entry) return null;
   return {
     key,
-    short: entry.metric?.short || shortFor(key, entry.label),
-    label: entry.label || labelFor(key),
+    short: shortFor(key, entry.metric?.short || entry.label),
+    label: labelFor(key, entry.label),
     value: entry.formatted,
   };
 };

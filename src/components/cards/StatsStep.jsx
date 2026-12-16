@@ -1,6 +1,8 @@
 import { Loader2, Sparkles, X } from "lucide-react";
-import { BTN, LABEL } from "@/lib/styles";
+import StatTip from "@/components/stats/StatTip";
 import { slotFor } from "@/lib/cardStats";
+import { formatStatLabel } from "@/lib/stats";
+import { BTN, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const CHIP = "border px-2.5 py-1.5 text-left transition-colors";
@@ -139,7 +141,7 @@ export default function StatsStep({
                 {slot ? (
                   <>
                     <span className="block truncate text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
-                      {slot.short}
+                      {formatStatLabel(slot.key, "short")}
                     </span>
                     <span className="num mt-0.5 block truncate text-base font-semibold">{slot.value}</span>
                     <button
@@ -181,10 +183,23 @@ export default function StatsStep({
                   )}
                 >
                   <span className="flex items-center justify-between gap-1">
-                    <span className="truncate text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-                      {entry.metric?.short || entry.label}
+                    <span
+                      className="min-w-0 truncate text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => event.stopPropagation()}
+                    >
+                      <StatTip
+                        statKey={entry.key}
+                        mode="friendly"
+                        className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+                      >
+                        {formatStatLabel(entry.key, "short")}
+                      </StatTip>
                     </span>
                     {favorite ? <span className="text-[8px] uppercase text-accent">fav</span> : null}
+                  </span>
+                  <span className="block truncate text-[11px] leading-tight text-muted-foreground/80">
+                    {formatStatLabel(entry.key, "friendly")}
                   </span>
                   <span className="num block truncate text-sm font-semibold">{entry.formatted}</span>
                 </button>
