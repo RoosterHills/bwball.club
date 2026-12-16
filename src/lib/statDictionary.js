@@ -1,6 +1,10 @@
 /**
- * Parent-friendly labels and plain-English tips for every known statistic.
+ * Parent-friendly labels and tips for GameChanger + basketball stats.
  * Display only — importer keys and PlayerStat storage stay unchanged.
+ *
+ * Shared GameChanger codes (H, R, GP, SB, …) map to distinct storage keys by
+ * category. Prefer looking up by storage key; pass { category } when resolving
+ * a raw code from a CSV header or tip context.
  */
 
 const BOTH = "both";
@@ -10,17 +14,19 @@ const BK = "basketball";
 /** @typedef {"batting"|"pitching"|"fielding"|"running"|"situational"|"advanced"|"positional"|"scoring"|"shooting"|"defense"|"other"} StatCategory */
 
 /**
- * @type {Record<string, {
+ * @typedef {{
  *   code: string,
  *   shortLabel: string,
  *   friendlyLabel: string,
  *   description: string,
  *   sport: "baseball"|"basketball"|"both",
  *   category: StatCategory,
- * }>}
+ * }} StatDefBody
  */
+
+/** @type {Record<string, StatDefBody>} */
 export const STAT_DICTIONARY = {
-  // —— Basketball ——
+  // ── Basketball ──────────────────────────────────────────────────────────
   ppg: {
     code: "PPG",
     shortLabel: "PPG",
@@ -150,7 +156,31 @@ export const STAT_DICTIONARY = {
     category: "scoring",
   },
 
-  // —— Baseball batting ——
+  // ── Batting (GameChanger legend — 26) ───────────────────────────────────
+  gp: {
+    code: "GP",
+    shortLabel: "GP",
+    friendlyLabel: "Games Played",
+    description: "Games the athlete appeared in during the season.",
+    sport: BOTH,
+    category: "batting",
+  },
+  pa: {
+    code: "PA",
+    shortLabel: "PA",
+    friendlyLabel: "Plate Appearances",
+    description: "Every time the athlete completed a turn at the plate.",
+    sport: BB,
+    category: "batting",
+  },
+  ab: {
+    code: "AB",
+    shortLabel: "AB",
+    friendlyLabel: "At Bats",
+    description: "Official plate appearances that count toward batting average.",
+    sport: BB,
+    category: "batting",
+  },
   avg: {
     code: "AVG",
     shortLabel: "AVG",
@@ -167,35 +197,19 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "batting",
   },
+  ops: {
+    code: "OPS",
+    shortLabel: "OPS",
+    friendlyLabel: "On-Base + Slugging %",
+    description: "On-base percentage plus slugging percentage.",
+    sport: BB,
+    category: "batting",
+  },
   slg: {
     code: "SLG",
     shortLabel: "SLG",
     friendlyLabel: "Slugging Percentage",
     description: "Total bases per at-bat. Rewards extra-base hits.",
-    sport: BB,
-    category: "batting",
-  },
-  ops: {
-    code: "OPS",
-    shortLabel: "OPS",
-    friendlyLabel: "On-Base Plus Slugging",
-    description: "On-base percentage plus slugging. A quick read of overall offense.",
-    sport: BB,
-    category: "batting",
-  },
-  ab: {
-    code: "AB",
-    shortLabel: "AB",
-    friendlyLabel: "At-Bats",
-    description: "Official plate appearances that count toward batting average.",
-    sport: BB,
-    category: "batting",
-  },
-  pa: {
-    code: "PA",
-    shortLabel: "PA",
-    friendlyLabel: "Plate Appearances",
-    description: "Every time the athlete completed a turn at the plate.",
     sport: BB,
     category: "batting",
   },
@@ -259,7 +273,7 @@ export const STAT_DICTIONARY = {
     code: "BB",
     shortLabel: "BB",
     friendlyLabel: "Walks",
-    description: "Times the athlete reached base on balls (four balls).",
+    description: "Base on balls (walks).",
     sport: BB,
     category: "batting",
   },
@@ -271,11 +285,27 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "batting",
   },
+  kLooking: {
+    code: "K-L",
+    shortLabel: "K-L",
+    friendlyLabel: "Strikeouts Looking",
+    description: "Strikeouts where the athlete did not swing at strike three.",
+    sport: BB,
+    category: "batting",
+  },
   hbp: {
     code: "HBP",
     shortLabel: "HBP",
-    friendlyLabel: "Hit By Pitch",
+    friendlyLabel: "Hit by Pitch",
     description: "Times the athlete was hit by a pitch and awarded first base.",
+    sport: BB,
+    category: "batting",
+  },
+  sac: {
+    code: "SAC",
+    shortLabel: "SAC",
+    friendlyLabel: "Sacrifice Hits & Bunts",
+    description: "Sacrifice hits and bunts that advanced a runner.",
     sport: BB,
     category: "batting",
   },
@@ -287,14 +317,388 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "batting",
   },
-  sh: {
-    code: "SH",
-    shortLabel: "SH",
-    friendlyLabel: "Sacrifice Bunts",
-    description: "Bunts that advanced a runner while the batter was put out.",
+  roe: {
+    code: "ROE",
+    shortLabel: "ROE",
+    friendlyLabel: "Reached on Error",
+    description: "Times the athlete reached base because of a defensive error.",
     sport: BB,
     category: "batting",
   },
+  fc: {
+    code: "FC",
+    shortLabel: "FC",
+    friendlyLabel: "Fielder's Choice",
+    description: "Hit into fielder's choice.",
+    sport: BB,
+    category: "batting",
+  },
+  sb: {
+    code: "SB",
+    shortLabel: "SB",
+    friendlyLabel: "Stolen Bases",
+    description: "Bases taken by advancing while the ball was live, without a hit.",
+    sport: BB,
+    category: "running",
+  },
+  sbPct: {
+    code: "SB%",
+    shortLabel: "SB%",
+    friendlyLabel: "Stolen Base %",
+    description: "Stolen base percentage.",
+    sport: BB,
+    category: "running",
+  },
+  cs: {
+    code: "CS",
+    shortLabel: "CS",
+    friendlyLabel: "Caught Stealing",
+    description: "Times thrown out while trying to steal. Lower is better.",
+    sport: BB,
+    category: "running",
+  },
+  pik: {
+    code: "PIK",
+    shortLabel: "PIK",
+    friendlyLabel: "Picked Off",
+    description: "Times caught off base by a pickoff throw. Lower is better.",
+    sport: BB,
+    category: "running",
+  },
+
+  // ── Pitching (GameChanger legend — 34) ──────────────────────────────────
+  ip: {
+    code: "IP",
+    shortLabel: "IP",
+    friendlyLabel: "Innings Pitched",
+    description: "Innings completed as a pitcher (.1 = one out, .2 = two outs).",
+    sport: BB,
+    category: "pitching",
+  },
+  app: {
+    code: "GP",
+    shortLabel: "GP",
+    friendlyLabel: "Games Pitched",
+    description: "Games the athlete appeared as a pitcher.",
+    sport: BB,
+    category: "pitching",
+  },
+  gs: {
+    code: "GS",
+    shortLabel: "GS",
+    friendlyLabel: "Games Started",
+    description: "Games the athlete started as the pitcher.",
+    sport: BB,
+    category: "pitching",
+  },
+  bf: {
+    code: "BF",
+    shortLabel: "BF",
+    friendlyLabel: "Total Batters Faced",
+    description: "Total hitters this pitcher faced.",
+    sport: BB,
+    category: "pitching",
+  },
+  pitches: {
+    code: "#P",
+    shortLabel: "#P",
+    friendlyLabel: "Total Pitches",
+    description: "Pitches thrown during the season.",
+    sport: BB,
+    category: "pitching",
+  },
+  w: {
+    code: "W",
+    shortLabel: "W",
+    friendlyLabel: "Wins",
+    description: "Games credited as a win for this pitcher.",
+    sport: BB,
+    category: "pitching",
+  },
+  l: {
+    code: "L",
+    shortLabel: "L",
+    friendlyLabel: "Losses",
+    description: "Games credited as a loss for this pitcher.",
+    sport: BB,
+    category: "pitching",
+  },
+  sv: {
+    code: "SV",
+    shortLabel: "SV",
+    friendlyLabel: "Saves",
+    description: "Games finished under save rules while protecting a lead.",
+    sport: BB,
+    category: "pitching",
+  },
+  svo: {
+    code: "SVO",
+    shortLabel: "SVO",
+    friendlyLabel: "Save Opportunities",
+    description: "Games entered in a save situation.",
+    sport: BB,
+    category: "pitching",
+  },
+  bs: {
+    code: "BS",
+    shortLabel: "BS",
+    friendlyLabel: "Blown Saves",
+    description: "Save chances where the lead was lost. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  svPct: {
+    code: "SV%",
+    shortLabel: "SV%",
+    friendlyLabel: "Save Percentage",
+    description: "Saves divided by save opportunities.",
+    sport: BB,
+    category: "pitching",
+  },
+  hitsAllowed: {
+    code: "H",
+    shortLabel: "H",
+    friendlyLabel: "Hits Allowed",
+    description: "Hits given up while pitching. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  runsAllowed: {
+    code: "R",
+    shortLabel: "R",
+    friendlyLabel: "Runs Allowed",
+    description: "Total runs scored against this pitcher. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  er: {
+    code: "ER",
+    shortLabel: "ER",
+    friendlyLabel: "Earned Runs Allowed",
+    description: "Runs charged to the pitcher that were not due to errors. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  walksAllowed: {
+    code: "BB",
+    shortLabel: "BB",
+    friendlyLabel: "Walks Allowed",
+    description: "Base on balls (walks) allowed while pitching. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  k: {
+    code: "SO",
+    shortLabel: "SO",
+    friendlyLabel: "Strikeouts",
+    description: "Batters retired on strikes while pitching.",
+    sport: BB,
+    category: "pitching",
+  },
+  kLookingP: {
+    code: "K-L",
+    shortLabel: "K-L",
+    friendlyLabel: "Strikeouts Looking",
+    description: "Called third strikes thrown by this pitcher.",
+    sport: BB,
+    category: "pitching",
+  },
+  hitBatters: {
+    code: "HBP",
+    shortLabel: "HBP",
+    friendlyLabel: "Hit Batters",
+    description: "Batters hit by a pitch. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  era: {
+    code: "ERA",
+    shortLabel: "ERA",
+    friendlyLabel: "Earned Run Average",
+    description: "Earned runs allowed per nine innings. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  whip: {
+    code: "WHIP",
+    shortLabel: "WHIP",
+    friendlyLabel: "WHIP",
+    description: "Walks plus hits per innings pitched. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  lob: {
+    code: "LOB",
+    shortLabel: "LOB",
+    friendlyLabel: "Runners Left on Base",
+    description: "Runners left stranded while this pitcher was on the mound.",
+    sport: BB,
+    category: "pitching",
+  },
+  bk: {
+    code: "BK",
+    shortLabel: "BK",
+    friendlyLabel: "Balks",
+    description: "Illegal pitcher moves that advance runners. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  pikP: {
+    code: "PIK",
+    shortLabel: "PIK",
+    friendlyLabel: "Runners Picked Off",
+    description: "Runners picked off base by this pitcher.",
+    sport: BB,
+    category: "pitching",
+  },
+  csField: {
+    code: "CS",
+    shortLabel: "CS",
+    friendlyLabel: "Runners Caught Stealing",
+    description: "Runners thrown out attempting to steal (pitching/fielding).",
+    sport: BB,
+    category: "fielding",
+  },
+  sba: {
+    code: "SB",
+    shortLabel: "SB",
+    friendlyLabel: "Stolen Bases Allowed",
+    description: "Steals that succeeded against this pitcher or catcher. Lower is better.",
+    sport: BB,
+    category: "fielding",
+  },
+  sbaPct: {
+    code: "SB%",
+    shortLabel: "SB%",
+    friendlyLabel: "Stolen Bases Allowed %",
+    description: "Stolen bases allowed percentage. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  wp: {
+    code: "WP",
+    shortLabel: "WP",
+    friendlyLabel: "Wild Pitches",
+    description: "Pitches the catcher could not handle that advanced runners. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  baa: {
+    code: "BAA",
+    shortLabel: "BAA",
+    friendlyLabel: "Opponent Batting Avg",
+    description: "Opponent batting average. Lower is better.",
+    sport: BB,
+    category: "pitching",
+  },
+  mphFb: {
+    code: "MPHFB",
+    shortLabel: "MPHFB",
+    friendlyLabel: "Fastball Avg Velocity",
+    description: "Fastball average velocity in miles per hour.",
+    sport: BB,
+    category: "pitching",
+  },
+  mphCt: {
+    code: "MPHCT",
+    shortLabel: "MPHCT",
+    friendlyLabel: "Cutter Avg Velocity",
+    description: "Cutter average velocity in miles per hour.",
+    sport: BB,
+    category: "pitching",
+  },
+  mphCb: {
+    code: "MPHCB",
+    shortLabel: "MPHCB",
+    friendlyLabel: "Curveball Avg Velocity",
+    description: "Curveball average velocity in miles per hour.",
+    sport: BB,
+    category: "pitching",
+  },
+  mphSl: {
+    code: "MPHSL",
+    shortLabel: "MPHSL",
+    friendlyLabel: "Slider Avg Velocity",
+    description: "Slider average velocity in miles per hour.",
+    sport: BB,
+    category: "pitching",
+  },
+  mphCh: {
+    code: "MPHCH",
+    shortLabel: "MPHCH",
+    friendlyLabel: "Changeup Avg Velocity",
+    description: "Changeup average velocity in miles per hour.",
+    sport: BB,
+    category: "pitching",
+  },
+  mphOs: {
+    code: "MPHOS",
+    shortLabel: "MPHOS",
+    friendlyLabel: "Offspeed Avg Velocity",
+    description: "Offspeed average velocity in miles per hour.",
+    sport: BB,
+    category: "pitching",
+  },
+
+  // ── Fielding (GameChanger legend — 7) ───────────────────────────────────
+  tc: {
+    code: "TC",
+    shortLabel: "TC",
+    friendlyLabel: "Total Chances",
+    description: "Putouts + assists + errors — every chance to make a play.",
+    sport: BB,
+    category: "fielding",
+  },
+  a: {
+    code: "A",
+    shortLabel: "A",
+    friendlyLabel: "Assists",
+    description: "Throws that helped put a runner out.",
+    sport: BB,
+    category: "fielding",
+  },
+  po: {
+    code: "PO",
+    shortLabel: "PO",
+    friendlyLabel: "Putouts",
+    description: "Times the athlete recorded the out (catch, tag, or force).",
+    sport: BB,
+    category: "fielding",
+  },
+  fpct: {
+    code: "FPCT",
+    shortLabel: "FPCT",
+    friendlyLabel: "Fielding Percentage",
+    description: "Successful plays divided by total chances. Closer to 1.000 is better.",
+    sport: BB,
+    category: "fielding",
+  },
+  e: {
+    code: "E",
+    shortLabel: "E",
+    friendlyLabel: "Errors",
+    description: "Fielding mistakes charged against the athlete. Lower is better.",
+    sport: BB,
+    category: "fielding",
+  },
+  dp: {
+    code: "DP",
+    shortLabel: "DP",
+    friendlyLabel: "Double Plays",
+    description: "Times involved in turning two outs on one play.",
+    sport: BB,
+    category: "fielding",
+  },
+  tp: {
+    code: "TP",
+    shortLabel: "TP",
+    friendlyLabel: "Triple Plays",
+    description: "Times involved in turning three outs on one play.",
+    sport: BB,
+    category: "fielding",
+  },
+
+  // ── Extra baseball (kept for older imports) ─────────────────────────────
   tb: {
     code: "TB",
     shortLabel: "TB",
@@ -311,63 +715,19 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "batting",
   },
-  gp: {
-    code: "GP",
-    shortLabel: "GP",
-    friendlyLabel: "Games Played",
-    description: "Games the athlete appeared in during the season.",
-    sport: BOTH,
-    category: "batting",
-  },
-  gs: {
-    code: "GS",
-    shortLabel: "GS",
-    friendlyLabel: "Games Started",
-    description: "Games the athlete was in the starting lineup.",
-    sport: BOTH,
-    category: "batting",
-  },
-
-  // —— Baseball running ——
-  sb: {
-    code: "SB",
-    shortLabel: "SB",
-    friendlyLabel: "Stolen Bases",
-    description: "Bases taken by advancing while the ball was live, without a hit.",
+  gidp: {
+    code: "GIDP",
+    shortLabel: "GIDP",
+    friendlyLabel: "Grounded Into Double Play",
+    description: "Times a ground ball started a double play. Lower is better.",
     sport: BB,
-    category: "running",
+    category: "situational",
   },
-  cs: {
-    code: "CS",
-    shortLabel: "CS",
-    friendlyLabel: "Caught Stealing",
-    description: "Times thrown out while trying to steal. Lower is better.",
-    sport: BB,
-    category: "running",
-  },
-  sbPct: {
-    code: "SB%",
-    shortLabel: "SB%",
-    friendlyLabel: "Stolen Base %",
-    description: "Successful steals divided by steal attempts.",
-    sport: BB,
-    category: "running",
-  },
-  pik: {
-    code: "PIK",
-    shortLabel: "PIK",
-    friendlyLabel: "Picked Off",
-    description: "Times caught off base by a pickoff throw. Lower is better.",
-    sport: BB,
-    category: "running",
-  },
-
-  // —— Baseball situational ——
   qab: {
     code: "QAB",
     shortLabel: "QAB",
     friendlyLabel: "Quality At-Bats",
-    description: "Plate appearances that met the team’s “quality” standard (long battle, hard contact, etc.).",
+    description: "Plate appearances that met the team’s quality standard.",
     sport: BB,
     category: "situational",
   },
@@ -379,30 +739,6 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "situational",
   },
-  lobBat: {
-    code: "LOB",
-    shortLabel: "LOB",
-    friendlyLabel: "Runners Left On Base",
-    description: "Runners still on base when the inning ended after this athlete’s turn.",
-    sport: BB,
-    category: "situational",
-  },
-  ci: {
-    code: "CI",
-    shortLabel: "CI",
-    friendlyLabel: "Catcher’s Interference",
-    description: "Times awarded first base because the catcher interfered.",
-    sport: BB,
-    category: "situational",
-  },
-  gidp: {
-    code: "GIDP",
-    shortLabel: "GIDP",
-    friendlyLabel: "Grounded Into Double Play",
-    description: "Times a ground ball started a double play. Lower is better.",
-    sport: BB,
-    category: "situational",
-  },
   babip: {
     code: "BABIP",
     shortLabel: "BABIP",
@@ -411,55 +747,93 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "advanced",
   },
-
-  // —— Baseball contact detail ——
-  ps: {
-    code: "PS",
-    shortLabel: "PS",
-    friendlyLabel: "Pitches Seen",
-    description: "Total pitches faced at the plate.",
+  risp: {
+    code: "RISP",
+    shortLabel: "RISP",
+    friendlyLabel: "Average with RISP",
+    description: "Batting average with runners in scoring position.",
     sport: BB,
-    category: "batting",
+    category: "situational",
   },
-  psPa: {
-    code: "P/PA",
-    shortLabel: "P/PA",
-    friendlyLabel: "Pitches Per Plate Appearance",
-    description: "Average pitches seen each time at the plate.",
+  twoOutRbi: {
+    code: "2OUT RBI",
+    shortLabel: "2OUT RBI",
+    friendlyLabel: "Two-Out RBI",
+    description: "Runs batted in with two outs.",
     sport: BB,
-    category: "batting",
+    category: "situational",
   },
-  twoS: {
-    code: "2S+",
-    shortLabel: "2S+",
-    friendlyLabel: "Two-Strike Counts",
-    description: "Times the athlete reached a two-strike count.",
+  hld: {
+    code: "HLD",
+    shortLabel: "HLD",
+    friendlyLabel: "Holds",
+    description: "Relief appearances that protected a lead without finishing the game.",
     sport: BB,
-    category: "batting",
+    category: "pitching",
   },
-  twoSPlus: {
-    code: "2S+",
-    shortLabel: "2S+",
-    friendlyLabel: "Two-Strike Counts",
-    description: "Times the athlete reached a two-strike count.",
+  cg: {
+    code: "CG",
+    shortLabel: "CG",
+    friendlyLabel: "Complete Games",
+    description: "Games pitched from start to finish by this pitcher.",
     sport: BB,
-    category: "batting",
+    category: "pitching",
   },
-  sixPlus: {
-    code: "6+",
-    shortLabel: "6+",
-    friendlyLabel: "Six+ Pitch Appearances",
-    description: "Plate appearances that lasted six or more pitches.",
+  strikes: {
+    code: "S",
+    shortLabel: "S",
+    friendlyLabel: "Strikes Thrown",
+    description: "Pitches counted as strikes.",
     sport: BB,
-    category: "batting",
+    category: "pitching",
   },
-  hh: {
-    code: "HH",
-    shortLabel: "HH",
-    friendlyLabel: "Hard Hits",
-    description: "Balls put in play with hard contact.",
+  strikePct: {
+    code: "STRIKE%",
+    shortLabel: "STR%",
+    friendlyLabel: "Strike %",
+    description: "Percentage of pitches that were strikes.",
+    sport: BB,
+    category: "pitching",
+  },
+  k9: {
+    code: "K/9",
+    shortLabel: "K/9",
+    friendlyLabel: "Strikeouts Per Nine",
+    description: "Strikeouts scaled to a nine-inning game.",
     sport: BB,
     category: "advanced",
+  },
+  bb9: {
+    code: "BB/9",
+    shortLabel: "BB/9",
+    friendlyLabel: "Walks Per Nine",
+    description: "Walks allowed scaled to a nine-inning game. Lower is better.",
+    sport: BB,
+    category: "advanced",
+  },
+  fip: {
+    code: "FIP",
+    shortLabel: "FIP",
+    friendlyLabel: "Fielding Independent Pitching",
+    description: "ERA-like number based on strikeouts, walks, HBP, and home runs. Lower is better.",
+    sport: BB,
+    category: "advanced",
+  },
+  pb: {
+    code: "PB",
+    shortLabel: "PB",
+    friendlyLabel: "Passed Balls",
+    description: "Catcher misses that advanced runners. Lower is better.",
+    sport: BB,
+    category: "fielding",
+  },
+  innFielded: {
+    code: "INN",
+    shortLabel: "INN",
+    friendlyLabel: "Innings in the Field",
+    description: "Innings played on defense.",
+    sport: BB,
+    category: "positional",
   },
   hardHitPct: {
     code: "HARD%",
@@ -509,576 +883,127 @@ export const STAT_DICTIONARY = {
     sport: BB,
     category: "advanced",
   },
-  kLooking: {
-    code: "K-L",
-    shortLabel: "K-L",
-    friendlyLabel: "Strikeouts Looking",
-    description: "Strikeouts where the athlete did not swing at strike three.",
-    sport: BB,
-    category: "batting",
-  },
-  kSwinging: {
-    code: "K-S",
-    shortLabel: "K-S",
-    friendlyLabel: "Strikeouts Swinging",
-    description: "Strikeouts where the athlete swung and missed at strike three.",
-    sport: BB,
-    category: "batting",
-  },
+};
 
-  // —— Baseball pitching ——
-  era: {
-    code: "ERA",
-    shortLabel: "ERA",
-    friendlyLabel: "Earned Run Average",
-    description: "Earned runs allowed per nine innings. Lower is better.",
-    sport: BB,
-    category: "pitching",
+/**
+ * Raw GameChanger / display codes → storage key, by category.
+ * Mirrors src/lib/gamechanger.js FIELD_ALIASES for display-only resolution.
+ */
+export const CODE_BY_CATEGORY = {
+  batting: {
+    gp: "gp",
+    pa: "pa",
+    ab: "ab",
+    avg: "avg",
+    obp: "obp",
+    ops: "ops",
+    slg: "slg",
+    h: "h",
+    "1b": "1b",
+    "2b": "2b",
+    "3b": "3b",
+    hr: "hr",
+    rbi: "rbi",
+    r: "r",
+    bb: "bb",
+    so: "so",
+    k: "so",
+    "k-l": "kLooking",
+    kl: "kLooking",
+    hbp: "hbp",
+    sac: "sac",
+    sh: "sac",
+    sf: "sf",
+    roe: "roe",
+    fc: "fc",
+    sb: "sb",
+    "sb%": "sbPct",
+    cs: "cs",
+    pik: "pik",
   },
-  w: {
-    code: "W",
-    shortLabel: "W",
-    friendlyLabel: "Wins",
-    description: "Games credited as a win for this pitcher.",
-    sport: BB,
-    category: "pitching",
+  pitching: {
+    ip: "ip",
+    gp: "app",
+    g: "app",
+    app: "app",
+    gs: "gs",
+    bf: "bf",
+    "#p": "pitches",
+    pitches: "pitches",
+    p: "pitches",
+    w: "w",
+    l: "l",
+    sv: "sv",
+    svo: "svo",
+    bs: "bs",
+    "sv%": "svPct",
+    h: "hitsAllowed",
+    r: "runsAllowed",
+    er: "er",
+    bb: "walksAllowed",
+    so: "k",
+    k: "k",
+    "k-l": "kLookingP",
+    kl: "kLookingP",
+    hbp: "hitBatters",
+    era: "era",
+    whip: "whip",
+    lob: "lob",
+    bk: "bk",
+    pik: "pikP",
+    cs: "csField",
+    sb: "sba",
+    "sb%": "sbaPct",
+    wp: "wp",
+    baa: "baa",
+    mphfb: "mphFb",
+    mphct: "mphCt",
+    mphcb: "mphCb",
+    mphsl: "mphSl",
+    mphch: "mphCh",
+    mphos: "mphOs",
   },
-  l: {
-    code: "L",
-    shortLabel: "L",
-    friendlyLabel: "Losses",
-    description: "Games credited as a loss for this pitcher.",
-    sport: BB,
-    category: "pitching",
+  fielding: {
+    tc: "tc",
+    a: "a",
+    po: "po",
+    fpct: "fpct",
+    "f%": "fpct",
+    "fld%": "fpct",
+    e: "e",
+    dp: "dp",
+    tp: "tp",
+    sb: "sba",
+    sba: "sba",
+    cs: "csField",
   },
-  sv: {
-    code: "SV",
-    shortLabel: "SV",
-    friendlyLabel: "Saves",
-    description: "Games finished under save rules while protecting a lead.",
-    sport: BB,
-    category: "pitching",
-  },
-  ip: {
-    code: "IP",
-    shortLabel: "IP",
-    friendlyLabel: "Innings Pitched",
-    description: "Innings completed as a pitcher (.1 = one out, .2 = two outs).",
-    sport: BB,
-    category: "pitching",
-  },
-  k: {
-    code: "K",
-    shortLabel: "K",
-    friendlyLabel: "Strikeouts (Pitching)",
-    description: "Batters retired on strikes while pitching.",
-    sport: BB,
-    category: "pitching",
-  },
-  whip: {
-    code: "WHIP",
-    shortLabel: "WHIP",
-    friendlyLabel: "Walks + Hits Per Inning",
-    description: "Walks and hits allowed per inning pitched. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  bbP: {
-    code: "BB",
-    shortLabel: "BB",
-    friendlyLabel: "Walks Allowed",
-    description: "Batters walked while pitching. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  hP: {
-    code: "H",
-    shortLabel: "H",
-    friendlyLabel: "Hits Allowed",
-    description: "Hits given up while pitching. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  rP: {
-    code: "R",
-    shortLabel: "R",
-    friendlyLabel: "Runs Allowed",
-    description: "Total runs scored against this pitcher. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  er: {
-    code: "ER",
-    shortLabel: "ER",
-    friendlyLabel: "Earned Runs",
-    description: "Runs charged to the pitcher that were not due to errors. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  hrP: {
-    code: "HR",
-    shortLabel: "HR",
-    friendlyLabel: "Home Runs Allowed",
-    description: "Home runs given up while pitching. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  bs: {
-    code: "BS",
-    shortLabel: "BS",
-    friendlyLabel: "Blown Saves",
-    description: "Save chances where the lead was lost. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  hld: {
-    code: "HLD",
-    shortLabel: "HLD",
-    friendlyLabel: "Holds",
-    description: "Relief appearances that protected a lead without finishing the game.",
-    sport: BB,
-    category: "pitching",
-  },
-  cg: {
-    code: "CG",
-    shortLabel: "CG",
-    friendlyLabel: "Complete Games",
-    description: "Games pitched from start to finish by this pitcher.",
-    sport: BB,
-    category: "pitching",
-  },
-  pitches: {
-    code: "#P",
-    shortLabel: "#P",
-    friendlyLabel: "Total Pitches",
-    description: "Pitches thrown during the season.",
-    sport: BB,
-    category: "pitching",
-  },
-  strikes: {
-    code: "S",
-    shortLabel: "S",
-    friendlyLabel: "Strikes Thrown",
-    description: "Pitches counted as strikes.",
-    sport: BB,
-    category: "pitching",
-  },
-  strikePct: {
-    code: "STRIKE%",
-    shortLabel: "STR%",
-    friendlyLabel: "Strike %",
-    description: "Percentage of pitches that were strikes.",
-    sport: BB,
-    category: "pitching",
-  },
-  k9: {
-    code: "K/9",
-    shortLabel: "K/9",
-    friendlyLabel: "Strikeouts Per Nine",
-    description: "Strikeouts scaled to a nine-inning game.",
-    sport: BB,
-    category: "advanced",
-  },
-  bb9: {
-    code: "BB/9",
-    shortLabel: "BB/9",
-    friendlyLabel: "Walks Per Nine",
-    description: "Walks allowed scaled to a nine-inning game. Lower is better.",
-    sport: BB,
-    category: "advanced",
-  },
-  baa: {
-    code: "BAA",
-    shortLabel: "BAA",
-    friendlyLabel: "Opponent Batting Average",
-    description: "Batting average of hitters against this pitcher. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  fip: {
-    code: "FIP",
-    shortLabel: "FIP",
-    friendlyLabel: "Fielding Independent Pitching",
-    description: "ERA-like number based only on strikeouts, walks, HBP, and home runs. Lower is better.",
-    sport: BB,
-    category: "advanced",
-  },
-  bf: {
-    code: "BF",
-    shortLabel: "BF",
-    friendlyLabel: "Batters Faced",
-    description: "Total hitters this pitcher faced.",
-    sport: BB,
-    category: "pitching",
-  },
-  svo: {
-    code: "SVO",
-    shortLabel: "SVO",
-    friendlyLabel: "Save Opportunities",
-    description: "Games entered in a save situation.",
-    sport: BB,
-    category: "pitching",
-  },
-  svPct: {
-    code: "SV%",
-    shortLabel: "SV%",
-    friendlyLabel: "Save %",
-    description: "Saves divided by save opportunities.",
-    sport: BB,
-    category: "pitching",
-  },
-  hitBatters: {
-    code: "HBP",
-    shortLabel: "HBP",
-    friendlyLabel: "Hit Batters",
-    description: "Batters hit by a pitch. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  lob: {
-    code: "LOB",
-    shortLabel: "LOB",
-    friendlyLabel: "Runners Left On Base (Pitching)",
-    description: "Runners left stranded while this pitcher was on the mound.",
-    sport: BB,
-    category: "pitching",
-  },
-  bk: {
-    code: "BK",
-    shortLabel: "BK",
-    friendlyLabel: "Balks",
-    description: "Illegal pitcher moves that advance runners. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  pikP: {
-    code: "PIK",
-    shortLabel: "PIK",
-    friendlyLabel: "Pickoffs",
-    description: "Runners picked off base by this pitcher.",
-    sport: BB,
-    category: "pitching",
-  },
-  sbaPct: {
-    code: "SB%",
-    shortLabel: "SB%",
-    friendlyLabel: "Stolen Base % Allowed",
-    description: "Share of steal attempts that succeeded against this pitcher. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  wp: {
-    code: "WP",
-    shortLabel: "WP",
-    friendlyLabel: "Wild Pitches",
-    description: "Pitches the catcher could not handle that advanced runners. Lower is better.",
-    sport: BB,
-    category: "pitching",
-  },
-  kLookingP: {
-    code: "K-L",
-    shortLabel: "K-L",
-    friendlyLabel: "Strikeouts Looking (Pitching)",
-    description: "Called third strikes thrown by this pitcher.",
-    sport: BB,
-    category: "pitching",
-  },
-  mphFb: {
-    code: "MPH FB",
-    shortLabel: "FB",
-    friendlyLabel: "Fastball Velocity",
-    description: "Average fastball speed in miles per hour.",
-    sport: BB,
-    category: "pitching",
-  },
-  mphCt: {
-    code: "MPH CT",
-    shortLabel: "CT",
-    friendlyLabel: "Cutter Velocity",
-    description: "Average cutter speed in miles per hour.",
-    sport: BB,
-    category: "pitching",
-  },
-  mphCb: {
-    code: "MPH CB",
-    shortLabel: "CB",
-    friendlyLabel: "Curveball Velocity",
-    description: "Average curveball speed in miles per hour.",
-    sport: BB,
-    category: "pitching",
-  },
-  mphSl: {
-    code: "MPH SL",
-    shortLabel: "SL",
-    friendlyLabel: "Slider Velocity",
-    description: "Average slider speed in miles per hour.",
-    sport: BB,
-    category: "pitching",
-  },
-  mphCh: {
-    code: "MPH CH",
-    shortLabel: "CH",
-    friendlyLabel: "Changeup Velocity",
-    description: "Average changeup speed in miles per hour.",
-    sport: BB,
-    category: "pitching",
-  },
-  mphOs: {
-    code: "MPH OS",
-    shortLabel: "OS",
-    friendlyLabel: "Offspeed Velocity",
-    description: "Average offspeed pitch speed in miles per hour.",
-    sport: BB,
-    category: "pitching",
-  },
-
-  // —— Baseball fielding ——
-  fpct: {
-    code: "FPCT",
-    shortLabel: "FLD%",
-    friendlyLabel: "Fielding Percentage",
-    description: "Successful plays divided by total chances. Closer to 1.000 is better.",
-    sport: BB,
-    category: "fielding",
-  },
-  a: {
-    code: "A",
-    shortLabel: "A",
-    friendlyLabel: "Assists (Fielding)",
-    description: "Throws that helped put a runner out.",
-    sport: BB,
-    category: "fielding",
-  },
-  po: {
-    code: "PO",
-    shortLabel: "PO",
-    friendlyLabel: "Putouts",
-    description: "Times the athlete recorded the out (catch, tag, or force).",
-    sport: BB,
-    category: "fielding",
-  },
-  e: {
-    code: "E",
-    shortLabel: "E",
-    friendlyLabel: "Errors",
-    description: "Fielding mistakes charged against the athlete. Lower is better.",
-    sport: BB,
-    category: "fielding",
-  },
-  tc: {
-    code: "TC",
-    shortLabel: "TC",
-    friendlyLabel: "Total Chances",
-    description: "Putouts + assists + errors — every chance to make a play.",
-    sport: BB,
-    category: "fielding",
-  },
-  dp: {
-    code: "DP",
-    shortLabel: "DP",
-    friendlyLabel: "Double Plays",
-    description: "Times involved in turning two outs on one play.",
-    sport: BB,
-    category: "fielding",
-  },
-  tp: {
-    code: "TP",
-    shortLabel: "TP",
-    friendlyLabel: "Triple Plays",
-    description: "Times involved in turning three outs on one play.",
-    sport: BB,
-    category: "fielding",
-  },
-  pb: {
-    code: "PB",
-    shortLabel: "PB",
-    friendlyLabel: "Passed Balls",
-    description: "Catcher misses that advanced runners. Lower is better.",
-    sport: BB,
-    category: "fielding",
-  },
-  sba: {
-    code: "SBA",
-    shortLabel: "SBA",
-    friendlyLabel: "Stolen Bases Allowed",
-    description: "Steals that succeeded while this athlete was catching or pitching. Lower is better.",
-    sport: BB,
-    category: "fielding",
-  },
-  csField: {
-    code: "CS",
-    shortLabel: "CS",
-    friendlyLabel: "Caught Stealing (Fielding)",
-    description: "Runners thrown out attempting to steal.",
-    sport: BB,
-    category: "fielding",
-  },
-  innFielded: {
-    code: "INN",
-    shortLabel: "INN",
-    friendlyLabel: "Innings in the Field",
-    description: "Innings played on defense.",
-    sport: BB,
-    category: "positional",
+  running: {
+    sb: "sb",
+    cs: "cs",
+    "sb%": "sbPct",
+    pik: "pik",
   },
 };
 
-/** Common display aliases → dictionary key */
-const ALIAS_TO_KEY = {
-  avg: "avg",
-  "avg.": "avg",
-  ba: "avg",
-  obp: "obp",
-  "ob%": "obp",
-  "o.b.p": "obp",
-  slg: "slg",
-  "slg%": "slg",
-  ops: "ops",
-  ab: "ab",
-  pa: "pa",
-  h: "h",
-  hits: "h",
-  "1b": "1b",
-  "2b": "2b",
-  "3b": "3b",
-  hr: "hr",
-  rbi: "rbi",
-  r: "r",
-  bb: "bb",
-  so: "so",
-  k: "k",
-  hbp: "hbp",
-  sf: "sf",
-  sh: "sh",
-  tb: "tb",
-  xbh: "xbh",
-  gp: "gp",
-  gs: "gs",
-  sb: "sb",
-  cs: "cs",
-  "sb%": "sbPct",
-  sbpct: "sbPct",
-  pik: "pik",
-  qab: "qab",
-  "qab%": "qabPct",
-  qabpct: "qabPct",
-  lob: "lob",
-  lobbat: "lobBat",
-  ci: "ci",
-  gidp: "gidp",
-  babip: "babip",
-  ps: "ps",
-  "p/pa": "psPa",
-  pspa: "psPa",
-  "2s": "twoS",
-  "2s+": "twoSPlus",
-  "6+": "sixPlus",
-  hh: "hh",
-  "hard%": "hardHitPct",
-  hardhitpct: "hardHitPct",
-  "brrl%": "barrelPct",
-  barrelpct: "barrelPct",
-  ev: "exitVelo",
-  exitvelo: "exitVelo",
-  "ld%": "lineDrivePct",
-  linedrivepct: "lineDrivePct",
-  "fb%": "flyBallPct",
-  flyballpct: "flyBallPct",
-  "gb%": "groundBallPct",
-  groundballpct: "groundBallPct",
-  "k-l": "kLooking",
-  "k-s": "kSwinging",
-  era: "era",
-  w: "w",
-  l: "l",
-  sv: "sv",
-  ip: "ip",
-  whip: "whip",
-  bbp: "bbP",
-  hp: "hP",
-  rp: "rP",
-  er: "er",
-  hrp: "hrP",
-  bs: "bs",
-  hld: "hld",
-  cg: "cg",
-  pitches: "pitches",
-  "#p": "pitches",
-  strikes: "strikes",
-  "strike%": "strikePct",
-  strikepct: "strikePct",
-  "k/9": "k9",
-  k9: "k9",
-  "bb/9": "bb9",
-  bb9: "bb9",
-  baa: "baa",
-  fip: "fip",
-  bf: "bf",
-  svo: "svo",
-  "sv%": "svPct",
-  svpct: "svPct",
-  hitbatters: "hitBatters",
-  bk: "bk",
-  pikp: "pikP",
-  sbapct: "sbaPct",
-  "sb%allowed": "sbaPct",
-  wp: "wp",
-  klookingp: "kLookingP",
-  mphfb: "mphFb",
-  mphct: "mphCt",
-  mphcb: "mphCb",
-  mphsl: "mphSl",
-  mphch: "mphCh",
-  mphos: "mphOs",
-  fpct: "fpct",
-  "f%": "fpct",
-  "fld%": "fpct",
-  a: "a",
-  po: "po",
-  e: "e",
-  tc: "tc",
-  dp: "dp",
-  tp: "tp",
-  pb: "pb",
-  sba: "sba",
-  csfield: "csField",
-  innfielded: "innFielded",
-  inn: "innFielded",
-  ppg: "ppg",
-  pts: "pts",
-  apg: "apg",
-  ast: "ast",
-  rpg: "rpg",
-  reb: "reb",
-  spg: "spg",
-  stl: "stl",
-  bpg: "bpg",
-  blk: "blk",
-  tpg: "tpg",
-  "fg%": "fg_pct",
-  fg_pct: "fg_pct",
-  fgpct: "fg_pct",
-  "3p%": "three_pct",
-  "3pt%": "three_pct",
-  three_pct: "three_pct",
-  "ft%": "ft_pct",
-  ft_pct: "ft_pct",
-  ftpct: "ft_pct",
-  "efg%": "efg_pct",
-  efg_pct: "efg_pct",
-  efgpct: "efg_pct",
-  "ast/to": "ast_to",
-  "a/to": "ast_to",
-  ast_to: "ast_to",
-  astto: "ast_to",
+/** Legacy / alternate storage keys → canonical dictionary key */
+const KEY_ALIASES = {
+  hP: "hitsAllowed",
+  hp: "hitsAllowed",
+  ha: "hitsAllowed",
+  rP: "runsAllowed",
+  rp: "runsAllowed",
+  ra: "runsAllowed",
+  bbP: "walksAllowed",
+  bbp: "walksAllowed",
+  bba: "walksAllowed",
+  sh: "sac",
 };
 
-const normalizeLookup = (text) =>
+const normalizeCode = (text) =>
   String(text || "")
     .trim()
     .toLowerCase()
-    .replace(/\s+/g, "")
-    .replace(/%/g, "%");
+    .replace(/\s+/g, "");
 
 const humanizeKey = (key) => {
   const raw = String(key || "").trim();
@@ -1089,61 +1014,84 @@ const humanizeKey = (key) => {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+const fallbackDef = (raw) => ({
+  key: raw,
+  code: raw ? raw.toUpperCase() : "",
+  shortLabel: raw ? raw.toUpperCase() : "",
+  friendlyLabel: humanizeKey(raw),
+  description: "A season or career statistic recorded for this athlete.",
+  sport: BOTH,
+  category: "other",
+});
+
 /**
- * Resolve any imported or display key to a dictionary entry.
- * Unknown keys still return a safe fallback so UI never blanks out.
+ * Resolve any storage key or GameChanger code to a dictionary entry.
+ * @param {string} key
+ * @param {{ category?: string }} [options]
  */
-export function getStatDef(key) {
+export function getStatDef(key, options = {}) {
   const raw = String(key || "").trim();
-  if (!raw) {
-    return {
-      key: "",
-      code: "",
-      shortLabel: "",
-      friendlyLabel: "Statistic",
-      description: "A season or career statistic recorded for this athlete.",
-      sport: BOTH,
-      category: "other",
-    };
-  }
+  const category = String(options.category || "")
+    .trim()
+    .toLowerCase();
+
+  if (!raw) return fallbackDef("");
 
   if (STAT_DICTIONARY[raw]) {
     return { key: raw, ...STAT_DICTIONARY[raw] };
   }
 
-  const aliasKey = ALIAS_TO_KEY[normalizeLookup(raw)];
-  if (aliasKey && STAT_DICTIONARY[aliasKey]) {
-    return { key: aliasKey, ...STAT_DICTIONARY[aliasKey] };
+  const aliased = KEY_ALIASES[raw] || KEY_ALIASES[normalizeCode(raw)];
+  if (aliased && STAT_DICTIONARY[aliased]) {
+    return { key: aliased, ...STAT_DICTIONARY[aliased] };
   }
 
-  // CamelCase / mixed keys already in dictionary under exact form
   const lowerMatch = Object.keys(STAT_DICTIONARY).find((k) => k.toLowerCase() === raw.toLowerCase());
   if (lowerMatch) {
     return { key: lowerMatch, ...STAT_DICTIONARY[lowerMatch] };
   }
 
-  return {
-    key: raw,
-    code: raw.toUpperCase(),
-    shortLabel: raw.toUpperCase(),
-    friendlyLabel: humanizeKey(raw),
-    description: "A season or career statistic recorded for this athlete.",
-    sport: BOTH,
-    category: "other",
-  };
+  const code = normalizeCode(raw);
+  if (category && CODE_BY_CATEGORY[category]?.[code]) {
+    const storageKey = CODE_BY_CATEGORY[category][code];
+    if (STAT_DICTIONARY[storageKey]) {
+      return { key: storageKey, ...STAT_DICTIONARY[storageKey] };
+    }
+  }
+
+  // Ambiguous raw GC code without category: prefer batting, then pitching, then fielding.
+  for (const section of ["batting", "pitching", "fielding", "running"]) {
+    const storageKey = CODE_BY_CATEGORY[section]?.[code];
+    if (storageKey && STAT_DICTIONARY[storageKey]) {
+      return { key: storageKey, ...STAT_DICTIONARY[storageKey] };
+    }
+  }
+
+  return fallbackDef(raw);
 }
 
 /**
  * @param {string} key
  * @param {"short"|"friendly"|"code"} [mode="friendly"]
+ * @param {{ category?: string }} [options]
  */
-export function formatStatLabel(key, mode = "friendly") {
-  const def = getStatDef(key);
+export function formatStatLabel(key, mode = "friendly", options = {}) {
+  const def = getStatDef(key, options);
   if (mode === "short") return def.shortLabel || def.code || key;
   if (mode === "code") return def.code || def.shortLabel || key;
   return def.friendlyLabel || def.shortLabel || key;
 }
 
-export function getStatDescription(key) {
-  return getStatDef(key).description;
+export function getStatDescription(key, options = {}) {
+  return getStatDef(key, options).description;
+}
+
+/** Compact picker line: "FPCT — Fielding Percentage" */
+export function formatStatPickerLabel(key, options = {}) {
+  const def = getStatDef(key, options);
+  const code = def.code || def.shortLabel;
+  const friendly = def.friendlyLabel || code;
+  if (!code) return friendly;
+  if (code === friendly) return code;
+  return `${code} — ${friendly}`;
 }

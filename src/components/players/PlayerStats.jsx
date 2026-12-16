@@ -49,6 +49,7 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
                 <dt className="text-[10px] uppercase tracking-[0.1em] text-primary-foreground/60">
                   <StatTip
                     statKey={entry.key}
+                    category={entry.category || categoryFor(entry.key)}
                     mode="friendly"
                     className="text-[10px] uppercase tracking-[0.1em] text-primary-foreground/60"
                   />
@@ -100,6 +101,7 @@ export default function PlayerStats({ stats = [], teamName, ranks = {} }) {
                             <dt className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground">
                               <StatTip
                                 statKey={entry.key}
+                                category={entry.category || group.key}
                                 mode="friendly"
                                 className="text-[10px] font-medium uppercase leading-tight tracking-[0.1em] text-muted-foreground"
                               />

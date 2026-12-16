@@ -13,10 +13,11 @@ export default function LeaderBoard({ board, note }) {
           {board.key ? (
             <StatTip
               statKey={board.key}
+              category={board.category}
               mode="friendly"
               className="display text-base font-normal leading-none normal-case tracking-normal"
             >
-              {formatStatLabel(board.key, "friendly")}
+              {formatStatLabel(board.key, "friendly", { category: board.category })}
             </StatTip>
           ) : (
             board.label

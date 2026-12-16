@@ -1,4 +1,4 @@
-import { formatStatLabel, getStatDef } from "./statDictionary";
+import { formatStatLabel, formatStatPickerLabel, getStatDef } from "./statDictionary";
 
 // Canonical statistic catalog. External exports use their own abbreviations, so
 // every import is translated into these keys before anything is stored.
@@ -22,7 +22,7 @@ export const METRICS = [
   { key: "l", label: "Losses", short: "L", sport: "baseball", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["l", "losses", "pitching losses"] },
   { key: "sv", label: "Saves", short: "SV", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["sv", "saves"] },
   { key: "ip", label: "Innings Pitched", short: "IP", sport: "baseball", aggregate: "sum", decimals: 1, aliases: ["ip", "innings pitched", "innings"] },
-  { key: "k", label: "Strikeouts", short: "K", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["k", "so pitching", "strikeouts", "pitching strikeouts", "ks"] },
+  { key: "k", label: "Strikeouts", short: "SO", sport: "baseball", aggregate: "sum", decimals: 0, aliases: ["k", "so pitching", "strikeouts", "pitching strikeouts", "ks"] },
   { key: "whip", label: "WHIP", short: "WHIP", sport: "baseball", aggregate: "avg", decimals: 2, higherBetter: false, aliases: ["whip"] },
   // Baseball — fielding
   { key: "fpct", label: "Fielding Percentage", short: "FPCT", sport: "baseball", aggregate: "avg", decimals: 3, aliases: ["fpct", "fielding percentage", "fielding pct", "fld"] },
@@ -76,9 +76,9 @@ export const METRICS = [
   { key: "app", label: "Games Pitched", short: "GP", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["app", "appearances", "games pitched", "pitching appearances"] },
   { key: "gs", label: "Games Started", short: "GS", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["gs", "games started", "starts"] },
   { key: "er", label: "Earned Runs", short: "ER", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["er", "earned runs"] },
-  { key: "hitsAllowed", label: "Hits Allowed", short: "HA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["hits allowed", "ha", "pitching hits"] },
-  { key: "runsAllowed", label: "Runs Allowed", short: "RA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["runs allowed", "ra", "pitching runs"] },
-  { key: "walksAllowed", label: "Walks Allowed", short: "BBA", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["walks allowed", "bba", "pitching walks"] },
+  { key: "hitsAllowed", label: "Hits Allowed", short: "H", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["hits allowed", "ha", "pitching hits"] },
+  { key: "runsAllowed", label: "Runs Allowed", short: "R", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["runs allowed", "ra", "pitching runs"] },
+  { key: "walksAllowed", label: "Walks Allowed", short: "BB", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["walks allowed", "bba", "pitching walks"] },
   { key: "bs", label: "Blown Saves", short: "BS", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["bs", "blown saves"] },
   { key: "hld", label: "Holds", short: "HLD", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["hld", "holds"] },
   { key: "cg", label: "Complete Games", short: "CG", sport: "baseball", category: "pitching", aggregate: "sum", decimals: 0, aliases: ["cg", "complete games"] },
@@ -111,7 +111,7 @@ export const METRICS = [
   { key: "dp", label: "Double Plays", short: "DP", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["dp", "double plays"] },
   { key: "tp", label: "Triple Plays", short: "TP", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["tp", "triple plays"] },
   { key: "pb", label: "Passed Balls", short: "PB", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["pb", "passed balls"] },
-  { key: "sba", label: "Stolen Bases Allowed", short: "SBA", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["sba", "stolen bases allowed"] },
+  { key: "sba", label: "Stolen Bases Allowed", short: "SB", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, higherBetter: false, aliases: ["sba", "stolen bases allowed"] },
   { key: "csField", label: "Runners Caught Stealing", short: "CS", sport: "baseball", category: "fielding", aggregate: "sum", decimals: 0, aliases: ["runners caught stealing", "caught stealing by catcher"] },
   { key: "innFielded", label: "Innings in the Field", short: "INN", sport: "baseball", category: "positional", aggregate: "sum", decimals: 1, aliases: ["innings fielded", "inn", "def innings"] },
 
@@ -214,21 +214,30 @@ export function applyStatLabelOverrides(rows = []) {
 }
 
 // Admin override first, then parent-friendly dictionary, then catalog, then raw key.
-export const labelFor = (key, fallback = "") =>
-  labelOverrides[key]?.label ||
-  getStatDef(key).friendlyLabel ||
-  METRIC_BY_KEY[key]?.label ||
-  fallback ||
-  key;
+// Optional category disambiguates shared GameChanger codes (H, R, GP, SB, …).
+export const labelFor = (key, fallback = "", options = {}) => {
+  const category = typeof options === "string" ? options : options?.category;
+  return (
+    labelOverrides[key]?.label ||
+    getStatDef(key, { category }).friendlyLabel ||
+    METRIC_BY_KEY[key]?.label ||
+    fallback ||
+    key
+  );
+};
 
-export const shortFor = (key, fallback = "") =>
-  labelOverrides[key]?.short ||
-  getStatDef(key).shortLabel ||
-  METRIC_BY_KEY[key]?.short ||
-  fallback ||
-  key;
+export const shortFor = (key, fallback = "", options = {}) => {
+  const category = typeof options === "string" ? options : options?.category;
+  return (
+    labelOverrides[key]?.short ||
+    getStatDef(key, { category }).shortLabel ||
+    METRIC_BY_KEY[key]?.short ||
+    fallback ||
+    key
+  );
+};
 
-export { formatStatLabel, getStatDef };
+export { formatStatLabel, formatStatPickerLabel, getStatDef };
 
 export const categoryFor = (key) => METRIC_BY_KEY[key]?.category || "other";
 
@@ -337,16 +346,19 @@ export function statEntries(stat) {
     try {
       const parsed = JSON.parse(stat.fields);
       if (Array.isArray(parsed) && parsed.length) {
-        return parsed.map((field) => ({
-          key: field.key,
-          label: labelFor(field.key, field.label),
-          short: shortFor(field.key, field.short || field.label),
-          value: String(field.value ?? ""),
-          numeric: numericValue(field.value),
-          metric: METRIC_BY_KEY[field.key] || null,
-          category: field.category || categoryFor(field.key),
-          source: field.source || "",
-        }));
+        return parsed.map((field) => {
+          const category = field.category || categoryFor(field.key);
+          return {
+            key: field.key,
+            label: labelFor(field.key, field.label, { category }),
+            short: shortFor(field.key, field.short || field.label, { category }),
+            value: String(field.value ?? ""),
+            numeric: numericValue(field.value),
+            metric: METRIC_BY_KEY[field.key] || null,
+            category,
+            source: field.source || "",
+          };
+        });
       }
     } catch {
       // fall through to the metrics text

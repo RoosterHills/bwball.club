@@ -1,7 +1,6 @@
 import { Loader2, Sparkles, X } from "lucide-react";
-import StatTip from "@/components/stats/StatTip";
 import { slotFor } from "@/lib/cardStats";
-import { formatStatLabel } from "@/lib/stats";
+import { formatStatLabel, formatStatPickerLabel } from "@/lib/stats";
 import { BTN, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -183,23 +182,10 @@ export default function StatsStep({
                   )}
                 >
                   <span className="flex items-center justify-between gap-1">
-                    <span
-                      className="min-w-0 truncate text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
-                      onClick={(event) => event.stopPropagation()}
-                      onKeyDown={(event) => event.stopPropagation()}
-                    >
-                      <StatTip
-                        statKey={entry.key}
-                        mode="friendly"
-                        className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
-                      >
-                        {formatStatLabel(entry.key, "short")}
-                      </StatTip>
+                    <span className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                      {formatStatPickerLabel(entry.key, { category: entry.category })}
                     </span>
                     {favorite ? <span className="text-[8px] uppercase text-accent">fav</span> : null}
-                  </span>
-                  <span className="block truncate text-[11px] leading-tight text-muted-foreground/80">
-                    {formatStatLabel(entry.key, "friendly")}
                   </span>
                   <span className="num block truncate text-sm font-semibold">{entry.formatted}</span>
                 </button>

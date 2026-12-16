@@ -8,7 +8,7 @@ import {
   seasonRows,
   slotValues,
 } from "@/lib/cardSeasonStats";
-import { formatStatLabel } from "@/lib/stats";
+import { formatStatLabel, getStatDef } from "@/lib/stats";
 import { useTeamCrest } from "@/lib/teamCrest";
 import TeamCrest from "./TeamCrest";
 
@@ -294,6 +294,26 @@ export default function CardBack({ card = {}, stats = [], className = "" }) {
             </div>
           ) : null}
         </div>
+
+        {columns.length ? (
+          <p
+            className="mt-[0.7%] px-[2%] text-center"
+            style={{
+              fontSize: "1.15cqw",
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              lineHeight: 1.35,
+              color: "#5c5c66",
+            }}
+          >
+            {columns
+              .map((column) => {
+                const def = getStatDef(column.key);
+                return `${def.code || def.shortLabel} ${def.friendlyLabel}`;
+              })
+              .join(" · ")}
+          </p>
+        ) : null}
 
         {/* Human-Written Player Highlight / Fact Box */}
         <div className="mt-[1.8%] flex flex-1 flex-col items-center justify-center px-[3.5%] text-center">

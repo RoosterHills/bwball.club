@@ -1,5 +1,5 @@
 import StatTip from "@/components/stats/StatTip";
-import { buildCareer } from "@/lib/stats";
+import { buildCareer, categoryFor } from "@/lib/stats";
 
 export const favoriteKeys = (player) =>
   String(player?.favorite_stats || "")
@@ -27,6 +27,7 @@ export default function FeaturedStats({ player, stats = [] }) {
             <p className="text-[9px] uppercase tracking-[0.12em] text-primary-foreground/55">
               <StatTip
                 statKey={entry.key}
+                category={entry.category || categoryFor(entry.key)}
                 mode="short"
                 className="text-[9px] uppercase tracking-[0.12em] text-primary-foreground/55"
               />
