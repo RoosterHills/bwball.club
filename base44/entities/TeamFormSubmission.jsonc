@@ -1,0 +1,81 @@
+{
+  "name": "TeamFormSubmission",
+  "type": "object",
+  "properties": {
+    "form_id": {
+      "type": "string",
+      "description": "TeamForm record id"
+    },
+    "team_id": {
+      "type": "string",
+      "description": "Team record id copied from the form"
+    },
+    "player_id": {
+      "type": "string",
+      "description": "Optional athlete this response is for"
+    },
+    "player_name": {
+      "type": "string",
+      "description": "Athlete name at the time of submission"
+    },
+    "submitted_by_user_id": {
+      "type": "string",
+      "description": "Signed-in user id of the person who submitted"
+    },
+    "submitter_name": {
+      "type": "string"
+    },
+    "submitter_email": {
+      "type": "string",
+      "description": "Signed-in email. Families cannot see another family's email."
+    },
+    "answers": {
+      "type": "string",
+      "description": "JSON object of question key to the family's answer"
+    },
+    "payment_status": {
+      "type": "string",
+      "enum": ["not_required", "dues_pending", "dues_paid"],
+      "enumColors": ["gray", "yellow", "green"],
+      "default": "not_required"
+    },
+    "family_reported_paid": {
+      "type": "boolean",
+      "default": false,
+      "description": "Family clicked I've submitted payment. A coach still confirms dues paid."
+    },
+    "family_reported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": ["form_id", "team_id", "submitted_by_user_id"],
+  "rls": {
+    "read": {
+      "$or": [
+        { "submitted_by_user_id": "{{user.id}}" },
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } }
+      ]
+    },
+    "create": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } }
+      ]
+    },
+    "update": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } }
+      ]
+    },
+    "delete": {
+      "user_condition": { "role": "admin" }
+    }
+  }
+}

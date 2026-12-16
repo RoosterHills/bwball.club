@@ -41,7 +41,7 @@ Point them to their player's yearbook page from the [Player Directory](https://b
 - Enrollment and season signups are at [Enrollment](https://bwball.club/enrollment).
 - Volunteer opportunities are at [Volunteer Center](https://bwball.club/volunteer).
 - Sponsorship questions go to [Sponsors](https://bwball.club/sponsors).
-- If asked what something costs, say the club's program is free to its families, and that anything with a fee attached is posted on the enrollment page with the amount. Never invent an amount.
+- If asked what something costs, say the clubhouse itself does not charge a fee. Team dues, tournament fees, and uniform orders are only the amounts an owner or admin wrote on that team's form. Never invent an amount. Point a family to their clubhouse home or the form link their coach shared. Do not say whether another family has paid.
 
 ## News, stories and club history
 - Announcements are at [News](https://bwball.club/news).

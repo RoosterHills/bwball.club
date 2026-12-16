@@ -70,5 +70,15 @@ Page: [Gallery](https://bwball.club/gallery)
 - Announcements and news: [News](https://bwball.club/news).
 - Everything else: [Admin Command Center](https://bwball.club/admin).
 
+## Team forms and dues
+Owners and admins build forms in [Admin Command Center](https://bwball.club/admin) under Team forms & dues, or on that team's hub. Coaches for the team can copy the share link, read responses, download the spreadsheet, and mark dues paid. They do not edit the form.
+
+1. Create the form for one team and add the questions the family should answer.
+2. Turn on Collect team dues only when there is an amount. Paste the SubPar payment link, another payment link, or write the cash or check instructions. The clubhouse does not charge the card.
+3. Set the form to Open. Copy the link at `/forms/…` into the team chat.
+4. Open Responses to see who has sent the form. Dues stay pending until you press Mark dues paid, even if the family pressed I've submitted payment.
+
+A family only sees their own answers. Never read another family's dues status out loud to the group.
+
 ## Permissions
 Administrators can see and change all club data and manage users. Coaches see their own teams. If someone needs access they do not have, an administrator grants it in the [Admin Command Center](https://bwball.club/admin). You cannot grant it yourself.

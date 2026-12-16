@@ -19,6 +19,7 @@ import CardSandbox from "@/admin/CardSandbox";
 import StatCorrections from "@/admin/StatCorrections";
 import CoachRolesPanel from "@/admin/CoachRolesPanel";
 import OnboardingPanel from "@/admin/OnboardingPanel";
+import TeamFormDesk from "@/components/forms/TeamFormDesk";
 import AdminBreadcrumbs from "@/components/admin/AdminBreadcrumbs";
 import { logAudit } from "@/lib/audit";
 import { BTN } from "@/lib/styles";
@@ -35,6 +36,7 @@ const PANEL_SECTIONS = [
   { key: "access", label: "Access requests", group: "People" },
   { key: "users", label: "Users & roles", group: "People" },
   { key: "coaches", label: "Coaching staff", group: "People" },
+  { key: "forms", label: "Team forms & dues", group: "Season ops" },
   { key: "integrations", label: "Integrations", group: "System" },
   { key: "archive", label: "Archived content", group: "System" },
   { key: "audit", label: "Audit log", group: "System" },
@@ -337,6 +339,8 @@ export default function Admin() {
                 </div>
               ) : section.key === "corrections" ? (
                 <StatCorrections />
+              ) : section.key === "forms" ? (
+                <TeamFormDesk />
               ) : (
                 <IntegrationsPanel onEditTeams={() => openSection("teams")} />
               )

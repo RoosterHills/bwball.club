@@ -30,7 +30,12 @@
         "cancel_event",
         "restore_event",
         "delete_event",
-        "update_player_lifecycle"
+        "update_player_lifecycle",
+        "create_team_form",
+        "update_team_form",
+        "submit_team_form",
+        "report_team_payment",
+        "mark_dues_paid"
       ],
       "enumColors": [
         "blue",
@@ -45,7 +50,12 @@
         "red",
         "green",
         "red",
-        "purple"
+        "purple",
+        "blue",
+        "purple",
+        "green",
+        "yellow",
+        "green"
       ]
     },
     "player_id": {

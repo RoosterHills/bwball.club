@@ -17,6 +17,7 @@ import { LoadingBlock } from "@/components/site/Loading";
 import NotFoundBlock from "@/components/site/NotFoundBlock";
 import { BTN } from "@/lib/styles";
 import { sportBySlug } from "@/lib/sportThemes";
+import TeamFormDesk from "@/components/forms/TeamFormDesk";
 
 // Matches a team by record id (/teams/abc) or public slug (/16u, /13u).
 const bySlugOrAge = (teams, key) =>
@@ -96,6 +97,7 @@ export default function TeamHub() {
 
       <div className="shell space-y-10 py-8 sm:py-10">
         <NextUpGrid team={team} events={events} />
+        <TeamFormDesk team={team} />
         <TeamLinks team={team} />
         <TeamStory team={team} />
         <TeamPrivateSection team={team} />

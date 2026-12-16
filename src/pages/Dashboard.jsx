@@ -18,6 +18,7 @@ import CardShareDialog from "@/components/cards/CardShareDialog";
 import { nextEventFor, eventsInWindow, teamShortName } from "@/lib/selectors";
 import { filterVisiblePlayers, tradingCardsAllowed } from "@/lib/playerVisibility";
 import { inCareerOrder } from "@/lib/cardCollection";
+import { TeamFormNotices } from "@/components/forms/TeamFormNotices";
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -239,6 +240,8 @@ export default function Dashboard() {
           </div>
         </div>
       ) : null}
+
+      {isApproved ? <TeamFormNotices /> : null}
 
       {showEmptyHome ? <FamilyEmptyHome firstName={firstName} greeting={hello} /> : null}
 

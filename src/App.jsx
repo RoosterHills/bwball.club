@@ -43,6 +43,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import AdminGate from '@/components/admin/AdminGate';
 import CoachGate from '@/components/coach/CoachGate';
 import CoachDashboard from '@/pages/CoachDashboard';
+import TeamFormPage from '@/pages/TeamFormPage';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -76,6 +77,7 @@ const AuthenticatedApp = () => {
         <Route path="/baseball" element={<SportHome />} />
         <Route path="/teams" element={<Teams />} />
         <Route path="/teams/:teamId" element={<TeamHub />} />
+        <Route path="/forms/:formId" element={<TeamFormPage />} />
         <Route path="/join" element={<Join />} />
         <Route path="/:slug" element={<TeamHub />} />
         <Route path="/:sport/:slug" element={<TeamHub />} />

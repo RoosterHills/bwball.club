@@ -1,0 +1,115 @@
+{
+  "name": "TeamForm",
+  "type": "object",
+  "properties": {
+    "team_id": {
+      "type": "string",
+      "description": "Team record id this form belongs to"
+    },
+    "sport": {
+      "type": "string",
+      "description": "Sport record id, copied from the team"
+    },
+    "title": {
+      "type": "string",
+      "description": "Family-facing title, such as Spring Season Team Dues"
+    },
+    "description": {
+      "type": "string"
+    },
+    "form_type": {
+      "type": "string",
+      "enum": ["team_dues", "event_fee", "uniforms", "general"],
+      "enumColors": ["green", "yellow", "blue", "gray"],
+      "default": "general"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "open", "closed"],
+      "enumColors": ["gray", "green", "red"],
+      "default": "draft"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "Calendar day YYYY-MM-DD, shown in America/New_York"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": ["team_members", "public_link"],
+      "enumColors": ["blue", "purple"],
+      "default": "team_members"
+    },
+    "created_by": {
+      "type": "string",
+      "description": "Email of the owner or admin who created the form"
+    },
+    "fields": {
+      "type": "array",
+      "description": "Custom questions. Each item has key, label, field_type, required, and options.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "field_type": { "type": "string" },
+          "required": { "type": "boolean" },
+          "options": { "type": "string" }
+        }
+      },
+      "default": []
+    },
+    "has_dues": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the form collects team dues after the family submits"
+    },
+    "amount_label": {
+      "type": "string",
+      "description": "Family-facing amount, such as $125 Season Dues"
+    },
+    "dues_note": {
+      "type": "string",
+      "description": "Optional note from the admin or coach about what the dues cover"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": ["subpar_payment", "external_url", "cash_check_instructions"],
+      "enumColors": ["green", "blue", "gray"],
+      "default": "subpar_payment"
+    },
+    "payment_url": {
+      "type": "string",
+      "description": "SubPar payment link or another https link. The club does not charge the card."
+    },
+    "payment_instructions": {
+      "type": "string",
+      "description": "Cash, check, or other instructions written by the admin or coach"
+    }
+  },
+  "required": ["team_id", "title"],
+  "rls": {
+    "read": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } },
+        { "user_condition": { "data.access_level": "coach" } },
+        { "user_condition": { "data.access_level": "team_admin" } }
+      ]
+    },
+    "create": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } }
+      ]
+    },
+    "update": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "data.access_level": "org_admin" } }
+      ]
+    },
+    "delete": {
+      "user_condition": { "role": "admin" }
+    }
+  }
+}
