@@ -830,8 +830,8 @@ export const STAT_DICTIONARY = {
   innFielded: {
     code: "INN",
     shortLabel: "INN",
-    friendlyLabel: "Innings in the Field",
-    description: "Innings played on defense.",
+    friendlyLabel: "Innings Pitched",
+    description: "Innings played on the mound or in the field (.1 = one out, .2 = two outs).",
     sport: BB,
     category: "positional",
   },
@@ -976,6 +976,12 @@ export const CODE_BY_CATEGORY = {
     sb: "sba",
     sba: "sba",
     cs: "csField",
+    inn: "innFielded",
+    innfielded: "innFielded",
+  },
+  positional: {
+    inn: "innFielded",
+    innfielded: "innFielded",
   },
   running: {
     sb: "sb",
@@ -985,39 +991,136 @@ export const CODE_BY_CATEGORY = {
   },
 };
 
-/** Legacy / alternate storage keys → canonical dictionary key */
+/**
+ * Exact aliases only (full key → storage key). Never use these for substring
+ * .replace() on labels — that is what turned OBP into "obbinn" when `p` was
+ * replaced inside the key.
+ */
 const KEY_ALIASES = {
-  hP: "hitsAllowed",
   hp: "hitsAllowed",
   ha: "hitsAllowed",
-  rP: "runsAllowed",
+  hitsallowed: "hitsAllowed",
   rp: "runsAllowed",
   ra: "runsAllowed",
-  bbP: "walksAllowed",
+  runsallowed: "runsAllowed",
   bbp: "walksAllowed",
   bba: "walksAllowed",
+  walksallowed: "walksAllowed",
   sh: "sac",
+  inn: "innFielded",
+  innings: "ip",
+  inningspitched: "ip",
+  // Recover keys mangled by historical substring replaces (obp + p→binn, etc.)
+  obbinn: "obp",
+  obpinn: "obp",
+  obbin: "obp",
+  "123inn": "innFielded",
+  "12inn": "innFielded",
+  "1inn": "innFielded",
 };
 
-const normalizeCode = (text) =>
-  String(text || "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "");
+/** Uppercase GameChanger codes that are unique (no batting/pitching clash). */
+const UNIQUE_CODE_TO_KEY = {
+  AVG: "avg",
+  OBP: "obp",
+  OPS: "ops",
+  SLG: "slg",
+  PA: "pa",
+  AB: "ab",
+  "1B": "1b",
+  "2B": "2b",
+  "3B": "3b",
+  HR: "hr",
+  RBI: "rbi",
+  SO: "so",
+  "K-L": "kLooking",
+  HBP: "hbp",
+  SAC: "sac",
+  SF: "sf",
+  ROE: "roe",
+  FC: "fc",
+  IP: "ip",
+  INN: "innFielded",
+  ERA: "era",
+  WHIP: "whip",
+  BF: "bf",
+  "#P": "pitches",
+  SVO: "svo",
+  "SV%": "svPct",
+  BAA: "baa",
+  FPCT: "fpct",
+  TC: "tc",
+  PO: "po",
+  DP: "dp",
+  TP: "tp",
+  PPG: "ppg",
+  RPG: "rpg",
+  APG: "apg",
+  "FG%": "fg_pct",
+  "3P%": "three_pct",
+  "FT%": "ft_pct",
+};
 
+/**
+ * Exact lookup tables — built once. Lookups are always full-string match on the
+ * trimmed key / uppercase code. No partial regex replaces on codes.
+ */
+const STAT_MAP_BY_STORAGE = (() => {
+  const map = Object.create(null);
+  Object.entries(STAT_DICTIONARY).forEach(([storageKey, def]) => {
+    map[storageKey] = { key: storageKey, ...def };
+    map[storageKey.toUpperCase()] = map[storageKey];
+    map[storageKey.toLowerCase()] = map[storageKey];
+  });
+  Object.entries(KEY_ALIASES).forEach(([alias, storageKey]) => {
+    if (!STAT_DICTIONARY[storageKey]) return;
+    const def = { key: storageKey, ...STAT_DICTIONARY[storageKey] };
+    map[alias] = def;
+    map[alias.toUpperCase()] = def;
+    map[alias.toLowerCase()] = def;
+  });
+  Object.entries(UNIQUE_CODE_TO_KEY).forEach(([code, storageKey]) => {
+    if (!STAT_DICTIONARY[storageKey]) return;
+    const def = { key: storageKey, ...STAT_DICTIONARY[storageKey] };
+    map[code] = def;
+    map[code.toUpperCase()] = def;
+  });
+  return map;
+})();
+
+const STAT_MAP_BY_CATEGORY_CODE = (() => {
+  const map = Object.create(null);
+  Object.entries(CODE_BY_CATEGORY).forEach(([category, codes]) => {
+    Object.entries(codes).forEach(([code, storageKey]) => {
+      if (!STAT_DICTIONARY[storageKey]) return;
+      const def = { key: storageKey, ...STAT_DICTIONARY[storageKey] };
+      const normalized = String(code).trim().toUpperCase();
+      map[`${category}:${normalized}`] = def;
+    });
+  });
+  return map;
+})();
+
+/** Safe fallback for unknown keys — title-case whole tokens, never rewrite letters inside codes. */
 const humanizeKey = (key) => {
   const raw = String(key || "").trim();
   if (!raw) return "Statistic";
+  if (/^[A-Z0-9%/#]+$/.test(raw) && raw.length <= 6) return raw;
   return raw
     .replace(/_/g, " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/([A-Za-z])(\d)/g, "$1 $2")
+    .replace(/(\d)([A-Za-z])/g, "$1 $2")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 };
 
 const fallbackDef = (raw) => ({
   key: raw,
-  code: raw ? raw.toUpperCase() : "",
-  shortLabel: raw ? raw.toUpperCase() : "",
+  code: raw ? String(raw).trim().toUpperCase() : "",
+  shortLabel: raw ? String(raw).trim().toUpperCase() : "",
   friendlyLabel: humanizeKey(raw),
   description: "A season or career statistic recorded for this athlete.",
   sport: BOTH,
@@ -1026,6 +1129,7 @@ const fallbackDef = (raw) => ({
 
 /**
  * Resolve any storage key or GameChanger code to a dictionary entry.
+ * Exact full-key lookup only — never substring .replace() on codes.
  * @param {string} key
  * @param {{ category?: string }} [options]
  */
@@ -1037,31 +1141,32 @@ export function getStatDef(key, options = {}) {
 
   if (!raw) return fallbackDef("");
 
-  if (STAT_DICTIONARY[raw]) {
-    return { key: raw, ...STAT_DICTIONARY[raw] };
+  // 1) Exact storage key / alias / unique code (case-insensitive via map).
+  const direct = STAT_MAP_BY_STORAGE[raw] || STAT_MAP_BY_STORAGE[raw.toUpperCase()] || STAT_MAP_BY_STORAGE[raw.toLowerCase()];
+  if (direct) return direct;
+
+  // 2) Category-qualified GameChanger code (H|pitching vs H|batting).
+  const code = raw.toUpperCase().replace(/\s+/g, "");
+  if (category) {
+    const scoped = STAT_MAP_BY_CATEGORY_CODE[`${category}:${code}`];
+    if (scoped) return scoped;
   }
 
-  const aliased = KEY_ALIASES[raw] || KEY_ALIASES[normalizeCode(raw)];
-  if (aliased && STAT_DICTIONARY[aliased]) {
-    return { key: aliased, ...STAT_DICTIONARY[aliased] };
-  }
+  // 3) Unique bare code (OBP, RBI, IP, INN, 1B, …).
+  const unique = STAT_MAP_BY_STORAGE[code];
+  if (unique) return unique;
 
-  const lowerMatch = Object.keys(STAT_DICTIONARY).find((k) => k.toLowerCase() === raw.toLowerCase());
-  if (lowerMatch) {
-    return { key: lowerMatch, ...STAT_DICTIONARY[lowerMatch] };
-  }
-
-  const code = normalizeCode(raw);
-  if (category && CODE_BY_CATEGORY[category]?.[code]) {
-    const storageKey = CODE_BY_CATEGORY[category][code];
-    if (STAT_DICTIONARY[storageKey]) {
+  // 4) Category maps for ambiguous short codes — exact code match only.
+  if (category && CODE_BY_CATEGORY[category]) {
+    const storageKey = CODE_BY_CATEGORY[category][raw.toLowerCase()];
+    if (storageKey && STAT_DICTIONARY[storageKey]) {
       return { key: storageKey, ...STAT_DICTIONARY[storageKey] };
     }
   }
 
-  // Ambiguous raw GC code without category: prefer batting, then pitching, then fielding.
+  // 5) Prefer batting → pitching → fielding for ambiguous exact codes only.
   for (const section of ["batting", "pitching", "fielding", "running"]) {
-    const storageKey = CODE_BY_CATEGORY[section]?.[code];
+    const storageKey = CODE_BY_CATEGORY[section]?.[raw.toLowerCase()];
     if (storageKey && STAT_DICTIONARY[storageKey]) {
       return { key: storageKey, ...STAT_DICTIONARY[storageKey] };
     }
@@ -1076,10 +1181,22 @@ export function getStatDef(key, options = {}) {
  * @param {{ category?: string }} [options]
  */
 export function formatStatLabel(key, mode = "friendly", options = {}) {
-  const def = getStatDef(key, options);
-  if (mode === "short") return def.shortLabel || def.code || key;
-  if (mode === "code") return def.code || def.shortLabel || key;
+  // Guard: callers sometimes pass options as the 2nd arg.
+  const opts = mode && typeof mode === "object" ? mode : options;
+  const resolvedMode = mode && typeof mode === "object" ? "friendly" : mode || "friendly";
+  const def = getStatDef(key, opts);
+  if (resolvedMode === "short") return def.shortLabel || def.code || key;
+  if (resolvedMode === "code") return def.code || def.shortLabel || key;
   return def.friendlyLabel || def.shortLabel || key;
+}
+
+/** Parent-friendly header for vault / yearbook / cards. */
+export function getFriendlyStatLabel(key, categoryOrOptions = {}) {
+  const options =
+    typeof categoryOrOptions === "string"
+      ? { category: categoryOrOptions }
+      : categoryOrOptions || {};
+  return formatStatLabel(key, "friendly", options);
 }
 
 export function getStatDescription(key, options = {}) {

@@ -4,7 +4,7 @@ import StatTip from "@/components/stats/StatTip";
 import { EmptyBlock } from "@/components/site/Loading";
 import { useSiteData } from "@/hooks/useSiteData";
 import { buildLeaderboards, vaultTotals } from "@/lib/leaderboards";
-import { CATEGORY_LABEL, formatStatLabel, STAT_CATEGORIES } from "@/lib/stats";
+import { CATEGORY_LABEL, getFriendlyStatLabel, STAT_CATEGORIES } from "@/lib/stats";
 import { applyScope, defaultScopeFor, scopeLabel } from "@/lib/statScope";
 import { CARD } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -95,14 +95,14 @@ export default function VaultRecords({ stats = [], loading }) {
         {shown.map((board) => (
           <div key={board.key} className={CARD}>
             <div className="flex items-baseline justify-between gap-3 border-b border-border/70 px-4 py-2.5">
-              <h3 className="display text-base leading-none">
+              <h3 className="text-sm font-semibold leading-snug tracking-normal">
                 <StatTip
                   statKey={board.key}
                   category={board.category}
                   mode="friendly"
-                  className="display text-base font-normal leading-none normal-case tracking-normal"
+                  className="text-sm font-semibold leading-snug normal-case tracking-normal"
                 >
-                  {formatStatLabel(board.key, "friendly", { category: board.category })}
+                  {getFriendlyStatLabel(board.key, board.category)}
                 </StatTip>
               </h3>
               <span className="eyebrow text-muted-foreground/70">

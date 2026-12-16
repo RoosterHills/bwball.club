@@ -1,26 +1,29 @@
 import { Link } from "react-router-dom";
 import StatTip from "@/components/stats/StatTip";
-import { formatStatLabel } from "@/lib/stats";
+import { getFriendlyStatLabel } from "@/lib/stats";
 import { CARD } from "@/lib/styles";
 
 const isRecordId = (id) => Boolean(id) && !/\s/.test(String(id));
 
 export default function LeaderBoard({ board, note }) {
+  const title = board.key
+    ? getFriendlyStatLabel(board.key, board.category)
+    : board.label;
   return (
     <div className={CARD}>
       <div className="flex items-baseline justify-between gap-3 border-b border-border/70 px-4 py-2.5">
-        <h3 className="display text-base leading-none">
+        <h3 className="text-sm font-semibold leading-snug tracking-normal">
           {board.key ? (
             <StatTip
               statKey={board.key}
               category={board.category}
               mode="friendly"
-              className="display text-base font-normal leading-none normal-case tracking-normal"
+              className="text-sm font-semibold leading-snug normal-case tracking-normal"
             >
-              {formatStatLabel(board.key, "friendly", { category: board.category })}
+              {title}
             </StatTip>
           ) : (
-            board.label
+            title
           )}
         </h3>
         <span className="eyebrow text-muted-foreground/70">

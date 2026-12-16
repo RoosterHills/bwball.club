@@ -1,6 +1,7 @@
 // Historical leaderboards. Career lines are rebuilt from every stored season,
 // then ranked across the whole organization so records span seasons and teams.
-import { buildCareer, categoryFor, METRIC_BY_KEY, STAT_CATEGORIES } from "./stats";
+import { getFriendlyStatLabel, getStatDef } from "./statDictionary";
+import { buildCareer, categoryFor, METRIC_BY_KEY, shortFor, STAT_CATEGORIES } from "./stats";
 
 const CATEGORY_ORDER = Object.fromEntries(STAT_CATEGORIES.map((entry, index) => [entry.key, index]));
 
@@ -21,11 +22,12 @@ export function buildLeaderboards(stats = [], limit = 10) {
   byPlayer.forEach((player) => {
     buildCareer(player.seasons).forEach((entry) => {
       if (!Number.isFinite(entry.value)) return;
+      const category = entry.category || categoryFor(entry.key) || getStatDef(entry.key).category;
       const board = boards.get(entry.key) || {
         key: entry.key,
-        label: entry.label,
-        short: entry.metric?.short || entry.label,
-        category: entry.category || categoryFor(entry.key),
+        label: getFriendlyStatLabel(entry.key, category),
+        short: shortFor(entry.key, entry.metric?.short || entry.label, { category }),
+        category,
         entries: [],
       };
       board.entries.push({

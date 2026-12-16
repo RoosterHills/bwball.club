@@ -1,4 +1,9 @@
-import { formatStatLabel, formatStatPickerLabel, getStatDef } from "./statDictionary";
+import {
+  formatStatLabel,
+  formatStatPickerLabel,
+  getFriendlyStatLabel,
+  getStatDef,
+} from "./statDictionary";
 
 // Canonical statistic catalog. External exports use their own abbreviations, so
 // every import is translated into these keys before anything is stored.
@@ -237,7 +242,7 @@ export const shortFor = (key, fallback = "", options = {}) => {
   );
 };
 
-export { formatStatLabel, formatStatPickerLabel, getStatDef };
+export { formatStatLabel, formatStatPickerLabel, getFriendlyStatLabel, getStatDef };
 
 export const categoryFor = (key) => METRIC_BY_KEY[key]?.category || "other";
 
