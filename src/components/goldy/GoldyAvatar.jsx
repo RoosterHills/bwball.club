@@ -2,18 +2,83 @@ import { useEffect, useRef } from "react";
 
 const TURN_MS = 7000;
 const CREAM = [244, 236, 220];
-const RED = [176, 36, 48];
+const RED = [156, 34, 46];
 const GOLD = [186, 124, 28];
 const RIB = [14, 14, 16];
 
 const clampByte = (n) => Math.max(0, Math.min(255, Math.round(n)));
 
-const stitch = (lon, lat) => {
-  const wave = 0.62 * Math.sin(lon * 2);
-  const band = 0.1;
-  const onCurve = Math.abs(lat - wave) < band || Math.abs(lat + wave) < band;
-  if (!onCurve) return false;
-  return Math.sin(lon * 16 + lat * 8) > -0.15;
+const normalize = (x, y, z) => {
+  const length = Math.hypot(x, y, z) || 1;
+  return [x / length, y / length, z / length];
+};
+
+// Two horseshoe seams. Each stitch is a short dash across the seam,
+// the way the red thread sits on a real baseball.
+const THREAD2 = 0.00072;
+const STITCHES = (() => {
+  const stitches = [];
+  for (const sign of [-1, 1]) {
+    const steps = 64;
+    const points = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const lat = -1.2 + (2.4 * i) / steps;
+      const lon = sign * (0.28 + 0.7 * Math.cos(lat) ** 2);
+      const cl = Math.cos(lat);
+      points.push([cl * Math.sin(lon), Math.sin(lat), cl * Math.cos(lon)]);
+    }
+    for (let i = 2; i < points.length - 2; i += 3) {
+      const point = points[i];
+      const prev = points[i - 1];
+      const next = points[i + 1];
+      let tx = next[0] - prev[0];
+      let ty = next[1] - prev[1];
+      let tz = next[2] - prev[2];
+      const tangentLength = Math.hypot(tx, ty, tz) || 1;
+      tx /= tangentLength;
+      ty /= tangentLength;
+      tz /= tangentLength;
+      let sx = point[1] * tz - point[2] * ty;
+      let sy = point[2] * tx - point[0] * tz;
+      let sz = point[0] * ty - point[1] * tx;
+      const sideLength = Math.hypot(sx, sy, sz) || 1;
+      sx = sx / sideLength + tx * 0.72 * sign;
+      sy = sy / sideLength + ty * 0.72 * sign;
+      sz = sz / sideLength + tz * 0.72 * sign;
+      const leanLength = Math.hypot(sx, sy, sz) || 1;
+      sx /= leanLength;
+      sy /= leanLength;
+      sz /= leanLength;
+      const len = 0.058;
+      stitches.push([
+        normalize(point[0] + sx * len, point[1] + sy * len, point[2] + sz * len),
+        normalize(point[0] - sx * len, point[1] - sy * len, point[2] - sz * len),
+      ]);
+    }
+  }
+  return stitches;
+})();
+
+const baseballStitch = (x, y, z) => {
+  for (let i = 0; i < STITCHES.length; i += 1) {
+    const a = STITCHES[i][0];
+    const b = STITCHES[i][1];
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const abz = b[2] - a[2];
+    const apx = x - a[0];
+    const apy = y - a[1];
+    const apz = z - a[2];
+    const ab2 = abx * abx + aby * aby + abz * abz || 1;
+    let u = (apx * abx + apy * aby + apz * abz) / ab2;
+    if (u < 0) u = 0;
+    else if (u > 1) u = 1;
+    const dx = apx - abx * u;
+    const dy = apy - aby * u;
+    const dz = apz - abz * u;
+    if (dx * dx + dy * dy + dz * dz < THREAD2) return true;
+  }
+  return false;
 };
 
 const rib = (lon, lat) => {
@@ -56,7 +121,7 @@ const paint = (ctx, px, angle) => {
 
       let rgb;
       if (baseball) {
-        const marked = stitch(lon, lat);
+        const marked = baseballStitch(ox, ny, oz);
         const base = marked ? RED : CREAM;
         rgb = base.map((channel) => channel * shade + (marked ? 0 : rim * 46) + spec * 80);
       } else {
