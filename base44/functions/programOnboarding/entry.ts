@@ -19,6 +19,7 @@ const ALLOWED_THROW = new Set(['', 'Right', 'Left']);
 const ALLOWED_BAT = new Set(['', 'Right', 'Left', 'Switch']);
 
 const COMMUNITY_ROLES = new Set([
+  'player',
   'parent_guardian',
   'grandparent',
   'family_member',
@@ -28,9 +29,10 @@ const COMMUNITY_ROLES = new Set([
   'other',
 ]);
 
-const RELATIONSHIPS = new Set(['parent', 'grandparent', 'family_friend', 'coach', 'other']);
+const RELATIONSHIPS = new Set(['player', 'parent', 'grandparent', 'family_friend', 'coach', 'other']);
 
 const COMMUNITY_TO_LEVEL: Record<string, string> = {
+  player: 'player',
   parent_guardian: 'parent',
   grandparent: 'parent',
   family_member: 'parent',
@@ -41,6 +43,7 @@ const COMMUNITY_TO_LEVEL: Record<string, string> = {
 };
 
 const COMMUNITY_TO_PERM_ROLE: Record<string, string> = {
+  player: 'player',
   parent_guardian: 'parent',
   grandparent: 'parent',
   family_member: 'parent',
@@ -50,8 +53,55 @@ const COMMUNITY_TO_PERM_ROLE: Record<string, string> = {
   other: 'volunteer',
 };
 
-/** Roles that become Player.owner_emails (family claim / edit rights). Fans never get this. */
-const FAMILY_OWNER_ROLES = new Set(['parent_guardian', 'grandparent', 'family_member']);
+const LEVEL_TO_COMMUNITY: Record<string, string> = {
+  player: 'player',
+  parent: 'parent_guardian',
+  coach: 'coach',
+  team_admin: 'coach',
+  fan: 'fan_supporter',
+};
+
+const ACCESS_LEVEL_RANK: Record<string, number> = {
+  fan: 1,
+  volunteer: 1,
+  player: 2,
+  parent: 3,
+  coach: 4,
+  team_admin: 5,
+  org_admin: 6,
+};
+
+/** Access levels that get Player.owner_emails (claim / edit / press cards). Fans never get this. */
+const OWNER_EMAIL_LEVELS = new Set(['player', 'parent', 'coach', 'team_admin', 'org_admin']);
+
+/** Community roles that become Player.owner_emails when access level is family-grade. */
+const FAMILY_OWNER_ROLES = new Set(['player', 'parent_guardian', 'grandparent', 'family_member']);
+
+function accessLevelToPermRole(level: string): string {
+  const clean = String(level || '').toLowerCase();
+  if (clean === 'org_admin' || clean === 'team_admin' || clean === 'admin') return 'admin';
+  if (clean === 'coach') return 'coach';
+  if (clean === 'parent') return 'parent';
+  if (clean === 'player') return 'player';
+  return 'volunteer';
+}
+
+function mergeAccessLevel(existing: unknown, incoming: string, isPlatformAdmin = false): string {
+  if (isPlatformAdmin) return 'org_admin';
+  const current = String(existing || 'fan').toLowerCase();
+  const next = String(incoming || 'fan').toLowerCase();
+  const currentRank = ACCESS_LEVEL_RANK[current] ?? 0;
+  const nextRank = ACCESS_LEVEL_RANK[next] ?? 0;
+  // Never downgrade owner / admin / coach when a join approval adds parent/player.
+  return nextRank >= currentRank ? next : current;
+}
+
+function shouldGrantOwnerEmails(accessLevel: string, communityRole: string): boolean {
+  const level = String(accessLevel || '').toLowerCase();
+  if (level === 'fan') return false;
+  if (OWNER_EMAIL_LEVELS.has(level)) return true;
+  return FAMILY_OWNER_ROLES.has(communityRole);
+}
 
 function combineOwnerEmails(existing: unknown, email: string) {
   const set = new Set(
@@ -95,12 +145,15 @@ async function upsertPermission(
 ) {
   const clean = email.trim().toLowerCase();
   if (!clean) return;
-  const mappedRole =
-    roleToAdd === 'staff' || roleToAdd === 'alumni'
-      ? 'parent'
-      : roleToAdd === 'fan_supporter' || roleToAdd === 'other'
-        ? 'volunteer'
-        : roleToAdd;
+  // Accept access levels, community roles, or permission role keys; always union.
+  const mappedRole = (() => {
+    const raw = String(roleToAdd || '').toLowerCase();
+    if (['owner', 'admin', 'coach', 'parent', 'player', 'volunteer'].includes(raw)) return raw;
+    if (raw === 'staff' || raw === 'alumni') return 'parent';
+    if (raw === 'fan' || raw === 'fan_supporter' || raw === 'other') return 'volunteer';
+    if (COMMUNITY_TO_PERM_ROLE[raw]) return COMMUNITY_TO_PERM_ROLE[raw];
+    return accessLevelToPermRole(raw);
+  })();
   const existing = rows(
     await base44.asServiceRole.entities.UserPermission.filter({
       tenant_slug: 'bwball',
@@ -108,7 +161,13 @@ async function upsertPermission(
     })
   ) as Array<Record<string, unknown>>;
   const current = existing[0];
-  const nextRoles = [...new Set([...(Array.isArray(current?.roles) ? (current.roles as string[]) : []), mappedRole])];
+  // Union roles — never drop owner / admin / coach when adding parent or player.
+  const nextRoles = [
+    ...new Set([
+      ...(Array.isArray(current?.roles) ? (current.roles as string[]).map(String) : []),
+      mappedRole,
+    ].filter(Boolean)),
+  ];
   const teamIds = new Set(
     Array.isArray(current?.team_ids) ? (current.team_ids as string[]).map(String) : []
   );
@@ -152,9 +211,11 @@ async function approveUserByEmail(
       ? [String(linkedTeamIds)]
       : [];
   ids.filter(Boolean).forEach((id) => linked.add(String(id)));
+  const isPlatformAdmin = String(match.role || '') === 'admin';
+  const nextLevel = mergeAccessLevel(match.access_level, accessLevel || 'parent', isPlatformAdmin);
   await base44.asServiceRole.entities.User.update(String(match.id), {
     access_status: 'approved',
-    access_level: accessLevel || match.access_level || 'parent',
+    access_level: nextLevel,
     linked_teams: [...linked],
   });
   return match;
@@ -220,8 +281,13 @@ async function applyJoinFollowLinks(
 ) {
   const email = opts.email.trim().toLowerCase();
   const communityRole = opts.communityRole || 'parent_guardian';
-  const permRole = COMMUNITY_TO_PERM_ROLE[communityRole] || 'parent';
-  const accessLevel = opts.accessLevel || COMMUNITY_TO_LEVEL[communityRole] || 'parent';
+  // Coach/admin Grant dropdown wins; community_role is the fallback from the request form.
+  const accessLevel =
+    opts.accessLevel || COMMUNITY_TO_LEVEL[communityRole] || 'parent';
+  const permRole =
+    accessLevelToPermRole(accessLevel) ||
+    COMMUNITY_TO_PERM_ROLE[communityRole] ||
+    'parent';
   const playerId = String(opts.playerId || '');
   const sportId = String(opts.sportId || '');
   let teamId = String(opts.teamId || '');
@@ -266,9 +332,9 @@ async function applyJoinFollowLinks(
 
   const existingUser = await approveUserByEmail(base44, email, accessLevel, uniqueTeams);
 
-  // Family roles get owner_emails (claim/edit). Fans/alumni get a PlayerFollow only.
+  // Player / parent (and coach grants) get owner_emails. Fans get a PlayerFollow only.
   if (playerId && email) {
-    if (FAMILY_OWNER_ROLES.has(communityRole)) {
+    if (shouldGrantOwnerEmails(accessLevel, communityRole)) {
       const players = rows(
         await base44.asServiceRole.entities.Player.filter({ id: playerId })
       ) as Array<Record<string, unknown>>;
@@ -729,9 +795,19 @@ export default async function (req: Request) {
       if (!request) return Response.json({ error: 'Join request not found.' }, { status: 404 });
 
       const email = String(request.email || '').toLowerCase();
-      const communityRole = String(request.community_role || 'parent_guardian');
-      const accessLevel =
-        String(body.access_level || request.requested_level || COMMUNITY_TO_LEVEL[communityRole] || 'parent');
+      const submittedRole = String(request.community_role || 'parent_guardian');
+      const accessLevel = String(
+        body.access_level ||
+          request.requested_level ||
+          COMMUNITY_TO_LEVEL[submittedRole] ||
+          'parent'
+      );
+      // Keep the request card in sync with the role the coach actually granted.
+      const communityRole = COMMUNITY_ROLES.has(LEVEL_TO_COMMUNITY[accessLevel] || '')
+        ? LEVEL_TO_COMMUNITY[accessLevel]
+        : COMMUNITY_ROLES.has(submittedRole)
+          ? submittedRole
+          : 'parent_guardian';
       const teamId = String(request.follow_team_id || request.team || '');
       const playerId = String(request.follow_player_id || '');
       const sportId = String(request.follow_sport_id || '');
@@ -751,6 +827,7 @@ export default async function (req: Request) {
         reviewed_at: new Date().toISOString(),
         review_notes: cleanStr(body.notes, 500),
         requested_level: accessLevel,
+        community_role: communityRole,
       });
 
       await base44.asServiceRole.entities.ProgramAuditLog.create({
@@ -769,6 +846,76 @@ export default async function (req: Request) {
         ok: true,
         email,
         name: String(request.name || ''),
+        access_level: accessLevel,
+        account_exists: Boolean(linked.existingUser),
+        linked_teams: linked.teamIds,
+      });
+    }
+
+    // ── update_approved_join_access ────────────────────────────────────────
+    // Fix a wrong grant on an already-approved row (e.g. Fan → Player) without
+    // touching the database by hand. Unions roles; never downgrades admin/coach.
+    if (action === 'update_approved_join_access') {
+      const user = await base44.auth
+        .me()
+        .catch((e: { status?: number }) => (e?.status === 401 ? null : Promise.reject(e)));
+      if (!(await canManageOnboarding(base44, user))) {
+        return Response.json({ error: 'Only admins and coaches can edit approved access.' }, { status: 403 });
+      }
+
+      const requestId = cleanStr(body.request_id, 80);
+      if (!requestId) return Response.json({ error: 'request_id is required.' }, { status: 400 });
+
+      const found = rows(
+        await base44.asServiceRole.entities.MembershipRequest.filter({ id: requestId })
+      ) as Array<Record<string, unknown>>;
+      const request = found[0];
+      if (!request) return Response.json({ error: 'Join request not found.' }, { status: 404 });
+      if (String(request.status || '') !== 'approved') {
+        return Response.json({ error: 'Only approved requests can be re-linked this way.' }, { status: 400 });
+      }
+
+      const email = String(request.email || '').toLowerCase();
+      const accessLevel = String(body.access_level || request.requested_level || 'parent');
+      const communityRole = COMMUNITY_ROLES.has(LEVEL_TO_COMMUNITY[accessLevel] || '')
+        ? LEVEL_TO_COMMUNITY[accessLevel]
+        : String(request.community_role || 'parent_guardian');
+      const teamId = String(body.follow_team_id || request.follow_team_id || request.team || '');
+      const playerId = String(body.follow_player_id || request.follow_player_id || '');
+      const sportId = String(body.follow_sport_id || request.follow_sport_id || '');
+
+      const linked = await applyJoinFollowLinks(base44, {
+        email,
+        communityRole,
+        accessLevel,
+        playerId,
+        teamId,
+        sportId,
+      });
+
+      await base44.asServiceRole.entities.MembershipRequest.update(String(request.id), {
+        requested_level: accessLevel,
+        community_role: communityRole,
+        follow_player_id: playerId || request.follow_player_id || '',
+        follow_team_id: teamId || request.follow_team_id || '',
+        reviewed_by_email: String(user?.email || '').toLowerCase(),
+        reviewed_at: new Date().toISOString(),
+        review_notes: cleanStr(body.notes, 500) || `Role updated to ${accessLevel}`,
+      });
+
+      await base44.asServiceRole.entities.ProgramAuditLog.create({
+        timestamp: new Date().toISOString(),
+        actor_email: String(user?.email || '').toLowerCase(),
+        actor_name: String(user?.full_name || user?.email || 'Admin'),
+        action: 'Join Access Updated',
+        player_id: playerId,
+        player_name: String(request.follow_label || request.players || request.name || ''),
+        notes: `Updated ${email} to ${accessLevel}. Linked teams: ${linked.teamIds.join(', ') || 'none'}.`,
+      }).catch(() => {});
+
+      return Response.json({
+        ok: true,
+        email,
         access_level: accessLevel,
         account_exists: Boolean(linked.existingUser),
         linked_teams: linked.teamIds,

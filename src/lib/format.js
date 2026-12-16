@@ -1,45 +1,68 @@
-import { format, isSameDay, differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays } from "date-fns";
+import {
+  CLUB_TIME_ZONE,
+  fmtClubDate,
+  fmtClubDateFull,
+  fmtClubDateTime,
+  fmtClubTime,
+  parseClubDate,
+} from "./dateTime";
 
-const toDate = (value) => {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
+const toDate = parseClubDate;
 
-export const fmtTime = (v) => {
-  const d = toDate(v);
-  return d ? format(d, "h:mm a") : "";
-};
+const withZone = (options = {}) => ({
+  timeZone: CLUB_TIME_ZONE,
+  ...options,
+});
+
+export const fmtTime = (v) => fmtClubTime(v);
 
 export const fmtDay = (v) => {
   const d = toDate(v);
-  return d ? format(d, "EEE") : "";
+  return d
+    ? d.toLocaleDateString("en-US", withZone({ weekday: "short" }))
+    : "";
 };
 
-export const fmtDate = (v) => {
-  const d = toDate(v);
-  return d ? format(d, "MMM d") : "";
-};
+export const fmtDate = (v) => fmtClubDate(v);
 
 export const fmtLongDate = (v) => {
   const d = toDate(v);
-  return d ? format(d, "EEEE, MMM d") : "";
+  return d
+    ? d.toLocaleDateString("en-US", withZone({
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      }))
+    : "";
 };
 
 export const fmtMonth = (v) => {
   const d = toDate(v);
-  return d ? format(d, "MMM").toUpperCase() : "";
+  return d
+    ? d.toLocaleDateString("en-US", withZone({ month: "short" })).toUpperCase()
+    : "";
 };
 
 export const fmtDayNum = (v) => {
   const d = toDate(v);
-  return d ? format(d, "d") : "";
+  return d
+    ? d.toLocaleDateString("en-US", withZone({ day: "numeric" }))
+    : "";
 };
 
 export const fmtStamp = (v) => {
   const d = toDate(v);
-  return d ? format(d, "MMM d, yyyy") : "";
+  return d
+    ? d.toLocaleDateString("en-US", withZone({
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }))
+    : "";
 };
+
+export const fmtDateTime = (v) => fmtClubDateTime(v);
 
 export const fmtMoney = (v) => {
   if (v === null || v === undefined || v === "") return "";
@@ -56,7 +79,11 @@ export const isUpcoming = (v) => {
 
 export const isToday = (v) => {
   const d = toDate(v);
-  return !!d && isSameDay(d, new Date());
+  if (!d) return false;
+  // Compare calendar days in Ohio time, not the browser's local zone.
+  const ohioToday = new Date().toLocaleDateString("en-CA", withZone());
+  const ohioDay = d.toLocaleDateString("en-CA", withZone());
+  return ohioToday === ohioDay;
 };
 
 export const daysAway = (v) => {
@@ -74,3 +101,5 @@ export const countdown = (v) => {
   if (d < 14) return "Next week";
   return `In ${Math.round(d / 7)} weeks`;
 };
+
+export { CLUB_TIME_ZONE, fmtClubDateFull };

@@ -16,6 +16,7 @@
       "type": "string",
       "description": "Who they are in the community",
       "enum": [
+        "player",
         "parent_guardian",
         "grandparent",
         "family_member",
@@ -25,6 +26,7 @@
         "other"
       ],
       "enumColors": [
+        "orange",
         "green",
         "purple",
         "blue",
@@ -39,6 +41,7 @@
       "type": "string",
       "description": "Relationship to the player or team they hope to follow",
       "enum": [
+        "player",
         "parent",
         "grandparent",
         "family_friend",
@@ -46,6 +49,7 @@
         "other"
       ],
       "enumColors": [
+        "orange",
         "green",
         "purple",
         "blue",

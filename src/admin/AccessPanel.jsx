@@ -6,7 +6,19 @@ import { logAudit } from "@/lib/audit";
 import { ACCESS_LABELS } from "@/hooks/useMembership";
 
 const rows = (res) => (Array.isArray(res) ? res : res?.items ?? []);
-const GRANT_LEVELS = ["fan", "parent", "player", "coach", "team_admin"];
+const GRANT_LEVELS = ["player", "parent", "coach", "fan", "team_admin"];
+const COMMUNITY_TO_LEVEL = {
+  player: "player",
+  parent_guardian: "parent",
+  grandparent: "parent",
+  family_member: "parent",
+  coach: "coach",
+  alumni: "fan",
+  fan_supporter: "fan",
+  other: "fan",
+};
+const defaultGrant = (request) =>
+  request.requested_level || COMMUNITY_TO_LEVEL[request.community_role] || "parent";
 const STATUS_STYLE = {
   pending: "border-accent/40 bg-accent/10 text-foreground",
   approved: "border-primary/20 bg-secondary text-foreground",
@@ -41,7 +53,7 @@ export default function AccessPanel() {
       const res = await base44.functions.invoke("programOnboarding", {
         action: "approve_join_request",
         request_id: request.id,
-        access_level: grant[request.id] || request.requested_level || "parent",
+        access_level: grant[request.id] || defaultGrant(request),
       });
       if (res.data?.error) {
         setError(res.data.error);
@@ -130,7 +142,7 @@ export default function AccessPanel() {
                 <label className="block">
                   <span className="eyebrow text-muted-foreground/60">Grant</span>
                   <select
-                    value={grant[request.id] || request.requested_level || "parent"}
+                    value={grant[request.id] || defaultGrant(request)}
                     onChange={(e) => setGrant((prev) => ({ ...prev, [request.id]: e.target.value }))}
                     className="mt-1 w-full border border-input bg-background px-2 py-1 text-xs outline-none focus:border-accent"
                   >
@@ -193,7 +205,7 @@ export default function AccessPanel() {
                   </td>
                   <td className="px-4 py-3 text-xs">
                     <select
-                      value={grant[request.id] || request.requested_level || "parent"}
+                      value={grant[request.id] || defaultGrant(request)}
                       onChange={(e) => setGrant((prev) => ({ ...prev, [request.id]: e.target.value }))}
                       className="border border-input bg-background px-2 py-1 text-xs outline-none focus:border-accent"
                     >

@@ -18,10 +18,11 @@ import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const WHO_OPTIONS = [
-  { key: "grandparent", label: "Grandparent", relationship: "grandparent" },
+  { key: "player", label: "Player", relationship: "player" },
   { key: "parent_guardian", label: "Parent / Guardian", relationship: "parent" },
+  { key: "grandparent", label: "Grandparent / Family", relationship: "grandparent" },
   { key: "family_member", label: "Sibling / Family", relationship: "other" },
-  { key: "alumni", label: "Alumni", relationship: "other" },
+  { key: "alumni", label: "Alumni / Supporter", relationship: "other" },
   { key: "fan_supporter", label: "Friend / Fan", relationship: "family_friend" },
 ];
 

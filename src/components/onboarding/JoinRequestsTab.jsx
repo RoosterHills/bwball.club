@@ -4,28 +4,32 @@ import {
   Loader2,
   Mail,
   MessageSquare,
+  Pencil,
   Search,
   UserX,
   X,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import { fmtClubDateTime } from "@/lib/dateTime";
 import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { ACCESS_LABELS } from "@/hooks/useMembership";
 import { findDuplicatePlayers } from "@/lib/onboarding";
 
 const COMMUNITY_LABELS = {
+  player: "Player",
   parent_guardian: "Parent / Guardian",
-  grandparent: "Grandparent",
+  grandparent: "Grandparent / Family",
   family_member: "Family Member",
   coach: "Coach",
-  alumni: "Alumni",
+  alumni: "Alumni / Supporter",
   fan_supporter: "Fan / Supporter",
   other: "Other",
 };
 
 const RELATIONSHIP_LABELS = {
+  player: "Player",
   parent: "Parent",
   grandparent: "Grandparent",
   family_friend: "Family Friend",
@@ -39,18 +43,29 @@ const STATUS_STYLE = {
   denied: "border-red-500/40 bg-red-500/10 text-red-700",
 };
 
-const GRANT_LEVELS = ["fan", "parent", "player", "coach", "team_admin"];
+const GRANT_LEVELS = ["player", "parent", "coach", "fan", "team_admin"];
+
+const COMMUNITY_TO_LEVEL = {
+  player: "player",
+  parent_guardian: "parent",
+  grandparent: "parent",
+  family_member: "parent",
+  coach: "coach",
+  alumni: "fan",
+  fan_supporter: "fan",
+  other: "fan",
+};
+
+function defaultGrant(request) {
+  return (
+    request.requested_level ||
+    COMMUNITY_TO_LEVEL[request.community_role] ||
+    "parent"
+  );
+}
 
 function fmtWhen(val) {
-  if (!val) return "—";
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return fmtClubDateTime(val) || "—";
 }
 
 export default function JoinRequestsTab({
@@ -74,20 +89,22 @@ export default function JoinRequestsTab({
     [requests, filter]
   );
 
+  const grantFor = (request) => grant[request.id] || defaultGrant(request);
+
   const approve = async (request) => {
     setBusyId(request.id);
     try {
+      const accessLevel = grantFor(request);
       const res = await base44.functions.invoke("programOnboarding", {
         action: "approve_join_request",
         request_id: request.id,
-        access_level: grant[request.id] || request.requested_level || "parent",
+        access_level: accessLevel,
       });
       if (res.data?.error) {
         toast({ title: "Could not approve", description: res.data.error, variant: "destructive" });
         return;
       }
 
-      // Welcome email (best-effort) — wording depends on whether they already have an account
       const accountExists = Boolean(res.data?.account_exists);
       try {
         await base44.functions.invoke("sendBrandedEmail", {
@@ -113,13 +130,42 @@ export default function JoinRequestsTab({
       toast({
         title: "Approved",
         description: accountExists
-          ? `${request.email} — access unlocked`
+          ? `${request.email} as ${ACCESS_LABELS[accessLevel] || accessLevel}`
           : `${request.email} — they'll unlock when they register`,
       });
       await onReload?.();
     } catch (err) {
       toast({
         title: "Could not approve",
+        description: err?.response?.data?.error || err?.message,
+        variant: "destructive",
+      });
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const updateAccess = async (request) => {
+    setBusyId(request.id);
+    try {
+      const accessLevel = grantFor(request);
+      const res = await base44.functions.invoke("programOnboarding", {
+        action: "update_approved_join_access",
+        request_id: request.id,
+        access_level: accessLevel,
+      });
+      if (res.data?.error) {
+        toast({ title: "Could not update role", description: res.data.error, variant: "destructive" });
+        return;
+      }
+      toast({
+        title: "Role updated",
+        description: `${request.email} → ${ACCESS_LABELS[accessLevel] || accessLevel}`,
+      });
+      await onReload?.();
+    } catch (err) {
+      toast({
+        title: "Could not update role",
         description: err?.response?.data?.error || err?.message,
         variant: "destructive",
       });
@@ -191,14 +237,36 @@ export default function JoinRequestsTab({
     }
   };
 
+  const roleSelect = (request) => (
+    <label className="block max-w-[220px]">
+      <span className="eyebrow text-muted-foreground/70">
+        {(request.status || "pending") === "approved" ? "Edit role" : "Grant as"}
+      </span>
+      <select
+        value={grantFor(request)}
+        onChange={(e) =>
+          setGrant((prev) => ({ ...prev, [request.id]: e.target.value }))
+        }
+        className={`mt-1 ${INPUT}`}
+      >
+        {GRANT_LEVELS.map((level) => (
+          <option key={level} value={level}>
+            {ACCESS_LABELS[level] || level}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
     <div className="space-y-5">
       <div className="border border-border bg-card p-5">
         <p className="eyebrow text-accent">Community join requests</p>
         <h3 className="display mt-1 text-xl">Seconds-fast approval queue</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          One-click Approve links access + sends a welcome email. Deny or Message User anytime.
-          All actions land in the Program Audit Log.
+          Verify the role before Approve. Player and Parent link owner access on the athlete
+          profile. Already-approved rows can be fixed with Edit Role / Link — never overwrites
+          existing admin or coach rights.
         </p>
       </div>
 
@@ -230,6 +298,7 @@ export default function JoinRequestsTab({
         {visible.length ? (
           visible.map((request) => {
             const isPending = (request.status || "pending") === "pending";
+            const isApproved = request.status === "approved";
             const hints = findDuplicatePlayers(
               {
                 first_name: String(request.follow_label || request.players || "").split(" ")[0],
@@ -265,7 +334,7 @@ export default function JoinRequestsTab({
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <p className="eyebrow text-muted-foreground/70">Role</p>
+                    <p className="eyebrow text-muted-foreground/70">Requested role</p>
                     <p className="mt-1 text-xs font-medium">
                       {COMMUNITY_LABELS[request.community_role] ||
                         ACCESS_LABELS[request.requested_level] ||
@@ -312,22 +381,7 @@ export default function JoinRequestsTab({
 
                 {isPending ? (
                   <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-end sm:justify-between">
-                    <label className="block max-w-[200px]">
-                      <span className="eyebrow text-muted-foreground/70">Grant as</span>
-                      <select
-                        value={grant[request.id] || request.requested_level || "parent"}
-                        onChange={(e) =>
-                          setGrant((prev) => ({ ...prev, [request.id]: e.target.value }))
-                        }
-                        className={`mt-1 ${INPUT}`}
-                      >
-                        {GRANT_LEVELS.map((level) => (
-                          <option key={level} value={level}>
-                            {ACCESS_LABELS[level]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    {roleSelect(request)}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -357,6 +411,40 @@ export default function JoinRequestsTab({
                           setMessaging(request);
                           setMessageBody(
                             `Hi ${String(request.name || "").split(" ")[0] || "there"},\n\nThanks for requesting to join BWBall.club. `
+                          );
+                        }}
+                        className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] hover:border-accent"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Message User
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {isApproved ? (
+                  <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-end sm:justify-between">
+                    {roleSelect(request)}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busyId === request.id}
+                        onClick={() => updateAccess(request)}
+                        className="inline-flex items-center gap-1.5 border border-accent/50 bg-accent/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground hover:border-accent disabled:opacity-60"
+                      >
+                        {busyId === request.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Pencil className="h-3.5 w-3.5" />
+                        )}
+                        Edit Role / Link
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMessaging(request);
+                          setMessageBody(
+                            `Hi ${String(request.name || "").split(" ")[0] || "there"},\n\n`
                           );
                         }}
                         className="inline-flex items-center gap-1.5 border border-border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] hover:border-accent"

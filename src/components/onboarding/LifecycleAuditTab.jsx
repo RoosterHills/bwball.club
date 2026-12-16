@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { fmtClubParts } from "@/lib/dateTime";
 import { appendProgramAudit } from "@/lib/onboarding";
 import { deriveCapabilities, legacyLevelForRoles } from "@/lib/permissions";
 
@@ -14,14 +15,7 @@ const STATUS_STYLE = {
   archived: "border-border bg-secondary text-muted-foreground",
 };
 
-const formatDateTime = (iso) => {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { date: "—", time: "—" };
-  return {
-    date: d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-    time: d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-  };
-};
+const formatDateTime = (iso) => fmtClubParts(iso);
 
 export default function LifecycleAuditTab({ players = [], auditLogs = [], onReload }) {
   const { toast } = useToast();

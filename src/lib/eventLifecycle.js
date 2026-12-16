@@ -1,18 +1,8 @@
 import { base44 } from "@/api/base44Client";
 import { eventStart, parseMeta } from "@/lib/calendarUtils";
+import { fmtClubDateTimeLong } from "@/lib/dateTime";
 
-const formatWhen = (iso) => {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso || "");
-  return d.toLocaleString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-};
+const formatWhen = (iso) => fmtClubDateTimeLong(iso) || String(iso || "");
 
 const auditNotes = (event, teamLabel = "") => {
   const meta = parseMeta(event?.metadata);
