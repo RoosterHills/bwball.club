@@ -77,15 +77,14 @@ export default function EventDetailModal({
   const [busy, setBusy] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (!event) return null;
-
-  const typeLabel = eventTypeLabel(event);
-  const meta = parseMeta(event.metadata);
-  const startIso = eventStart(event);
-  const endIso = eventEnd(event);
-  const notes = event.notes || event.description || "";
-  const mapsHref = googleMapsUrl(event.location);
-  const cancelled = isEventCancelled(event);
+  const hasEvent = Boolean(event && typeof event === "object");
+  const typeLabel = hasEvent ? eventTypeLabel(event) : "";
+  const meta = hasEvent ? parseMeta(event.metadata) : {};
+  const startIso = hasEvent ? eventStart(event) : "";
+  const endIso = hasEvent ? eventEnd(event) : "";
+  const notes = hasEvent ? event.notes || event.description || "" : "";
+  const mapsHref = hasEvent ? googleMapsUrl(event.location) : "";
+  const cancelled = hasEvent ? isEventCancelled(event) : false;
   const staff = Boolean(canEdit || canManage);
 
   const run = async (key, fn, successTitle) => {
@@ -106,6 +105,8 @@ export default function EventDetailModal({
       setConfirmDelete(false);
     }
   };
+
+  if (!hasEvent) return null;
 
   return (
     <>
@@ -143,7 +144,7 @@ export default function EventDetailModal({
                 cancelled && "text-muted-foreground line-through decoration-[hsl(var(--destructive)/0.55)]"
               )}
             >
-              {event.title}
+              {event?.title}
             </DialogTitle>
           </DialogHeader>
 

@@ -533,34 +533,36 @@ export default function EventEditorModal({
       </DialogContent>
     </Dialog>
 
-    <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this event?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {deleteConfirmCopy(event, resolvedTeamLabel)}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={lifecycleBusy === "delete"}>Keep event</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={lifecycleBusy === "delete"}
-            className="bg-[hsl(var(--destructive))] text-[hsl(var(--destructive-foreground))] hover:opacity-90"
-            onClick={(e) => {
-              e.preventDefault();
-              runLifecycle(
-                "delete",
-                () => deleteCalendarEvent(event, { teamLabel: resolvedTeamLabel }),
-                "Event deleted"
-              );
-            }}
-          >
-            {lifecycleBusy === "delete" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-            Delete permanently
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    {event ? (
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this event?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteConfirmCopy(event, resolvedTeamLabel)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={lifecycleBusy === "delete"}>Keep event</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={lifecycleBusy === "delete"}
+              className="bg-[hsl(var(--destructive))] text-[hsl(var(--destructive-foreground))] hover:opacity-90"
+              onClick={(e) => {
+                e.preventDefault();
+                runLifecycle(
+                  "delete",
+                  () => deleteCalendarEvent(event, { teamLabel: resolvedTeamLabel }),
+                  "Event deleted"
+                );
+              }}
+            >
+              {lifecycleBusy === "delete" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              Delete permanently
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    ) : null}
     </>
   );
 }

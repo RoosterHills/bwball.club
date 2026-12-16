@@ -27,6 +27,7 @@ import {
   eventTypeLabel,
   isEventCancelled,
   parseMeta,
+  validEvents,
 } from "@/lib/calendarUtils";
 import EventDetailModal from "@/components/calendar/EventDetailModal";
 import SubscribeModal from "@/components/calendar/SubscribeModal";
@@ -87,7 +88,7 @@ export default function Schedule() {
   }, [seasons, events]);
 
   const filteredEvents = useMemo(() => {
-    return events
+    return validEvents(events)
       .filter((ev) => (ev.tenant_slug || "bwball") === "bwball")
       .filter((ev) => perms.canViewEvent(ev))
       .filter((ev) => {
@@ -166,7 +167,8 @@ export default function Schedule() {
   };
 
   const handleEventChanged = (next) => {
-    if (next === null) {
+    // After hard delete, clear selection immediately so modals don't read a gone record.
+    if (next == null) {
       setSelectedEvent(null);
       setEditingEvent(null);
     } else if (next?.id) {

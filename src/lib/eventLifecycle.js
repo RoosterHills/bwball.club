@@ -79,7 +79,8 @@ export async function deleteCalendarEvent(event, { teamLabel = "", actor } = {})
 }
 
 export const deleteConfirmCopy = (event, teamLabel = "") => {
-  const title = event?.title || "this event";
+  if (!event) return "Delete this event? This permanently removes it from the schedule.";
+  const title = event.title || "this event";
   const when = formatWhen(eventStart(event));
   const team = teamLabel ? ` · ${teamLabel}` : "";
   return `Delete "${title}" (${when}${team})? This permanently removes it from the schedule.`;

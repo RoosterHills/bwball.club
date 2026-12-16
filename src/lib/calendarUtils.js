@@ -58,14 +58,24 @@ export const parseMeta = (value) => {
   }
 };
 
-export const eventStart = (event = {}) => event.start_at || event.start || "";
+export const eventStart = (event) => {
+  if (!event || typeof event !== "object") return "";
+  return event.start_at || event.start || "";
+};
 
-export const eventEnd = (event = {}) => {
+export const eventEnd = (event) => {
+  if (!event || typeof event !== "object") return "";
   if (event.end_at) return event.end_at;
   const start = new Date(eventStart(event));
   if (Number.isNaN(start.getTime())) return "";
   return new Date(start.getTime() + 90 * 60 * 1000).toISOString();
 };
+
+/** Drop null/malformed rows before sort/map (guards deleted or partial feed items). */
+export const validEvents = (events = []) =>
+  (Array.isArray(events) ? events : []).filter(
+    (ev) => ev && typeof ev === "object" && (ev.start_at || ev.start)
+  );
 
 export const canViewEvent = (event, membership = {}) => {
   const scope = event?.visibility_scope || "public";

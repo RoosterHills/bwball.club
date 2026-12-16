@@ -1,13 +1,19 @@
 import { isUpcoming, daysAway } from "./format";
 
-const byStart = (a, b) => new Date(a.start || 0) - new Date(b.start || 0);
+const usable = (events = []) =>
+  (Array.isArray(events) ? events : []).filter(
+    (e) => e && typeof e === "object" && (e.start_at || e.start)
+  );
+
+const byStart = (a, b) =>
+  new Date(a.start_at || a.start || 0) - new Date(b.start_at || b.start || 0);
 
 export function sortedEvents(events = []) {
-  return [...events].sort(byStart);
+  return [...usable(events)].sort(byStart);
 }
 
 export function upcomingEvents(events = []) {
-  return sortedEvents(events).filter((e) => isUpcoming(e.start));
+  return sortedEvents(events).filter((e) => isUpcoming(e.start_at || e.start));
 }
 
 export function nextEventFor(events = [], teamId) {
@@ -22,7 +28,7 @@ export function nextOfType(events = [], teamId, type) {
 
 export function eventsInWindow(events = [], days = 7) {
   return upcomingEvents(events).filter((e) => {
-    const d = daysAway(e.start);
+    const d = daysAway(e.start_at || e.start);
     return d !== null && d <= days;
   });
 }
