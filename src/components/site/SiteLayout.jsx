@@ -4,6 +4,7 @@ import Header from "./Header";
 import Footer from "./Footer";
 import AdminBar from "@/components/admin/AdminBar";
 import MobileTabBar from "@/components/site/MobileTabBar";
+import GoldyChat from "@/components/goldy/GoldyChat";
 import useStatLabels from "@/hooks/useStatLabels";
 
 export default function SiteLayout() {
@@ -24,6 +25,7 @@ export default function SiteLayout() {
         <Outlet />
       </main>
       <Footer />
+      <GoldyChat />
       <MobileTabBar />
     </div>
   );
