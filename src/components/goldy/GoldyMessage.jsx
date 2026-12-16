@@ -1,4 +1,5 @@
 import ReactMarkdown from "react-markdown";
+import GoldyAvatar from "./GoldyAvatar";
 import { cn } from "@/lib/utils";
 
 // A single turn in the Goldy conversation. Goldy's replies render markdown so
@@ -9,9 +10,7 @@ export default function GoldyMessage({ role, content }) {
   return (
     <div className={cn("flex w-full gap-2", isGoldy ? "justify-start" : "justify-end")}>
       {isGoldy ? (
-        <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[11px] font-bold text-accent">
-          G
-        </span>
+        <GoldyAvatar size={28} className="mt-1 shrink-0" />
       ) : null}
 
       <div

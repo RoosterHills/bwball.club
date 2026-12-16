@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import GoldyAvatar from "./GoldyAvatar";
 import GoldyPanel from "./GoldyPanel";
 import { cn } from "@/lib/utils";
 
@@ -95,20 +95,21 @@ export default function GoldyChat() {
         onClick={() => setIsOpen(true)}
         aria-label="Ask Goldy"
         className={cn(
-          "fixed bottom-[76px] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-accent shadow-lg ring-2 ring-accent/70 transition-transform hover:scale-105 sm:bottom-6 sm:right-6 sm:h-14 sm:w-14",
+          "group fixed bottom-20 right-3 z-50 flex h-12 w-12 items-center justify-center md:bottom-6 md:right-6",
           isOpen && "pointer-events-none opacity-0"
         )}
       >
-        <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+        <GoldyAvatar size={44} />
+        <span className="pointer-events-none absolute right-full top-1/2 mr-2 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-border bg-background px-3 py-1 text-[11px] font-semibold tracking-wide text-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 md:block">
+          Ask Goldy
+        </span>
       </button>
 
       {isOpen ? (
-        <div className="fixed inset-x-3 bottom-[76px] top-[72px] z-50 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-auto sm:h-[min(620px,calc(100vh-3rem))] sm:w-[380px]">
+        <div className="fixed inset-x-3 bottom-20 top-[72px] z-50 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(620px,calc(100vh-3rem))] md:w-[380px]">
           {status === "error" ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 border border-border bg-background p-6 text-center shadow-2xl">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary font-display text-base font-bold text-accent">
-                G
-              </span>
+              <GoldyAvatar size={44} />
               <p className="text-sm font-medium">Goldy is available to signed-in members.</p>
               <p className="text-xs text-muted-foreground">
                 Join the club or sign in and she will be right here.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Loader2, X } from "lucide-react";
+import GoldyAvatar from "./GoldyAvatar";
 import GoldyMessage from "./GoldyMessage";
 import { cn } from "@/lib/utils";
 
@@ -31,9 +32,7 @@ export default function GoldyPanel({ messages, isThinking, isReady, onSend, onCl
   return (
     <div className="flex h-full flex-col overflow-hidden border border-border bg-background shadow-2xl">
       <div className="flex items-center gap-3 border-b border-border bg-primary px-4 py-3 text-primary-foreground">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent font-display text-sm font-bold text-accent-foreground">
-          G
-        </span>
+        <GoldyAvatar size={28} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-semibold uppercase tracking-[0.12em]">Goldy</p>
           <p className="truncate text-[10px] uppercase tracking-[0.16em] text-primary-foreground/60">
