@@ -1,18 +1,28 @@
 import { useMemo, useState } from "react";
-import { Archive, GraduationCap, Loader2, Plus, RotateCcw, Search, UserCheck } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import PlayerLifecycleActions from "@/components/players/PlayerLifecycleActions";
 import { useToast } from "@/components/ui/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BTN, INPUT, LABEL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { fmtClubParts } from "@/lib/dateTime";
 import { appendProgramAudit } from "@/lib/onboarding";
+import { savePlayerLifecycle } from "@/lib/playerLifecycle";
+import {
+  LIFECYCLE_FILTERS,
+  matchesLifecycleFilter,
+  rawStatus,
+  stageLabel,
+  stageOf,
+} from "@/lib/playerStatus";
 import { deriveCapabilities, legacyLevelForRoles } from "@/lib/permissions";
 
 const STATUS_STYLE = {
   active: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700",
   alumni: "border-purple-500/40 bg-purple-500/10 text-purple-700",
-  archived: "border-border bg-secondary text-muted-foreground",
+  retired: "border-amber-600/40 bg-amber-500/10 text-amber-800",
+  inactive: "border-border bg-secondary text-muted-foreground",
 };
 
 const formatDateTime = (iso) => fmtClubParts(iso);
@@ -39,8 +49,7 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
   const filteredPlayers = useMemo(() => {
     const q = playerQuery.trim().toLowerCase();
     return players.filter((p) => {
-      const st = String(p.status || "active").toLowerCase();
-      if (statusFilter !== "all" && st !== statusFilter) return false;
+      if (!matchesLifecycleFilter(p, statusFilter)) return false;
       if (!q) return true;
       return (
         String(p.name || "").toLowerCase().includes(q) ||
@@ -66,27 +75,8 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
   const changeLifecycle = async (player, nextStatus) => {
     setBusyId(player.id);
     try {
-      const prevStatus = player.status || "active";
-      await base44.entities.Player.update(player.id, {
-        status: nextStatus,
-        active: nextStatus === "active",
-      });
-
-      const action =
-        nextStatus === "archived"
-          ? "Player Archived"
-          : prevStatus === "archived" && nextStatus === "active"
-            ? "Player Restored"
-            : "Admin Edited Player";
-
-      await appendProgramAudit({
-        action,
-        player_id: player.id,
-        player_name: player.name,
-        notes: `Changed lifecycle status from "${prevStatus}" to "${nextStatus}" (permanent history preserved).`,
-      });
-
-      toast({ title: `${player.name} → ${nextStatus}` });
+      const { next } = await savePlayerLifecycle(player, nextStatus);
+      toast({ title: `${player.name} → ${stageLabel({ status: next })}` });
       await onReload?.();
     } catch {
       toast({ title: "Could not update player status", variant: "destructive" });
@@ -165,7 +155,7 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <div>
             <p className="eyebrow text-accent">Archival Lifecycle (Never Permanently Deleted)</p>
-            <h3 className="display mt-1 text-xl">Active, Alumni &amp; Archived Players</h3>
+            <h3 className="display mt-1 text-xl">Active, Alumni, Retired &amp; Inactive</h3>
           </div>
           <button
             type="button"
@@ -182,22 +172,22 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/20 px-4 py-3">
           <div className="flex flex-wrap gap-1.5">
-            {["all", "active", "alumni", "archived"].map((st) => (
+            {LIFECYCLE_FILTERS.map((filter) => (
               <button
-                key={st}
+                key={filter.key}
                 type="button"
                 onClick={(e) => {
                   e.preventDefault();
-                  setStatusFilter(st);
+                  setStatusFilter(filter.key);
                 }}
                 className={cn(
                   "border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]",
-                  statusFilter === st
+                  statusFilter === filter.key
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-muted-foreground"
                 )}
               >
-                {st}
+                {filter.label}
               </button>
             ))}
           </div>
@@ -215,7 +205,8 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
         <div className="max-h-[420px] divide-y divide-border overflow-y-auto">
           {filteredPlayers.length ? (
             filteredPlayers.map((p) => {
-              const st = String(p.status || "active").toLowerCase();
+              const st = stageOf(p);
+              const stored = rawStatus(p);
               const isBusy = busyId === p.id;
               return (
                 <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -228,7 +219,8 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
                           STATUS_STYLE[st] || STATUS_STYLE.active
                         )}
                       >
-                        {st}
+                        {stageLabel(p)}
+                        {stored === "archived" ? " · was archived" : ""}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -242,62 +234,12 @@ export default function LifecycleAuditTab({ players = [], auditLogs = [], onRelo
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {st === "archived" ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          changeLifecycle(p, "active");
-                        }}
-                        className={cn(BTN.accent, "px-2.5 py-1 text-[10px]")}
-                      >
-                        {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />}
-                        Restore Active
-                      </button>
-                    ) : (
-                      <>
-                        {st !== "active" ? (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              changeLifecycle(p, "active");
-                            }}
-                            className={cn(BTN.ghost, "px-2.5 py-1 text-[10px]")}
-                          >
-                            <UserCheck className="h-3 w-3" /> Active
-                          </button>
-                        ) : null}
-                        {st !== "alumni" ? (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              changeLifecycle(p, "alumni");
-                            }}
-                            className={cn(BTN.ghost, "px-2.5 py-1 text-[10px]")}
-                          >
-                            <GraduationCap className="h-3 w-3" /> Alumni
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            changeLifecycle(p, "archived");
-                          }}
-                          className={cn(BTN.ghost, "px-2.5 py-1 text-[10px]")}
-                        >
-                          <Archive className="h-3 w-3" /> Archive
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  <PlayerLifecycleActions
+                    player={p}
+                    busy={isBusy}
+                    compact
+                    onChange={changeLifecycle}
+                  />
                 </div>
               );
             })

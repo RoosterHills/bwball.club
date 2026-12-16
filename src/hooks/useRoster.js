@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { isCurrentRoster } from "@/lib/playerStatus";
 
 // The roster already exists on the team record, so the uploader never asks
 // anyone to type a player name.
@@ -19,7 +20,7 @@ export function useRoster(teamId) {
       .then((result) => {
         if (!alive) return;
         const rows = Array.isArray(result) ? result : result.items || [];
-        setPlayers(rows.filter((player) => player.active !== false));
+        setPlayers(rows.filter((player) => isCurrentRoster(player)));
         setLoading(false);
       })
       .catch(() => {

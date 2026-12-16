@@ -29,7 +29,8 @@
         "delete_trading_card",
         "cancel_event",
         "restore_event",
-        "delete_event"
+        "delete_event",
+        "update_player_lifecycle"
       ],
       "enumColors": [
         "blue",
@@ -43,7 +44,8 @@
         "red",
         "red",
         "green",
-        "red"
+        "red",
+        "purple"
       ]
     },
     "player_id": {

@@ -6,7 +6,7 @@ import InviteDrawer from "@/components/onboarding/InviteDrawer";
 import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
-import { stageOf } from "@/lib/playerStatus";
+import { isCurrentRoster } from "@/lib/playerStatus";
 import { displayPhotoTitle, toLightboxPhoto } from "@/lib/photoTitle";
 import { BTN } from "@/lib/styles";
 
@@ -58,9 +58,7 @@ export default function TeamPrivateSection({ team }) {
   const previewPhotos = photos.slice(0, 6);
   // A current roster is active athletes only; retired and alumni players keep
   // their records but never sit on an active team sheet.
-  const roster = players.filter(
-    (p) => p.team === team.id && p.active !== false && stageOf(p) === "active"
-  );
+  const roster = players.filter((p) => p.team === team.id && isCurrentRoster(p));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">

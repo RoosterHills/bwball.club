@@ -7,7 +7,7 @@ import { EmptyBlock, LoadingBlock } from "@/components/site/Loading";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership } from "@/hooks/useMembership";
 import { INPUT } from "@/lib/styles";
-import { STAGES, byStage, stageOf } from "@/lib/playerStatus";
+import { STAGES, byStage, isYearbookListed, stageOf } from "@/lib/playerStatus";
 import { filterVisiblePlayers } from "@/lib/playerVisibility";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ export default function Players() {
     const term = query.trim().toLowerCase();
     return filterVisiblePlayers(players, { isStaff })
       .filter((player) => {
-        if (player.active === false) return false;
+        if (!isYearbookListed(player)) return false;
         if (term && !String(player.name || "").toLowerCase().includes(term)) return false;
         if (teamId !== "all" && player.team !== teamId) return false;
         if (stageFilter !== "all" && stageOf(player) !== stageFilter) return false;

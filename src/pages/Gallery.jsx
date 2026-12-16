@@ -13,6 +13,7 @@ import OrganizePhotoDialog from "@/components/gallery/OrganizePhotoDialog";
 import PhotoLightbox, { usePhotoLightbox } from "@/components/photos/PhotoLightbox";
 import { distinctTags, parseTags } from "@/lib/photoTags";
 import { toLightboxPhoto } from "@/lib/photoTitle";
+import { isYearbookListed } from "@/lib/playerStatus";
 import { BTN, INPUT } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -237,7 +238,7 @@ export default function Gallery() {
         open={!!tagTarget}
         onOpenChange={(open) => (open ? null : setTagTarget(null))}
         media={tagTarget}
-        players={playerRows.filter((player) => player.active !== false)}
+        players={playerRows.filter((player) => isYearbookListed(player))}
         onDone={reloadTags}
       />
 

@@ -379,6 +379,7 @@ export default function PlayerProfile() {
         ownerships={legacy.ownerships}
         isAdmin={isAdmin}
         isOwner={isOwner}
+        canManageLifecycle={isAdmin || isCoach}
         canSeeContacts={canSeePii}
         onChanged={reloadPlayer}
         onEditRecruiting={() => {

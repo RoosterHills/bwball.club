@@ -4,7 +4,7 @@ import { ArrowUpRight, UserPlus } from "lucide-react";
 import { SPORTS } from "@/lib/sportThemes";
 import { recordLine, teamPath } from "@/lib/selectors";
 import SportMark from "@/components/sport/SportMark";
-import { stageLabel, stageOf } from "@/lib/playerStatus";
+import { isCurrentRoster, stageLabel } from "@/lib/playerStatus";
 import { useMembership } from "@/hooks/useMembership";
 import InviteDrawer from "@/components/onboarding/InviteDrawer";
 import { BTN } from "@/lib/styles";
@@ -30,7 +30,7 @@ export default function TeamCoachPanel({ team, sport, sponsorName, players, even
   const { canInviteForTeam } = useMembership();
   const [inviteOpen, setInviteOpen] = useState(false);
   const theme = SPORTS[sport?.slug] || null;
-  const roster = players.filter((player) => player.team === team.id && stageOf(player) === "active");
+  const roster = players.filter((player) => player.team === team.id && isCurrentRoster(player));
   const next = events.filter((event) => event.team === team.id).slice(0, 3);
   const notes = announcements.filter((item) => !item.team || item.team === team.id).slice(0, 3);
   const files = resources.filter((item) => !item.team || item.team === team.id);

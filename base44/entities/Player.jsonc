@@ -16,7 +16,7 @@
     },
     "status": {
       "type": "string",
-      "description": "Where this player sits in the club's permanent record. Never delete a player — move them through statuses. Active = current roster, Retired = left the club before graduating, Alumni = completed their time with the club.",
+      "description": "Permanent program status. Never delete a player. active = current roster. alumni = graduated or moved up, kept in history. retired = stepped away from playing, kept in history. inactive = off the current roster; stats, photos, and cards stay. archived is a legacy value and is treated the same as inactive.",
       "enum": [
         "prospect",
         "invited",

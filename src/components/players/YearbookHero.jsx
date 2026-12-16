@@ -1,7 +1,7 @@
 import { Image } from "@/components/ui/image";
 import FollowButton from "@/components/players/FollowButton";
 import { teamShortName } from "@/lib/selectors";
-import { stageLabel } from "@/lib/playerStatus";
+import { stageLabel, stageOf } from "@/lib/playerStatus";
 
 const firstName = (name = "") => String(name).trim().split(/\s+/)[0] || "them";
 
@@ -35,7 +35,7 @@ export default function YearbookHero({
           ? `Since ${player.first_season}`
           : null;
   const heritage = [town, classLine, seasonLine].filter(Boolean).join(" · ");
-  const isActive = String(player.status || "active") === "active" || player.active !== false;
+  const isActive = stageOf(player) === "active";
   const stage = stageLabel(player);
 
   return (

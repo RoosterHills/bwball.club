@@ -12,7 +12,7 @@ import { Image } from "@/components/ui/image";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useToast } from "@/components/ui/use-toast";
 import { teamDisplayName } from "@/lib/selectors";
-import { byStage } from "@/lib/playerStatus";
+import { byStage, isYearbookListed } from "@/lib/playerStatus";
 import { BTN, INPUT } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import CardStudio from "@/components/players/CardStudio";
@@ -36,7 +36,7 @@ export default function CardStarter({ label = "Press a card", onCreated, classNa
   const roster = useMemo(() => {
     const term = query.trim().toLowerCase();
     return players
-      .filter((row) => row.active !== false && !row.merged_into)
+      .filter((row) => isYearbookListed(row) && !row.merged_into)
       .filter((row) => !term || String(row.name || "").toLowerCase().includes(term))
       .sort(byStage)
       .slice(0, 40);

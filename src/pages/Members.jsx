@@ -4,6 +4,7 @@ import { Image } from "@/components/ui/image";
 import { useCollection, useSiteData } from "@/hooks/useSiteData";
 import { useMembership, ACCESS_LABELS } from "@/hooks/useMembership";
 import MemberNotice from "@/components/membership/MemberNotice";
+import { isCurrentRoster } from "@/lib/playerStatus";
 import { EmptyBlock } from "@/components/site/Loading";
 
 export default function Members() {
@@ -28,7 +29,7 @@ export default function Members() {
       inScope(asset.team)
   );
   const documents = resources.filter((r) => r.visibility !== "public" && inScope(r.team));
-  const roster = players.filter((player) => player.active !== false && inScope(player.team));
+  const roster = players.filter((player) => isCurrentRoster(player) && inScope(player.team));
   const teamName = (id) => {
     const team = teams.find((t) => t.id === id);
     return team ? [team.age_group, team.name].filter(Boolean).join(" · ") : "Team";

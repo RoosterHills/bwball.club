@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -5,8 +6,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useToast } from "@/components/ui/use-toast";
+import PlayerLifecycleActions from "@/components/players/PlayerLifecycleActions";
 import PlayerOwners from "@/components/players/PlayerOwners";
 import RecruitingProfile from "@/components/players/RecruitingProfile";
+import { savePlayerLifecycle } from "@/lib/playerLifecycle";
+import { stageLabel } from "@/lib/playerStatus";
 import { BTN } from "@/lib/styles";
 
 /**
@@ -27,7 +32,24 @@ export default function ManageProfileSheet({
   onEditFeaturedStats,
   onAddPhotos,
   onOpenStudio,
+  canManageLifecycle = false,
 }) {
+  const { toast } = useToast();
+  const [lifecycleBusy, setLifecycleBusy] = useState(false);
+
+  const changeLifecycle = async (record, nextStatus) => {
+    setLifecycleBusy(true);
+    try {
+      const { next } = await savePlayerLifecycle(record, nextStatus);
+      toast({ title: `${record.name} → ${stageLabel({ status: next })}` });
+      onChanged?.();
+    } catch {
+      toast({ title: "Could not update player status", variant: "destructive" });
+    } finally {
+      setLifecycleBusy(false);
+    }
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -43,6 +65,25 @@ export default function ManageProfileSheet({
         </SheetHeader>
 
         <div className="mt-8 space-y-8 pb-10">
+          {canManageLifecycle ? (
+            <section>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                Program status
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                Players are never deleted. Alumni and retired athletes stay in the yearbook.
+                Inactive removes them from the current roster and keeps every stat, photo, and card.
+              </p>
+              <div className="mt-3">
+                <PlayerLifecycleActions
+                  player={player}
+                  busy={lifecycleBusy}
+                  onChange={changeLifecycle}
+                />
+              </div>
+            </section>
+          ) : null}
+
           {(isOwner || isAdmin) && (
             <div className="flex flex-wrap gap-2">
               {onAddPhotos ? (
